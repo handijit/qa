@@ -39,7 +39,9 @@ const EXPECTED = [
 const browser = await chromium.launch({
   headless: !process.argv.includes("--headed"),
 });
-const page = await browser.newPage();
+// The window starts narrower than the first size, as on a CI runner: the menu is collapsed
+// until the run sets the size.
+const page = await browser.newPage({ viewport: { width: 600, height: 700 } });
 await page.goto(URL);
 
 const addCustomer = async (target) => {

@@ -87,6 +87,33 @@ describe("runQa: the tour", () => {
     expect(fake.initScripts[0]).toMatch(/^\(\(/);
   });
 
+  test("should set the first size and theme before reading the menu of a narrow window", async () => {
+    const fake = new FakePage(
+      { Bugün: { url: "app://b" }, Stok: { url: "app://s" } },
+      "Bugün",
+      ["Bugün", "Stok"]
+    );
+    // The shell collapses its menu below 1025 px; the window starts narrower (a CI runner).
+    const read = fake.inspection.bind(fake);
+    fake.inspection = () => {
+      const inspection = read();
+      const width = fake.sizes.at(-1)?.width ?? 1024;
+      return width > 1024 ? inspection : { ...inspection, menu: [] };
+    };
+    const report = await run(
+      fake,
+      {
+        routes: [{ name: "Stok", open: { menu: "Stok" } }],
+        themes: ["dark", "light"],
+      },
+      ["tour", "tasks"]
+    );
+    expect(rules(report)).toEqual([]);
+    expect(fake.sizes[0]).toEqual(DESKTOP);
+    expect(fake.schemes[0]).toBe("dark");
+    expect(report.screens.map(({ name }) => name)).toEqual(["Stok"]);
+  });
+
   test("should apply the layout, menu, bottom-bar, primary and text rules", async () => {
     const fake = new FakePage(
       {

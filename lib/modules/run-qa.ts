@@ -16,6 +16,8 @@ import type {
   QaPage,
   QaReport,
   Severity,
+  Theme,
+  Viewport,
 } from "../types";
 import type { RunContext } from "../types/run-context";
 import renderMarkdown from "./render-markdown";
@@ -52,6 +54,10 @@ const runQa = async (
     baseUrl: config.app.url ?? page.url(),
     screens: [],
   };
+  // The first size and theme before anything is read: a window that starts narrower (a CI
+  // runner's screen) would show the shell's collapsed menu, where no menu item is visible.
+  await config.app.setViewport(page, config.viewports[0] as Viewport);
+  await config.app.setTheme(page, config.themes[0] as Theme);
   await settle(page);
   recordProblems(context, { screen: "Açılış" });
 

@@ -7,6 +7,14 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-15
+
+### Fixed
+
+- `runQa` sets the first size and theme before it reads anything. It read the menu at the
+  window's starting size, so on a CI runner whose screen caps the window at 1024 px (where
+  ui's shell collapses its menu) every route reported its menu item missing.
+
 ## [2.2.0] - 2026-12-15
 
 ### Added
@@ -58,7 +66,8 @@ tools a Playwright test runs on a browser page or an Electron window.
 - `scanText`, `renderMarkdown`, `assertQaPassed`, `electronHooks`; the defaults
   `DEFAULT_TERMS`, `DEFAULT_ALLOW`, `DEFAULT_FORMATS` and `DEFAULT_VIEWPORTS`.
 
-[Unreleased]: https://github.com/handijit/qa/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/handijit/qa/compare/v2.2.1...HEAD
+[2.2.1]: https://github.com/handijit/qa/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/handijit/qa/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/handijit/qa/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/handijit/qa/compare/v1.0.0...v2.0.0
