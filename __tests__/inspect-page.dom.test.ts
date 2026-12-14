@@ -249,7 +249,7 @@ describe("inspectPage: what the rules read", () => {
     const next = inspect(`
       <nav><a href="#/a" aria-current="page">Bugün</a><a href="#/b">Stok</a></nav>
       <button>Sil</button><button>Sil</button><button disabled>Pasif</button>
-      <button aria-disabled="true">Pasif 2</button><span role="tab" aria-selected="true">Seçili</span>
+      <button aria-disabled="true">Pasif 2</button><span role="tab" aria-selected="true">Seçili</span><span role="radio" aria-checked="true">Seçenek</span>
       <button aria-label="Kapat">×</button><button title="Yalnız ipucu"></button><dialog><button>İçeride</button></dialog>
     `);
     expect(next.controls).toEqual([

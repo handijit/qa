@@ -30,19 +30,22 @@ type QaElectronApp = {
 type ElectronHooks = { setTheme: ThemeSetter; setViewport: ViewportSetter };
 
 /**
- * The size and theme hooks of an Electron program: the window's content area is resized (the
- * page then lays out as the user would see it), `nativeTheme.themeSource` is set, which a
+ * The size and theme hooks of an Electron program: the window's content area is resized and
+ * the page laid out at exactly that size, `nativeTheme.themeSource` is set, which a
  * program that owns its theme in main (`@handijitcom/electron`) follows, and the page's
  * `prefers-color-scheme` follows it too.
  */
 const electronHooks = (app: QaElectronApp): ElectronHooks => ({
-  setViewport: async (_page: QaPage, viewport: Viewport): Promise<void> => {
+  setViewport: async (page: QaPage, viewport: Viewport): Promise<void> => {
     await app.evaluate(({ BrowserWindow }, size) => {
       for (const window of BrowserWindow.getAllWindows()) {
         if (window.isMaximized()) window.unmaximize();
         window.setContentSize(size.width, size.height);
       }
     }, viewport);
+    // The operating system caps a window at the screen's work area (a laptop cannot show
+    // 1920 × 1080): the page is laid out at the exact size regardless.
+    await page.setViewportSize(viewport);
   },
   setTheme: async (page: QaPage, theme: Theme): Promise<void> => {
     await app.evaluate(({ nativeTheme }, source) => {

@@ -7,6 +7,20 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-15
+
+Fixes from the first pilot on an Electron program (Han Dijit Oto Servis). They change what a
+run reports, so the version is a major one; [the README](./README.md#breaking-changes) lists
+them.
+
+### Changed
+
+- `electronHooks().setViewport` also lays the page out at the exact size
+  (`page.setViewportSize`): the operating system caps a window at the screen's work area, so a
+  laptop's 1440 × 900 and 1920 × 1080 shots came out at the screen's height.
+- The sentinel leaves a chosen radio (`[role=radio][aria-checked=true]`, a checked radio
+  input) alone, like the current page and tab: choosing it again rightly changes nothing.
+
 ## [1.0.0] - 2026-12-15
 
 First release: the acceptance gates of Han Dijit's design standard (TASARIM.md section 12) as
@@ -24,5 +38,6 @@ tools a Playwright test runs on a browser page or an Electron window.
 - `scanText`, `renderMarkdown`, `assertQaPassed`, `electronHooks`; the defaults
   `DEFAULT_TERMS`, `DEFAULT_ALLOW`, `DEFAULT_FORMATS` and `DEFAULT_VIEWPORTS`.
 
-[Unreleased]: https://github.com/handijit/qa/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/handijit/qa/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/handijit/qa/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/handijit/qa/releases/tag/v1.0.0

@@ -302,9 +302,9 @@ const inspectPage = (options: InspectOptions): PageInspection => {
   )) {
     if (
       !isShown(element) ||
-      // Disabled, or the current page or tab: a click there rightly changes nothing.
+      // Disabled, or the current page, tab or choice: a click there rightly changes nothing.
       element.matches(
-        ':disabled, [aria-disabled="true"], [aria-current="page"], [aria-current="true"], [aria-selected="true"]'
+        ':disabled, [aria-disabled="true"], [aria-current="page"], [aria-current="true"], [aria-selected="true"], [role="radio"][aria-checked="true"], input[type="radio"]:checked'
       ) ||
       (activeView === document &&
         element.closest('[role="dialog"], dialog') !== null)

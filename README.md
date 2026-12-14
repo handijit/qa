@@ -26,6 +26,7 @@ report with a severity per finding and an exit code.
 - [API](#api)
 - [Electron](#electron)
 - [Known limits](#known-limits)
+- [Breaking changes](#breaking-changes)
 - [Contributing](#contributing)
 - [Releasing](#releasing)
 
@@ -158,9 +159,11 @@ const qa = defineQa({
 const report = await runQa(page, qa, { out: "qa-report" });
 ```
 
-`electronHooks` resizes the window's content area and sets `nativeTheme.themeSource`, which a
-program built on `@handijitcom/electron` follows. A desktop program's screenshots are the
-window; a web page's are the whole page.
+`electronHooks` resizes the window's content area and lays the page out at exactly that size
+(a screen smaller than 1920 × 1080 caps the window, not the page), and sets
+`nativeTheme.themeSource` and the page's colour scheme, which a program built on
+`@handijitcom/electron` follows (Playwright otherwise forces a light scheme). A desktop
+program's screenshots are the window; a web page's are the whole page.
 
 ## Known limits
 
@@ -171,6 +174,13 @@ window; a web page's are the whole page.
   per element.
 - The package's own tests are unit tests (NPM_PACKAGE.md section 12); the real-browser chain is
   checked locally with `npm run build && npm run fixture`.
+
+## Breaking changes
+
+| 1.0.0                                                 | 2.0.0                                               |
+| ----------------------------------------------------- | --------------------------------------------------- |
+| Electron sizes: the window only, capped by the screen | the window, and the page laid out at the exact size |
+| Sentinel: clicked a chosen radio                      | leaves it alone                                     |
 
 ## Contributing
 

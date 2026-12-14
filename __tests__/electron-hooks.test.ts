@@ -31,10 +31,15 @@ const fakeElectron = () => {
 describe("electronHooks", () => {
   test("should resize every window's content area, unmaximising first", async () => {
     const { app, maximized, normal } = fakeElectron();
-    await electronHooks(app).setViewport({} as QaPage, {
-      width: 1280,
-      height: 800,
-    });
+    const setViewportSize = vi.fn(async () => undefined);
+    await electronHooks(app).setViewport(
+      { setViewportSize } as unknown as QaPage,
+      {
+        width: 1280,
+        height: 800,
+      }
+    );
+    expect(setViewportSize).toHaveBeenCalledWith({ width: 1280, height: 800 });
     expect(maximized.unmaximize).toHaveBeenCalledTimes(1);
     expect(normal.unmaximize).not.toHaveBeenCalled();
     expect(maximized.setContentSize).toHaveBeenCalledWith(1280, 800);
