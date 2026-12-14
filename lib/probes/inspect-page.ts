@@ -26,7 +26,13 @@ type LayoutIssue = {
 };
 
 /** A visible text, the element it belongs to, and whether that is in the shell. */
-type TextUnit = { text: string; where: string; inShell: boolean };
+type TextUnit = {
+  text: string;
+  where: string;
+  inShell: boolean;
+  /** "money" for the whole text of an element ui marks `data-qa-kind="money"`. */
+  kind?: "money";
+};
 
 /** A clickable control, tagged `data-qa-control="<index>"`. */
 type ControlInfo = {
@@ -176,6 +182,17 @@ const inspectPage = (options: InspectOptions): PageInspection => {
       if (value !== "")
         texts.push({ text: value, where: describe(element), inShell });
     }
+    if (element.getAttribute("data-qa-kind") === "money") {
+      const value = clean(element.textContent);
+      if (value !== "") {
+        texts.push({
+          text: value,
+          where: describe(element),
+          inShell,
+          kind: "money",
+        });
+      }
+    }
     if (text === "" || element.clientWidth === 0) continue;
     const style = getComputedStyle(element);
     const clipsX =
@@ -307,7 +324,9 @@ const inspectPage = (options: InspectOptions): PageInspection => {
         ':disabled, [aria-disabled="true"], [aria-current="page"], [aria-current="true"], [aria-selected="true"], [role="radio"][aria-checked="true"], input[type="radio"]:checked'
       ) ||
       (activeView === document &&
-        element.closest('[role="dialog"], dialog') !== null)
+        element.closest('[role="dialog"], dialog') !== null) ||
+      // ui marks a control whose effect is the operating system's (file picker, print dialog).
+      element.closest("[data-qa-native]") !== null
     ) {
       continue;
     }

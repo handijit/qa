@@ -282,7 +282,9 @@
         "#/raporlar": () => {
           screen.innerHTML = `<h1>Raporlar</h1><div class="wide">R10 · Yaklaşan periyodik işler</div>
             <div class="cut">Bu metin kutusuna sığmayacak kadar uzun bir rapor adı</div>
-            <button class="far">Yazdır</button>`;
+            <button class="far">Yazdır</button>
+            <p>Toplam: <span data-qa-kind="money">1.068,00</span> · Ödenen: <span data-qa-kind="money">500,00 TL</span></p>
+            <button data-qa-native>Listeyi bas</button>`;
         },
       };
       const render = () => {

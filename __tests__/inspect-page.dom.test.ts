@@ -209,6 +209,23 @@ describe("inspectPage: what the rules read", () => {
     ]);
   });
 
+  test("should read a money-marked element whole, and leave native controls out", () => {
+    const result = inspect(`
+      <div data-qa-kind="money"><span>1.068</span>,00</div><span data-qa-kind="money"> </span>
+      <button data-qa-native>Yazdır</button><label data-qa-native><button>Dosya seç</button></label>
+      <button>Kaydet</button>
+    `);
+    expect(result.texts.filter((unit) => unit.kind === "money")).toEqual([
+      {
+        text: "1.068,00",
+        where: 'div "1.068,00"',
+        inShell: false,
+        kind: "money",
+      },
+    ]);
+    expect(result.controls.map(({ label }) => label)).toEqual(["Kaydet"]);
+  });
+
   test("should prefer the level-1 heading and give an empty one without any", () => {
     expect(
       inspect('<h3>Üç</h3><div role="heading" aria-level="1">Bir</div>').heading

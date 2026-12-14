@@ -7,6 +7,17 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-15
+
+### Added
+
+- The every-button sentinel leaves a control inside `[data-qa-native]` alone: ui (3.26.0 and
+  newer) marks the controls whose effect is the operating system's (file picker, print dialog),
+  which leave no trace in the page. `buttons.skip` stays for other cases.
+- Money marked by ui (`data-qa-kind="money"`: MoneyText, Price, DataTable money cells) is read
+  whole and must end with " TL" (`format.money`); an amount without its currency, such as
+  "1.068,00", is no longer missed. `TextUnit` takes an optional `kind: "money"`.
+
 ## [2.1.0] - 2026-12-15
 
 ### Added
@@ -47,7 +58,8 @@ tools a Playwright test runs on a browser page or an Electron window.
 - `scanText`, `renderMarkdown`, `assertQaPassed`, `electronHooks`; the defaults
   `DEFAULT_TERMS`, `DEFAULT_ALLOW`, `DEFAULT_FORMATS` and `DEFAULT_VIEWPORTS`.
 
-[Unreleased]: https://github.com/handijit/qa/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/handijit/qa/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/handijit/qa/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/handijit/qa/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/handijit/qa/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/handijit/qa/releases/tag/v1.0.0

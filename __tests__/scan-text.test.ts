@@ -170,3 +170,25 @@ describe("scanText: formats", () => {
     ]);
   });
 });
+
+describe("scanText: money marked by ui", () => {
+  test("should flag a marked amount without a trailing TL, and leave a whole one to the format rule", () => {
+    const issues = scanText([
+      { text: "1.068,00", where: "td", kind: "money" },
+      { text: "1.068,00 TL", where: "td", kind: "money" },
+      { text: "₺5,00", where: "span", kind: "money" },
+    ]);
+    expect(issues.map(({ rule, message }) => `${rule}: ${message}`)).toEqual([
+      'format.money: Para biçimi "1.068,00"; tutar " TL" ile bitmeli: 1.234,56 TL',
+      'format.money: Para biçimi "₺5,00"; tutar " TL" ile bitmeli: 1.234,56 TL',
+    ]);
+  });
+
+  test("should skip the marked amounts when no formats are checked", () => {
+    expect(
+      scanText([{ text: "1.068,00", where: "td", kind: "money" }], {
+        formats: [],
+      })
+    ).toEqual([]);
+  });
+});

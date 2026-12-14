@@ -172,7 +172,10 @@ program's screenshots are the window; a web page's are the whole page.
 
 - The sentinel clicks each control from a fresh start of its screen (`app.reset`, then the
   route): run it on sandbox data. A click that only opens a native OS dialog shows no effect
-  in the page; skip such controls by label.
+  in the page: ui marks such controls `data-qa-native` and the sentinel leaves them alone;
+  skip any other by label (`buttons.skip`).
+- An amount is recognised by its currency, or by ui's `data-qa-kind="money"` mark (then it
+  must end with " TL"); an unmarked amount without a currency is not seen.
 - Layout checks read the rendered boxes; a formatted value split over several elements is read
   per element.
 - The package's own tests are unit tests (NPM_PACKAGE.md section 12); the real-browser chain is

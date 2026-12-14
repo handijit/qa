@@ -31,6 +31,7 @@ const EXPECTED = [
   "Raporlar | overflow.offscreen-control",
   "Raporlar | button.failed",
   "Raporlar | text.report-code",
+  "Raporlar | format.money",
   "Görev: Müşteri ekle (dar bütçe) | task.over-budget",
   "Görev: Yanlış ekranda biten | task.wrong-screen",
 ];

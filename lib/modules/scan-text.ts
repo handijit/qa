@@ -5,7 +5,12 @@ import DEFAULT_FORMATS from "./default-formats";
 import DEFAULT_TERMS from "./default-terms";
 
 /** A visible text and where it is (an element description). */
-type TextUnit = { text: string; where: string };
+type TextUnit = {
+  text: string;
+  where: string;
+  /** "money": the whole text of a money-marked element (`data-qa-kind="money"`). */
+  kind?: "money";
+};
 
 /** Options of `scanText`. */
 type TextScanOptions = {
@@ -32,6 +37,7 @@ type TextIssue = {
 };
 
 const LOCALE = "tr-TR";
+const MONEY_UNIT = / TL$/u;
 const isWordChar = (char: string | undefined): boolean =>
   char !== undefined && /[\p{L}\p{N}_]/u.test(char);
 
@@ -106,7 +112,19 @@ const scanText = (
     issues.push(issue);
   };
 
-  for (const { text, where } of units) {
+  for (const { text, where, kind } of units) {
+    if (kind === "money") {
+      // A marked amount is judged whole: without its currency the format rule cannot see it.
+      if (formats.length > 0 && !MONEY_UNIT.test(text)) {
+        push({
+          check: "format",
+          rule: "format.money",
+          message: `Para biçimi "${text}"; tutar " TL" ile bitmeli: 1.234,56 TL`,
+          target: `${where}: ${text}`,
+        });
+      }
+      continue;
+    }
     const masked = mask(text, allow);
     const at = (start: number, end: number): string => text.slice(start, end);
 
