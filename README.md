@@ -132,6 +132,9 @@ The shell's (menu, header) texts are reported once, as the screen "Kabuk". `fail
 | `severity`        | `Record<ruleOrFamily, Severity>`                                               | TASARIM section 12                                                             |
 | `failOn`          | `Severity`                                                                     | `"low"`                                                                        |
 
+Tabs and menu labels match exactly first, then as the label followed by a count badge only:
+`tabs: ["Yeni"]` opens "Yeni 3" or "Bekleyen (12)"-style counted tabs, never "Yeni müşteri".
+
 A definition that cannot run (no name, a bad size, a negative budget, two routes with one name)
 throws.
 

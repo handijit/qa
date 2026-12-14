@@ -247,14 +247,17 @@
         },
         "#/is-emirleri": () => {
           screen.innerHTML = `<h1>İş emirleri</h1>
-            <div role="tablist"><button role="tab" aria-selected="true">Açık</button><button role="tab">Tümü</button></div>
+            <div role="tablist"><button role="tab" aria-selected="true" data-tab="open">Açık <span class="count">1</span></button><button role="tab" data-tab="all">Tümü <span class="count">3</span></button><button role="tab" data-tab="new">Yeni müşteri <span class="count">0</span></button></div>
             <div id="panel"><p>workOrder.title</p><p>Tutar: 1234,5 TL · Tarih: 2026-12-15 · Kalan: undefined</p></div>`;
           for (const tab of screen.querySelectorAll('[role="tab"]')) {
             tab.addEventListener("click", () => {
               for (const other of screen.querySelectorAll('[role="tab"]'))
                 other.setAttribute("aria-selected", String(other === tab));
-              screen.querySelector("#panel").textContent =
-                tab.textContent === "Tümü" ? "3 iş emri" : "1 iş emri";
+              screen.querySelector("#panel").textContent = {
+                all: "3 iş emri",
+                open: "1 iş emri",
+                new: "Yeni müşteri iş emri yok",
+              }[tab.dataset.tab];
             });
           }
         },

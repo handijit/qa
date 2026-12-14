@@ -181,6 +181,51 @@ describe("runQa: the tour", () => {
     expect(report.screens.map(({ name }) => name)).toEqual(["Sekme"]);
   });
 
+  test("should open a counted tab by its label, exact first, never a longer label", async () => {
+    const fake = new FakePage(
+      {
+        Siparişler: {
+          url: "app://s",
+          tabs: {
+            "Yeni müşteri": "Yanlış",
+            "Yeni 3": "Yeni sekmesi",
+            "Hazırlanıyor (12)": "Hazırlanıyor sekmesi",
+            Tümü: "Tümü sekmesi",
+            "Tümü 40": "Yanlış",
+          },
+        },
+        "Yeni sekmesi": { url: "app://s/yeni" },
+        "Hazırlanıyor sekmesi": { url: "app://s/haz" },
+        "Tümü sekmesi": { url: "app://s/tumu" },
+        Yanlış: { url: "app://s/yanlis" },
+      },
+      "Siparişler",
+      ["Siparişler"]
+    );
+    const report = await run(
+      fake,
+      {
+        routes: [
+          {
+            name: "Siparişler",
+            open: { menu: "Siparişler" },
+            tabs: ["yeni", "Hazırlanıyor", "Tümü", "Yeni müş", "Hazır"],
+          },
+        ],
+      },
+      ["tour"]
+    );
+    expect(fake.clicked.filter((label) => label !== "Siparişler")).toEqual([
+      "Yeni 3",
+      "Hazırlanıyor (12)",
+      "Tümü",
+    ]);
+    expect(rules(report)).toEqual([
+      "Siparişler › Yeni müş | tour.unreachable",
+      "Siparişler › Hazır | tour.unreachable",
+    ]);
+  });
+
   test("should open screens by URL against app.url, and dialogs by their function", async () => {
     const fake = new FakePage(
       {

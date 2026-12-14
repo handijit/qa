@@ -38,8 +38,18 @@ const inspect = (page: QaPage, config: QaConfig): Promise<PageInspection> =>
     shell: config.buttons.shell,
   });
 
-const same = (a: string, b: string): boolean =>
-  a.toLocaleLowerCase("tr-TR") === b.toLocaleLowerCase("tr-TR");
+const lower = (value: string): string => value.toLocaleLowerCase("tr-TR");
+
+const same = (a: string, b: string): boolean => lower(a) === lower(b);
+
+// A counted tab or menu item ("Yeni 3", "Bekleyen (12)", "Açık 1.204"): the count changes with
+// the data, so a route names the label alone.
+const COUNT = /^\s+\(?\d[\d.]*\)?$/u;
+
+/** `actual` is `label` followed by a count badge only; "Yeni müşteri" is not "Yeni". */
+const counted = (actual: string, label: string): boolean =>
+  lower(actual).startsWith(lower(label)) &&
+  COUNT.test(actual.slice(label.length));
 
 /** Clicks the visible item labelled `label` of a tagged list (menu or tabs). */
 const clickLabelled = async (
@@ -49,11 +59,12 @@ const clickLabelled = async (
   label: string
 ): Promise<void> => {
   const inspection = await inspect(page, config);
-  const item = inspection[list].find((entry) => same(entry.label, label));
+  const items = inspection[list];
+  const item =
+    items.find((entry) => same(entry.label, label)) ??
+    items.find((entry) => counted(entry.label, label));
   if (item === undefined) {
-    const known = inspection[list]
-      .map((entry) => `"${entry.label}"`)
-      .join(", ");
+    const known = items.map((entry) => `"${entry.label}"`).join(", ");
     throw new Error(
       `${list === "menu" ? "Menüde" : "Sekmelerde"} "${label}" yok (görünenler: ${known || "hiçbiri"})`
     );

@@ -7,6 +7,15 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-15
+
+### Added
+
+- A route's `tabs` (and a `{ menu }` opener) find a counted item by its label alone: an exact
+  match first, then the label followed by a count badge only ("Yeni" opens "Yeni 3" and
+  "Bekleyen (12)", never "Yeni müşteri"). Counted status tabs are the standard's list pattern
+  (TASARIM.md section 3) and their counts change with the data.
+
 ## [2.0.0] - 2026-12-15
 
 Fixes from the first pilot on an Electron program (Han Dijit Oto Servis). They change what a
@@ -38,6 +47,7 @@ tools a Playwright test runs on a browser page or an Electron window.
 - `scanText`, `renderMarkdown`, `assertQaPassed`, `electronHooks`; the defaults
   `DEFAULT_TERMS`, `DEFAULT_ALLOW`, `DEFAULT_FORMATS` and `DEFAULT_VIEWPORTS`.
 
-[Unreleased]: https://github.com/handijit/qa/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/handijit/qa/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/handijit/qa/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/handijit/qa/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/handijit/qa/releases/tag/v1.0.0
