@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="tr" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <title>QA fixture</title>
+    <!--
+      The fixture app of scripts/run-fixture.mjs: a small hash-routed product with clean screens
+      and planted defects, one per gate. Every planted defect is listed in run-fixture.mjs's
+      EXPECTED; a clean screen must stay without findings.
+    -->
+    <style>
+      :root {
+        --bg: #fff;
+        --fg: #1d2433;
+        --line: #d5dae3;
+        --primary: #053dea;
+        --on-primary: #fff;
+      }
+      [data-theme="dark"] {
+        --bg: #10141c;
+        --fg: #e8ecf3;
+        --line: #343c4b;
+        --primary: #6d8dff;
+        --on-primary: #0b0f18;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          14px/1.5 system-ui,
+          sans-serif;
+        background: var(--bg);
+        color: var(--fg);
+      }
+      .shell {
+        display: grid;
+        grid-template-columns: 240px 1fr;
+        min-height: 100vh;
+      }
+      nav {
+        border-right: 1px solid var(--line);
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      nav a {
+        color: var(--fg);
+        text-decoration: none;
+        padding: 6px 8px;
+        border-radius: 8px;
+      }
+      nav a[aria-current="page"] {
+        background: var(--line);
+      }
+      main {
+        padding: 24px;
+        min-width: 0;
+      }
+      button {
+        font: inherit;
+        padding: 8px 14px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: transparent;
+        color: var(--fg);
+        cursor: pointer;
+      }
+      .ui-button--primary-x1 {
+        background: var(--primary);
+        color: var(--on-primary);
+        border-color: var(--primary);
+      }
+      table {
+        border-collapse: collapse;
+      }
+      td,
+      th {
+        border-bottom: 1px solid var(--line);
+        padding: 8px;
+        text-align: left;
+      }
+      [role="tablist"] {
+        display: flex;
+        gap: 8px;
+        margin: 12px 0;
+      }
+      [role="dialog"] {
+        position: fixed;
+        inset: 0;
+        margin: auto;
+        width: min(480px, 100vw - 32px);
+        height: fit-content;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 24px;
+      }
+      .toast {
+        position: fixed;
+        right: 16px;
+        bottom: 16px;
+        border: 1px solid var(--line);
+        padding: 8px 12px;
+        border-radius: 10px;
+        background: var(--bg);
+      }
+      .cut {
+        width: 120px;
+        overflow: hidden;
+        white-space: nowrap;
+      }
+      .wide {
+        width: 2400px;
+      }
+      .far {
+        position: fixed;
+        left: 1500px;
+        top: 80px;
+      }
+      .bar {
+        display: none;
+      }
+      @media (max-width: 640px) {
+        .shell {
+          grid-template-columns: 1fr;
+        }
+        nav {
+          display: none;
+        }
+        .bar {
+          display: flex;
+          position: fixed;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          justify-content: space-around;
+          border-top: 1px solid var(--line);
+          background: var(--bg);
+          padding: 8px;
+        }
+        .bar a {
+          color: var(--fg);
+          text-decoration: none;
+          font-size: 13px;
+        }
+        main {
+          padding: 16px 16px 72px;
+        }
+      }
+      label {
+        display: block;
+        margin: 8px 0 4px;
+      }
+      input {
+        font: inherit;
+        padding: 8px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: transparent;
+        color: var(--fg);
+        width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <nav aria-label="Ana menü"></nav>
+      <main id="screen"></main>
+    </div>
+    <div class="bar" data-qa-bottom-bar></div>
+    <script>
+      const MENU = [
+        ["Bugün", "#/bugun"],
+        ["Müşteriler", "#/musteriler"],
+        ["İş emirleri", "#/is-emirleri"],
+        ["Hesaplar", "#/hesaplar"],
+        ["Raporlar", "#/raporlar"],
+        ["Araçlar", "#/araclar"],
+        ["Stok", "#/stok"],
+        ["Kasa", "#/kasa"],
+        ["Randevular", "#/randevular"],
+        ["Ayarlar", "#/ayarlar"],
+        ["Yardım", "#/yardim"],
+      ];
+      const customers = ["Ahmet Yılmaz", "Ayşe Demir"];
+      const nav = document.querySelector("nav");
+      const screen = document.querySelector("#screen");
+      const toast = (text) => {
+        const node = document.createElement("div");
+        node.className = "toast";
+        node.setAttribute("role", "status");
+        node.textContent = text;
+        document.body.append(node);
+        setTimeout(() => node.remove(), 1500);
+      };
+      const primary = (label, onClick) => {
+        const button = document.createElement("button");
+        button.className = "ui-button--primary-x1";
+        button.textContent = label;
+        button.addEventListener("click", onClick);
+        return button;
+      };
+      const openCustomerDialog = () => {
+        const dialog = document.createElement("div");
+        dialog.setAttribute("role", "dialog");
+        dialog.setAttribute("aria-modal", "true");
+        dialog.innerHTML = `<h2>Yeni müşteri</h2>
+          <label for="name">Ad</label><input id="name" />
+          <label for="phone">Telefon</label><input id="phone" placeholder="0532 900 00 00" />
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button data-close>Vazgeç</button></div>`;
+        const save = primary("Kaydet", () => {
+          customers.push(dialog.querySelector("#name").value || "Adsız");
+          dialog.remove();
+          toast("Kaydedildi.");
+          render();
+        });
+        dialog.lastElementChild.append(save);
+        dialog
+          .querySelector("[data-close]")
+          .addEventListener("click", () => dialog.remove());
+        document.addEventListener("keydown", function onEscape(event) {
+          if (event.key === "Escape") {
+            dialog.remove();
+            document.removeEventListener("keydown", onEscape);
+          }
+        });
+        document.body.append(dialog);
+        dialog.querySelector("#name").focus();
+      };
+      const SCREENS = {
+        "#/bugun": () => {
+          screen.innerHTML = `<h1>Bugün</h1><p>2 açık iş emri, 15.12.2026 tarihinde 1.234,56 TL tahsilat.</p>`;
+          screen.append(
+            primary("Araç kabul", () => toast("Araç kabul açıldı."))
+          );
+        },
+        "#/musteriler": () => {
+          screen.innerHTML = `<h1>Müşteriler</h1><table><thead><tr><th>Ad</th><th>Telefon</th></tr></thead><tbody>${customers
+            .map((name) => `<tr><td>${name}</td><td>0532 900 00 00</td></tr>`)
+            .join("")}</tbody></table>`;
+          screen
+            .querySelector("h1")
+            .after(primary("Yeni müşteri", openCustomerDialog));
+        },
+        "#/is-emirleri": () => {
+          screen.innerHTML = `<h1>İş emirleri</h1>
+            <div role="tablist"><button role="tab" aria-selected="true">Açık</button><button role="tab">Tümü</button></div>
+            <div id="panel"><p>workOrder.title</p><p>Tutar: 1234,5 TL · Tarih: 2026-12-15 · Kalan: undefined</p></div>`;
+          for (const tab of screen.querySelectorAll('[role="tab"]')) {
+            tab.addEventListener("click", () => {
+              for (const other of screen.querySelectorAll('[role="tab"]'))
+                other.setAttribute("aria-selected", String(other === tab));
+              screen.querySelector("#panel").textContent =
+                tab.textContent === "Tümü" ? "3 iş emri" : "1 iş emri";
+            });
+          }
+        },
+        "#/hesaplar": () => {
+          screen.innerHTML = `<h1>Hesaplar</h1><button id="noop">Yenile</button> <button id="boom">Hesapla</button> `;
+          screen.querySelector("#noop").addEventListener("click", () => {});
+          screen.querySelector("#boom").addEventListener("click", () => {
+            setTimeout(() => {
+              throw new Error("fixture: planted failure");
+            });
+            screen.append(
+              Object.assign(document.createElement("p"), {
+                textContent: "TypeError: Cannot read properties of null",
+              })
+            );
+          });
+          screen.append(
+            primary("Yeni hesap", () => toast("Açıldı.")),
+            primary("Dışa aktar", () => toast("Dışa aktarıldı."))
+          );
+        },
+        "#/raporlar": () => {
+          screen.innerHTML = `<h1>Raporlar</h1><div class="wide">R10 · Yaklaşan periyodik işler</div>
+            <div class="cut">Bu metin kutusuna sığmayacak kadar uzun bir rapor adı</div>
+            <button class="far">Yazdır</button>`;
+        },
+      };
+      const render = () => {
+        const hash = SCREENS[location.hash] ? location.hash : "#/bugun";
+        nav.innerHTML = MENU.map(
+          ([label, href]) =>
+            `<a href="${href}"${href === hash ? ' aria-current="page"' : ""}>${label}</a>`
+        ).join("");
+        document.querySelector(".bar").innerHTML =
+          MENU.slice(0, 4)
+            .map(([label, href]) => `<a href="${href}">${label}</a>`)
+            .join("") + '<a href="#/bugun">Daha fazla</a>';
+        SCREENS[hash]();
+      };
+      window.addEventListener("hashchange", render);
+      render();
+    </script>
+  </body>
+</html>

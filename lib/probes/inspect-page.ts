@@ -1,0 +1,365 @@
+// Runs inside the page under test (Playwright serialises it with `Function.prototype.toString`):
+// it must not reference anything outside its own body, and imports only types.
+
+/** What the inspection needs to know about the product's markup. */
+type InspectOptions = {
+  /** The main menu's items. */
+  menuItems: string;
+  /** The mobile bottom bar's items. */
+  bottomBarItems: string;
+  /** A primary button. */
+  primary: string;
+  /** The controls the sentinel clicks. */
+  controls: string;
+  /** Controls inside this are the shell's. */
+  shell: string;
+};
+
+/** A layout problem the probe saw. */
+type LayoutIssue = {
+  /** "overflow.page", "overflow.clipped-text", "overflow.ellipsis-no-tooltip", "overflow.offscreen-control". */
+  rule: string;
+  /** The element. */
+  target: string;
+  /** Numbers that explain it. */
+  detail: string;
+};
+
+/** A visible text, the element it belongs to, and whether that is in the shell. */
+type TextUnit = { text: string; where: string; inShell: boolean };
+
+/** A clickable control, tagged `data-qa-control="<index>"`. */
+type ControlInfo = {
+  /** Stable across reloads of the same screen: role, label and position among equals. */
+  key: string;
+  /** The accessible label. */
+  label: string;
+  /** Inside the shell (menu, header). */
+  inShell: boolean;
+};
+
+/** A labelled item, tagged with its index (`data-qa-menu`, `data-qa-tab`). */
+type LabelledItem = { label: string; index: number };
+
+/** Everything the gates read from one screen in one pass. */
+type PageInspection = {
+  url: string;
+  heading: string;
+  layout: LayoutIssue[];
+  texts: TextUnit[];
+  menu: LabelledItem[];
+  bottomBar: LabelledItem[];
+  tabs: LabelledItem[];
+  primaries: string[];
+  controls: ControlInfo[];
+  links: string[];
+  hasDialog: boolean;
+};
+
+const inspectPage = (options: InspectOptions): PageInspection => {
+  const root = document.documentElement;
+  const viewportWidth = root.clientWidth;
+  const viewportHeight = window.innerHeight;
+  const hiddenCache = new Map<Element, boolean>();
+
+  const clean = (value: string | null | undefined): string =>
+    (value ?? "").replace(/\s+/g, " ").trim();
+
+  const isHidden = (element: Element): boolean => {
+    const known = hiddenCache.get(element);
+    if (known !== undefined) return known;
+    const style = getComputedStyle(element);
+    let hidden =
+      (element instanceof HTMLElement &&
+        (element.hidden !== false ||
+          element.inert ||
+          element.getAttribute("aria-hidden") === "true")) ||
+      style.display === "none" ||
+      style.visibility === "hidden" ||
+      style.opacity === "0" ||
+      style.clip === "rect(0px, 0px, 0px, 0px)" ||
+      style.clipPath === "inset(50%)";
+    if (
+      !hidden &&
+      element.parentElement !== null &&
+      element !== document.body
+    ) {
+      hidden = isHidden(element.parentElement);
+    }
+    hiddenCache.set(element, hidden);
+    return hidden;
+  };
+
+  const isShown = (element: Element): boolean => {
+    if (isHidden(element)) return false;
+    const rect = element.getBoundingClientRect();
+    return rect.width > 1 || rect.height > 1;
+  };
+
+  const labelOf = (element: Element): string =>
+    clean(
+      element.getAttribute("aria-label") ||
+        (element as HTMLElement).innerText ||
+        element.textContent ||
+        element.getAttribute("title") ||
+        (element as HTMLInputElement).value
+    );
+
+  const describe = (element: Element): string => {
+    const tag = element.tagName.toLowerCase();
+    const role = element.getAttribute("role");
+    const testId = element.getAttribute("data-testid");
+    const text = labelOf(element).slice(0, 50);
+    return `${tag}${role ? `[role=${role}]` : ""}${testId ? `[data-testid=${testId}]` : ""}${text ? ` "${text}"` : ""}`;
+  };
+
+  const ownText = (element: Element): string =>
+    clean(
+      Array.from(element.childNodes)
+        .filter((node) => node.nodeType === Node.TEXT_NODE)
+        .map((node) => node.textContent)
+        .join(" ")
+    );
+
+  const dialogs = Array.from(
+    document.querySelectorAll(
+      '[role="dialog"], [role="alertdialog"], dialog[open]'
+    )
+  ).filter(isShown);
+  const activeView: ParentNode = dialogs.at(-1) ?? document;
+
+  const layout: LayoutIssue[] = [];
+
+  // 1. The page scrolls sideways.
+  if (root.scrollWidth > viewportWidth + 1) {
+    const culprits = Array.from(document.body.querySelectorAll("*"))
+      .filter(
+        (element) =>
+          element.getBoundingClientRect().right > viewportWidth + 1 &&
+          element.firstElementChild === null &&
+          isShown(element)
+      )
+      .slice(0, 3)
+      .map(describe);
+    layout.push({
+      rule: "overflow.page",
+      target: culprits.join(" | "),
+      detail: `${root.scrollWidth}px / ${viewportWidth}px`,
+    });
+  }
+
+  const SKIP = new Set([
+    "SCRIPT",
+    "STYLE",
+    "NOSCRIPT",
+    "TEMPLATE",
+    "CODE",
+    "PRE",
+    "KBD",
+  ]);
+  const all = Array.from(document.body.querySelectorAll("*")).filter(
+    (element) =>
+      !SKIP.has(element.tagName) &&
+      element.closest("svg, [data-qa-ignore]") === null &&
+      isShown(element)
+  );
+
+  // 2. Clipped text: cut without an ellipsis, or with one but without the full text at hand.
+  const texts: TextUnit[] = [];
+  for (const element of all) {
+    const text = ownText(element);
+    const placeholder = clean(element.getAttribute("placeholder"));
+    const title = clean(element.getAttribute("title"));
+    const ariaLabel = clean(element.getAttribute("aria-label"));
+    const inShell = element.closest(options.shell) !== null;
+    for (const value of [text, placeholder, title, ariaLabel]) {
+      if (value !== "")
+        texts.push({ text: value, where: describe(element), inShell });
+    }
+    if (text === "" || element.clientWidth === 0) continue;
+    const style = getComputedStyle(element);
+    const clipsX =
+      element.scrollWidth > element.clientWidth + 1 &&
+      (style.overflowX === "hidden" || style.overflowX === "clip");
+    const clipsY =
+      element.scrollHeight > element.clientHeight + 2 &&
+      (style.overflowY === "hidden" || style.overflowY === "clip");
+    if (!clipsX && !clipsY) continue;
+    const lineClamp = style.getPropertyValue("-webkit-line-clamp");
+    const hasEllipsis =
+      style.textOverflow === "ellipsis" ||
+      (lineClamp !== "" && lineClamp !== "none");
+    const hasFullText =
+      element.closest("[title], [aria-label], [aria-describedby]") !== null;
+    if (!hasEllipsis) {
+      layout.push({
+        rule: "overflow.clipped-text",
+        target: describe(element),
+        detail: `${element.scrollWidth}x${element.scrollHeight} > ${element.clientWidth}x${element.clientHeight}`,
+      });
+    } else if (!hasFullText) {
+      layout.push({
+        rule: "overflow.ellipsis-no-tooltip",
+        target: describe(element),
+        detail: `${element.scrollWidth}px > ${element.clientWidth}px`,
+      });
+    }
+  }
+
+  // 3. Controls out of reach: off the window sideways, below a fixed or dialog frame, or cut
+  // by an ancestor that hides its overflow. A scrolling ancestor brings them into reach.
+  const CONTROLS =
+    'button, a[href], input:not([type="hidden"]), select, textarea, [role="button"], [role="tab"], [role="link"], [role="menuitem"], [role="checkbox"], [role="radio"], [role="switch"], [role="combobox"]';
+  for (const control of all.filter((element) => element.matches(CONTROLS))) {
+    const rect = control.getBoundingClientRect();
+    let reason = "";
+    let framed = false;
+    let scrolled = false;
+    for (
+      let node = control.parentElement;
+      node !== null && node !== document.body && reason === "";
+      node = node.parentElement
+    ) {
+      const style = getComputedStyle(node);
+      const scrolls = /auto|scroll/.test(
+        `${style.overflowX} ${style.overflowY}`
+      );
+      if (scrolls) {
+        scrolled = true;
+        break;
+      }
+      if (style.position === "fixed" || node.matches('[role="dialog"], dialog'))
+        framed = true;
+      if (/hidden|clip/.test(`${style.overflowX} ${style.overflowY}`)) {
+        const box = node.getBoundingClientRect();
+        if (
+          rect.left < box.left - 1 ||
+          rect.right > box.right + 1 ||
+          rect.top < box.top - 1 ||
+          rect.bottom > box.bottom + 1
+        ) {
+          reason = `cut by ${describe(node)}`;
+        }
+      }
+    }
+    if (scrolled) continue;
+    if (reason === "" && (rect.right > viewportWidth + 1 || rect.left < -1)) {
+      reason = `x ${Math.round(rect.left)}..${Math.round(rect.right)} / ${viewportWidth}`;
+    }
+    if (
+      reason === "" &&
+      framed &&
+      (rect.bottom > viewportHeight + 1 || rect.top < -1)
+    ) {
+      reason = `y ${Math.round(rect.top)}..${Math.round(rect.bottom)} / ${viewportHeight}`;
+    }
+    if (reason !== "") {
+      layout.push({
+        rule: "overflow.offscreen-control",
+        target: describe(control),
+        detail: reason,
+      });
+    }
+  }
+
+  const tagList = (selector: string, attribute: string): LabelledItem[] => {
+    const items: LabelledItem[] = [];
+    let index = 0;
+    for (const element of Array.from(document.querySelectorAll(selector))) {
+      element.removeAttribute(attribute);
+      if (!isShown(element)) continue;
+      element.setAttribute(attribute, String(index));
+      items.push({ label: labelOf(element), index });
+      index += 1;
+    }
+    return items;
+  };
+
+  const menu = tagList(options.menuItems, "data-qa-menu");
+  const bottomBar = tagList(options.bottomBarItems, "data-qa-bottom");
+  const tabs = tagList('[role="tab"]', "data-qa-tab");
+
+  // One primary per view: the open dialog's, else the page's outside dialogs.
+  const primaries = Array.from(activeView.querySelectorAll(options.primary))
+    .filter(
+      (element) =>
+        isShown(element) &&
+        (activeView !== document ||
+          element.closest('[role="dialog"], dialog') === null)
+    )
+    .map(describe);
+
+  // The sentinel's controls, in the active view, enabled; keyed by role, label and position.
+  const seen = new Map<string, number>();
+  const controls: ControlInfo[] = [];
+  for (const element of Array.from(
+    document.querySelectorAll("[data-qa-control]")
+  )) {
+    element.removeAttribute("data-qa-control");
+  }
+  for (const element of Array.from(
+    activeView.querySelectorAll(options.controls)
+  )) {
+    if (
+      !isShown(element) ||
+      // Disabled, or the current page or tab: a click there rightly changes nothing.
+      element.matches(
+        ':disabled, [aria-disabled="true"], [aria-current="page"], [aria-current="true"], [aria-selected="true"]'
+      ) ||
+      (activeView === document &&
+        element.closest('[role="dialog"], dialog') !== null)
+    ) {
+      continue;
+    }
+    const label = labelOf(element);
+    const base = `${element.getAttribute("role") ?? element.tagName.toLowerCase()}|${label}`;
+    const nth = seen.get(base) ?? 0;
+    seen.set(base, nth + 1);
+    element.setAttribute("data-qa-control", String(controls.length));
+    controls.push({
+      key: `${base}|${nth}`,
+      label,
+      inShell: element.closest(options.shell) !== null,
+    });
+  }
+
+  const links = Array.from(
+    document.querySelectorAll<HTMLAnchorElement>("a[href]")
+  )
+    .filter(
+      (anchor) =>
+        isShown(anchor) &&
+        anchor.target !== "_blank" &&
+        !anchor.hasAttribute("download") &&
+        anchor.origin === location.origin
+    )
+    .map((anchor) => anchor.href);
+
+  const heading =
+    document.querySelector('h1, [role="heading"][aria-level="1"]') ??
+    document.querySelector('h2, h3, [role="heading"]');
+
+  return {
+    url: location.href,
+    heading: heading === null ? "" : labelOf(heading),
+    layout,
+    texts,
+    menu,
+    bottomBar,
+    tabs,
+    primaries,
+    controls,
+    links: [...new Set(links)],
+    hasDialog: dialogs.length > 0,
+  };
+};
+
+export type {
+  ControlInfo,
+  InspectOptions,
+  LabelledItem,
+  LayoutIssue,
+  PageInspection,
+  TextUnit,
+};
+export default inspectPage;

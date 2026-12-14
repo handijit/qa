@@ -1,0 +1,57 @@
+import type { Severity } from "../types";
+
+/** Most severe first. */
+const SEVERITIES: readonly Severity[] = ["critical", "high", "medium", "low"];
+
+/** The report's names of the severities (TASARIM.md section 12). */
+const SEVERITY_LABELS: Record<Severity, string> = {
+  critical: "Kritik",
+  high: "Yüksek",
+  medium: "Orta",
+  low: "Düşük",
+};
+
+// TASARIM.md section 12: critical = crash or a task that cannot be done; high = misleads or loses
+// the user (dead or cut button, forbidden word, technical trace, menu or primary count, budget);
+// medium = inconsistency (format, layout); low = cosmetic (a pixel change).
+const DEFAULTS: Record<string, Severity> = {
+  "error.crash": "critical",
+  "task.failed": "critical",
+  "tour.unreachable": "high",
+  "error.page": "high",
+  "error.console": "high",
+  "button.no-effect": "high",
+  "button.failed": "high",
+  "overflow.offscreen-control": "high",
+  text: "high",
+  "menu.count": "high",
+  "menu.bottom-bar": "high",
+  "primary.count": "high",
+  task: "high",
+  "overflow.page": "medium",
+  "overflow.clipped-text": "medium",
+  "overflow.ellipsis-no-tooltip": "medium",
+  format: "medium",
+  diff: "low",
+};
+
+/** The severity of a rule: an override, else the rule's default, else its family's. */
+const severityOf = (
+  rule: string,
+  overrides: Readonly<Record<string, Severity>>
+): Severity => {
+  const family = rule.split(".")[0] as string;
+  return (
+    overrides[rule] ??
+    overrides[family] ??
+    DEFAULTS[rule] ??
+    DEFAULTS[family] ??
+    "high"
+  );
+};
+
+/** `severity` is `threshold` or more severe. */
+const isAtLeast = (severity: Severity, threshold: Severity): boolean =>
+  SEVERITIES.indexOf(severity) <= SEVERITIES.indexOf(threshold);
+
+export { isAtLeast, SEVERITIES, SEVERITY_LABELS, severityOf };

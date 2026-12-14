@@ -1,0 +1,155 @@
+import scanText from "../modules/scan-text";
+import watchMutations from "../probes/watch-mutations";
+import type { RunContext } from "../types/run-context";
+import { recordProblems } from "./problems.helper";
+import { inspect, reopen, settle } from "./screen.helper";
+import type { ScreenRef } from "./screen.helper";
+
+const HOVER = { timeout: 2000 };
+const CLICK = { timeout: 5000 };
+// Playwright's words for a page, context or browser that no longer exists.
+const CLOSED = /has been closed|Target closed|crashed/i;
+
+const isSkipped = (
+  label: string,
+  skip: readonly (string | RegExp)[]
+): boolean =>
+  skip.some((pattern) =>
+    typeof pattern === "string"
+      ? label.toLocaleLowerCase("tr-TR") === pattern.toLocaleLowerCase("tr-TR")
+      : pattern.test(label)
+  );
+
+/** The technical-trace and term messages a screen shows; new ones after a click are its doing. */
+const textMessages = (
+  context: RunContext,
+  texts: { text: string; where: string }[]
+): Set<string> =>
+  new Set(
+    scanText(texts, {
+      terms: context.config.terms,
+      allow: context.config.allow,
+      formats: [],
+    }).map(({ message }) => message)
+  );
+
+/**
+ * Clicks every enabled control of one screen, each from a fresh start of the screen, and
+ * records a click that changes nothing (no DOM change, no navigation, no popup, download, file
+ * chooser or native dialog), fails, raises an error or brings a technical text up. Shell
+ * controls already clicked on an earlier screen are left out. Returns false when the page is
+ * gone (a control closed it): the sentinel stops there.
+ */
+const clickScreen = async (
+  context: RunContext,
+  screen: ScreenRef,
+  shellDone: Set<string>
+): Promise<boolean> => {
+  const { page, config, log, session } = context;
+  const place = { screen: screen.name };
+  try {
+    await reopen(page, config, screen, context.baseUrl);
+  } catch {
+    // The tour has recorded the screen as unreachable.
+    return true;
+  }
+  const controls = (await inspect(page, config)).controls
+    .filter(({ key, label, inShell }) => {
+      if (isSkipped(label, config.buttons.skip)) return false;
+      if (!inShell) return true;
+      if (shellDone.has(key)) return false;
+      shellDone.add(key);
+      return true;
+    })
+    .slice(0, config.buttons.maxPerScreen);
+
+  for (const [index, control] of controls.entries()) {
+    const cause = `"${control.label}" tıklanınca`;
+    try {
+      if (index > 0) await reopen(page, config, screen, context.baseUrl);
+      const before = await inspect(page, config);
+      const target = before.controls.find(({ key }) => key === control.key);
+      if (target === undefined) continue;
+      const locator = page.locator(
+        `[data-qa-control="${before.controls.indexOf(target)}"]`
+      );
+      await locator.hover(HOVER).catch(() => undefined);
+      await settle(page);
+      session.drain();
+      const known = textMessages(context, before.texts);
+      const url = page.url();
+      const effects = session.effects;
+      await page.evaluate(watchMutations, "arm");
+      try {
+        await locator.click(CLICK);
+      } catch (error) {
+        log.add({
+          ...place,
+          check: "button",
+          rule: "button.failed",
+          message: `Tıklanamadı: ${(error as Error).message.split("\n")[0]}`,
+          target: control.label,
+        });
+        continue;
+      }
+      await settle(page);
+      const changes = await page.evaluate(watchMutations, "read");
+      if (changes === 0 && page.url() === url && session.effects === effects) {
+        log.add({
+          ...place,
+          check: "button",
+          rule: "button.no-effect",
+          message: "Tıklamanın görünür sonucu yok",
+          target: control.label,
+        });
+      }
+      recordProblems(context, place, cause);
+      // A click that went to another screen is judged there, by the tour.
+      if (page.url() !== url) continue;
+      const after = await inspect(page, config);
+      for (const issue of scanText(after.texts, {
+        terms: config.terms,
+        allow: config.allow,
+        formats: [],
+      })) {
+        if (!known.has(issue.message))
+          log.add({ ...place, ...issue, target: cause });
+      }
+    } catch (error) {
+      const message = (error as Error).message.split("\n")[0] as string;
+      recordProblems(context, place, cause);
+      if (CLOSED.test(message)) {
+        // The page is gone: every later click would fail the same way.
+        log.add({
+          ...place,
+          check: "error",
+          rule: "error.crash",
+          message: `Sayfa kapandı: ${message}`,
+          target: cause,
+        });
+        return false;
+      }
+      log.add({
+        ...place,
+        check: "button",
+        rule: "button.failed",
+        message: `Denetim sınanamadı: ${message}`,
+        target: control.label,
+      });
+    }
+  }
+  return true;
+};
+
+/** The every-button sentinel over the toured screens (TASARIM.md section 12). */
+const runButtons = async (
+  context: RunContext,
+  screens: readonly ScreenRef[]
+): Promise<void> => {
+  const shellDone = new Set<string>();
+  for (const screen of screens) {
+    if (!(await clickScreen(context, screen, shellDone))) return;
+  }
+};
+
+export { runButtons };

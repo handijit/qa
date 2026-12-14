@@ -1,0 +1,384 @@
+// The shared types of the package. Type-only: no behaviour, left out of coverage.
+
+/** A finding's weight, as in TASARIM.md section 12 (Kritik, Yüksek, Orta, Düşük). */
+type Severity = "critical" | "high" | "medium" | "low";
+
+/** The check families of TASARIM.md section 12. */
+type CheckId =
+  | "tour"
+  | "overflow"
+  | "button"
+  | "task"
+  | "text"
+  | "format"
+  | "menu"
+  | "primary"
+  | "error"
+  | "diff";
+
+/** A colour scheme the screens are checked in. */
+type Theme = "light" | "dark";
+
+/** A window or page size. */
+type Viewport = {
+  /** Width in CSS pixels. */
+  width: number;
+  /** Height in CSS pixels. */
+  height: number;
+};
+
+/** Where a finding was seen: one screen at one size and theme. */
+type Place = {
+  /** The screen's name: route, then tab or dialog, joined by " › ". */
+  screen: string;
+  /** "1280x800" style, when the finding depends on the size. */
+  viewport?: string;
+  /** The theme, when the finding depends on it. */
+  theme?: Theme;
+};
+
+/** One problem the gates found. */
+type Finding = Place & {
+  /** The check family. */
+  check: CheckId;
+  /** The rule within the family, e.g. "overflow.page" or "text.forbidden". */
+  rule: string;
+  /** The weight of the rule (TASARIM.md section 12). */
+  severity: Severity;
+  /** What is wrong, in the report's language (Turkish). */
+  message: string;
+  /** The element, text or value concerned. */
+  target?: string;
+  /** Measurements that explain it (not part of its identity). */
+  detail?: string;
+  /** Every other place the same finding was seen ("1280x800/dark"). */
+  alsoIn?: string[];
+};
+
+/**
+ * The part of a Playwright `Locator` the gates use. A real `Locator` satisfies it.
+ */
+type QaLocator = {
+  click(options?: { timeout?: number }): Promise<void>;
+  hover(options?: { timeout?: number }): Promise<void>;
+};
+
+/** A native `alert` / `confirm` / `prompt`, as Playwright reports it. */
+type QaDialog = { dismiss(): Promise<void>; message(): string };
+
+/** A browser console message, as Playwright reports it. */
+type QaConsoleMessage = { type(): string; text(): string };
+
+/**
+ * The part of a Playwright `Page` the gates use; a real `Page` (browser or Electron window)
+ * satisfies it, so the package needs no Playwright import of its own.
+ */
+type QaPage = {
+  url(): string;
+  goto(url: string): Promise<unknown>;
+  evaluate<R, A>(fn: (arg: A) => R | Promise<R>, arg: A): Promise<R>;
+  screenshot(options: {
+    path: string;
+    fullPage?: boolean;
+    scale?: "css" | "device";
+  }): Promise<unknown>;
+  setViewportSize(size: Viewport): Promise<unknown>;
+  emulateMedia(options: { colorScheme: Theme }): Promise<unknown>;
+  locator(selector: string): QaLocator;
+  keyboard: { press(key: string): Promise<void> };
+  exposeFunction(
+    name: string,
+    fn: (...args: never[]) => unknown
+  ): Promise<unknown>;
+  addInitScript(script: { content: string }): Promise<unknown>;
+  /**
+   * Subscribes to a page event ("pageerror", "console", "dialog", "crash", "popup",
+   * "download", "filechooser").
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Playwright's `on` is one overload per event literal; only `any` accepts them all structurally.
+  on(event: any, listener: (payload: any) => void): unknown;
+};
+
+/** How a screen is opened. */
+type ScreenOpener =
+  string | { menu: string } | ((page: QaPage) => Promise<void>);
+
+/** What a screen looks like once it is open: every given part must match. */
+type ScreenMatch = {
+  /** The page URL (a string is a substring). */
+  url?: string | RegExp;
+  /** The main heading (the first level-1 heading, else the first heading). */
+  heading?: string | RegExp;
+  /** A text somewhere on the visible page. */
+  text?: string | RegExp;
+};
+
+/** A dialog or drawer opened from a screen. */
+type DialogSpec = {
+  /** The dialog's name in the report. */
+  name: string;
+  /** Opens it on its screen. */
+  open: (page: QaPage) => Promise<void>;
+};
+
+/** A screen of the product. */
+type RouteSpec = {
+  /** The screen's name in the report, usually its menu label. */
+  name: string;
+  /** A URL (relative to `app.url` or the current page), a menu label, or a function. */
+  open: ScreenOpener;
+  /** The tab labels (role "tab") to visit on this screen, besides the first. */
+  tabs?: string[];
+  /** The dialogs to open from this screen. */
+  dialogs?: DialogSpec[];
+};
+
+/** A scripted user task with a click budget (TASARIM.md section 12, görev testi). */
+type TaskSpec = {
+  /** The task's name, e.g. "G1 Araç kabul". */
+  name: string;
+  /** The most clicks and keystrokes a user may need. */
+  budget: { clicks: number; keys?: number };
+  /** The screen the task starts on: a route name, or an opener. Default: the current screen. */
+  start?: string | ScreenOpener;
+  /** Performs the task as a user would. */
+  run: (page: QaPage) => Promise<void>;
+  /** Where the task must end. */
+  end?: ScreenMatch;
+  /** URL patterns the task may visit; any other URL on the way is a finding. */
+  within?: (string | RegExp)[];
+};
+
+/** A forbidden word with the word the user knows. */
+type TermRule = {
+  /** The pattern; a string matches as a whole word, ignoring case. */
+  pattern: string | RegExp;
+  /** The word to use instead, shown in the report. */
+  instead?: string;
+};
+
+/** A value format: values found by `find` must match `valid` whole. */
+type FormatRule = {
+  /** The rule's id, e.g. "money". */
+  id: string;
+  /** The rule's name in the report, e.g. "Para". */
+  label: string;
+  /** Finds candidate values in a text (global flag implied). */
+  find: RegExp;
+  /** The correct form of a whole value. */
+  valid: RegExp;
+  /** The correct form shown in the report, e.g. "1.234,56 TL". */
+  example: string;
+};
+
+/** Changes the colour scheme; the default emulates the media query and sets `data-theme`. */
+type ThemeSetter = (page: QaPage, theme: Theme) => Promise<void>;
+/** Changes the window size; the default is `page.setViewportSize`. */
+type ViewportSetter = (page: QaPage, viewport: Viewport) => Promise<void>;
+
+/** The product under test and how the gates drive it. */
+type AppSpec = {
+  /** The product's name in the report. */
+  name: string;
+  /** "desktop" (Electron) or "web"; decides the default viewports (TASARIM.md section 10). */
+  surface: "desktop" | "web";
+  /** The base URL relative routes resolve against. Default: the page's URL at start. */
+  url?: string;
+  /** See `ThemeSetter`. */
+  setTheme?: ThemeSetter;
+  /** See `ViewportSetter`. */
+  setViewport?: ViewportSetter;
+  /** Brings the sandbox back to its start state; runs before every sentinel click and task. */
+  reset?: (page: QaPage) => Promise<void>;
+};
+
+/** Selectors and limits of the menu and primary-button rules (TASARIM.md sections 2 and 8). */
+type RuleSpec = {
+  /** The main menu's items. */
+  menuItems?: string;
+  /** Labels not counted (Ayarlar, Yardım). */
+  menuExtras?: string[];
+  /** The most main-menu items. Default 8. */
+  menuMax?: number;
+  /** The mobile bottom bar's items (web at 390 px). */
+  bottomBarItems?: string;
+  /** The most bottom-bar items besides "Daha fazla". Default 4. */
+  bottomBarMax?: number;
+  /** A primary button. */
+  primary?: string;
+};
+
+/** The every-button sentinel's settings. */
+type ButtonSpec = {
+  /** Controls to click. */
+  selector?: string;
+  /** Labels never clicked (quit, sign out). */
+  skip?: (string | RegExp)[];
+  /** Controls inside these are the shell's: clicked on the first screen only. */
+  shell?: string;
+  /** The most controls clicked per screen. Default 40. */
+  maxPerScreen?: number;
+};
+
+/** Screen-link discovery. */
+type DiscoverSpec = {
+  /** Visit same-origin links found on screens. Default true. */
+  links?: boolean;
+  /** Turn every main-menu item into a route. Default true when no routes are given. */
+  menu?: boolean;
+  /** The most discovered screens. Default 40. */
+  max?: number;
+};
+
+/** The pixel comparison with a baseline folder of an earlier run's screenshots. */
+type DiffSpec = {
+  /** The baseline folder (same file names as `<out>/shots`). */
+  baseline: string;
+  /** Per-channel difference under which two pixels count as equal (0–255). Default 16. */
+  tolerance?: number;
+  /** The share of differing pixels that is a finding (0–1). Default 0.001. */
+  maxRatio?: number;
+};
+
+/** The whole QA definition of a product. */
+type QaDefinition = {
+  /** See `AppSpec`. */
+  app: AppSpec;
+  /** The screens to tour. */
+  routes?: RouteSpec[];
+  /** The scripted tasks. */
+  tasks?: TaskSpec[];
+  /** Forbidden words; default the TASARIM.md section 9 list. */
+  terms?: TermRule[];
+  /** Words and phrases never reported as forbidden (e.g. "Kredi kartı"). */
+  allow?: (string | RegExp)[];
+  /** Value formats; default the TASARIM.md section 9 table. */
+  formats?: FormatRule[];
+  /** The sizes; default the TASARIM.md section 10 set of the surface. */
+  viewports?: Viewport[];
+  /** The themes. Default light and dark. */
+  themes?: Theme[];
+  /** See `RuleSpec`. */
+  rules?: RuleSpec;
+  /** See `ButtonSpec`. */
+  buttons?: ButtonSpec;
+  /** See `DiscoverSpec`. */
+  discover?: DiscoverSpec;
+  /** See `DiffSpec`. */
+  diff?: DiffSpec;
+  /** Severity overrides by rule id (e.g. `{ "diff.pixels": "medium" }`). */
+  severity?: Record<string, Severity>;
+  /** The lowest severity that fails the run. Default "low": every finding fails. */
+  failOn?: Severity;
+};
+
+/** A definition with every default filled in. */
+type QaConfig = {
+  app: Required<Pick<AppSpec, "setTheme" | "setViewport">> & AppSpec;
+  routes: RouteSpec[];
+  tasks: TaskSpec[];
+  terms: TermRule[];
+  allow: (string | RegExp)[];
+  formats: FormatRule[];
+  viewports: Viewport[];
+  themes: Theme[];
+  rules: Required<RuleSpec>;
+  buttons: Required<ButtonSpec>;
+  discover: Required<DiscoverSpec>;
+  diff: Required<DiffSpec> | null;
+  severity: Record<string, Severity>;
+  failOn: Severity;
+};
+
+/** A checks subset to run. */
+type CheckGroup = "tour" | "buttons" | "tasks";
+
+/** One screenshot of the tour. */
+type Shot = {
+  /** "1280x800". */
+  viewport: string;
+  /** The theme. */
+  theme: Theme;
+  /** The file, relative to the output folder. */
+  file: string;
+  /** The diff image against the baseline, relative to the output folder, when it differs. */
+  diff?: string;
+};
+
+/** A toured screen. */
+type ScreenRecord = {
+  /** The screen's name. */
+  name: string;
+  /** Its screenshots. */
+  shots: Shot[];
+};
+
+/** A task's measured run. */
+type TaskRecord = {
+  /** The task's name. */
+  name: string;
+  /** Clicks the task took. */
+  clicks: number;
+  /** Keystrokes the task took (typed characters count one each). */
+  keys: number;
+  /** The budget. */
+  budget: { clicks: number; keys?: number };
+  /** No finding for this task. */
+  passed: boolean;
+};
+
+/** The single report of a run. */
+type QaReport = {
+  /** The product's name. */
+  product: string;
+  /** ISO time the run started. */
+  startedAt: string;
+  /** ISO time the run ended. */
+  finishedAt: string;
+  /** Findings per severity, and the total. */
+  summary: Record<Severity, number> & { total: number };
+  /** The toured screens. */
+  screens: ScreenRecord[];
+  /** The tasks. */
+  tasks: TaskRecord[];
+  /** Every finding, most severe first. */
+  findings: Finding[];
+  /** The severity that fails the run. */
+  failOn: Severity;
+  /** 1 when a finding at or above `failOn` exists, else 0: pass it to `process.exit`. */
+  exitCode: 0 | 1;
+};
+
+export type {
+  AppSpec,
+  ButtonSpec,
+  CheckGroup,
+  CheckId,
+  DialogSpec,
+  DiffSpec,
+  DiscoverSpec,
+  Finding,
+  FormatRule,
+  Place,
+  QaConfig,
+  QaConsoleMessage,
+  QaDialog,
+  QaDefinition,
+  QaLocator,
+  QaPage,
+  QaReport,
+  RouteSpec,
+  RuleSpec,
+  ScreenMatch,
+  ScreenOpener,
+  ScreenRecord,
+  Severity,
+  Shot,
+  TaskRecord,
+  TaskSpec,
+  TermRule,
+  Theme,
+  ThemeSetter,
+  Viewport,
+  ViewportSetter,
+};

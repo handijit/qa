@@ -1,0 +1,8 @@
+{
+  "extends": "@handijitcom/config/tsconfig/library.json",
+  "compilerOptions": {
+    // The runner lives in a Node test process (Playwright), so lib/ may use Node; the probes it
+    // sends into the page stay free of Node through their ESLint layer (renderer).
+    "types": ["node"]
+  }
+}

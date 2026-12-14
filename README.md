@@ -1,0 +1,191 @@
+# @handijitcom/qa
+
+[![npm](https://img.shields.io/npm/v/@handijitcom/qa)](https://www.npmjs.com/package/@handijitcom/qa)
+[![license](https://img.shields.io/npm/l/@handijitcom/qa)](./LICENSE)
+
+The acceptance gates of Han Dijit's design standard (TASARIM.md section 12) as tools a Playwright
+test runs in CI, for an Electron program or a web panel: a screen tour with screenshots in every
+size and theme, overflow and clipping checks, an every-button sentinel, click-budget tasks,
+forbidden-term and format scans, the menu and primary-button rules, and one JSON and Markdown
+report with a severity per finding and an exit code.
+
+- Zero runtime dependencies. Playwright is not imported: the runner takes the `page` your test
+  already has (a browser page, or `electronApp.firstWindow()`), typed structurally.
+- One pass per screen reads layout, texts, menu, primary buttons, controls and links in the page.
+- Turkish defaults from the standard: forbidden words, technical traces, money, date, phone,
+  plate and percent formats, the size set per surface, light and dark.
+- 100 % test coverage (unit tests in Node and jsdom); a fixture app with one planted defect per
+  gate is checked in a real Chromium by `npm run fixture`.
+
+## Contents
+
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Quick start](#quick-start)
+- [What is checked](#what-is-checked)
+- [API](#api)
+- [Electron](#electron)
+- [Known limits](#known-limits)
+- [Contributing](#contributing)
+- [Releasing](#releasing)
+
+## Requirements
+
+Node.js 24 or newer; `@playwright/test` 1.62 or newer in the consuming project.
+
+## Installation
+
+```sh
+npm install --save-dev @handijitcom/qa
+```
+
+## Quick start
+
+```ts
+// tests/e2e/qa.e2e.ts
+import { expect, test } from "@playwright/test";
+import { assertQaPassed, defineQa, runQa } from "@handijitcom/qa";
+
+const qa = defineQa({
+  app: {
+    name: "Han Dijit paneli",
+    surface: "web",
+    url: "http://localhost:3000/",
+  },
+  routes: [
+    { name: "Bugün", open: "/" },
+    {
+      name: "Müşteriler",
+      open: { menu: "Müşteriler" },
+      tabs: ["Tümü"],
+      dialogs: [
+        {
+          name: "Yeni müşteri",
+          open: (page) =>
+            page.getByRole("button", { name: "Yeni müşteri" }).click(),
+        },
+      ],
+    },
+  ],
+  tasks: [
+    {
+      name: "G1 Müşteri ekle",
+      start: "Müşteriler",
+      budget: { clicks: 4, keys: 40 },
+      run: async (page) => {
+        await page.getByRole("button", { name: "Yeni müşteri" }).click();
+        await page.getByLabel("Ad").fill("Mehmet Kaya");
+        await page.getByRole("button", { name: "Kaydet" }).click();
+      },
+      end: { text: "Mehmet Kaya" },
+    },
+  ],
+});
+
+test("QA gates", async ({ page }) => {
+  test.setTimeout(30 * 60_000);
+  await page.goto("http://localhost:3000/");
+  const report = await runQa(page, qa, { out: "qa-report" });
+  assertQaPassed(report); // fails the test, and so the CI job, while any finding is left
+});
+```
+
+`qa-report/` then holds `report.json`, `report.md`, `index.html` (the contact sheet),
+`shots/` and, with a baseline, `diffs/`. Upload it as a CI artifact.
+
+## What is checked
+
+| Gate         | Rules (finding ids)                                                                                                                                                                                                                 | Default severity             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| Screen tour  | every route, tab and dialog × sizes × themes; `tour.unreachable`                                                                                                                                                                    | high                         |
+| Overflow     | `overflow.page` (sideways scroll), `overflow.clipped-text` (cut, no ellipsis), `overflow.ellipsis-no-tooltip`, `overflow.offscreen-control` (off the window, under a fixed frame or dialog, cut by an ancestor)                     | medium, medium, medium, high |
+| Every button | each enabled control clicked from a fresh start of its screen: `button.no-effect` (no DOM change, navigation, popup, download, file chooser or native dialog), `button.failed`, plus errors and new technical texts after the click | high                         |
+| Errors       | `error.page` (uncaught), `error.console`, `error.crash`                                                                                                                                                                             | high, high, critical         |
+| Tasks        | `task.failed`, `task.over-budget` (clicks, keystrokes), `task.wrong-screen`, `task.left-path`                                                                                                                                       | critical, high               |
+| Texts        | `text.forbidden`, `text.raw-key` (`foo.bar`), `text.raw-value` (`undefined`, `NaN`, `[object Object]`), `text.id-code`, `text.report-code` (`R10 ·`), `text.english`                                                                | high                         |
+| Formats      | `format.money` (`1.234,56 TL`), `format.date` (`15.12.2026`), `format.phone` (`0532 900 00 00`), `format.plate` (`34 ABC 123`), `format.percent` (`%18`)                                                                            | medium                       |
+| Menu         | `menu.count` (≤ 8 besides Ayarlar and Yardım), `menu.bottom-bar` (≤ 4 + Daha fazla at ≤ 640 px)                                                                                                                                     | high                         |
+| Primary      | `primary.count` (one per view; an open dialog is its own view)                                                                                                                                                                      | high                         |
+| Diff         | `diff.pixels`, `diff.size` against a baseline folder                                                                                                                                                                                | low                          |
+
+The shell's (menu, header) texts are reported once, as the screen "Kabuk". `failOn` (default
+`low`) decides which findings fail the run: the standard clears every finding before a release.
+
+## API
+
+### `defineQa(definition): QaConfig`
+
+| Field             | Type                                                                           | Default                                                                        |
+| ----------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `app`             | `{ name, surface: "desktop" \| "web", url?, setTheme?, setViewport?, reset? }` | required; web theme = media emulation + `data-theme`, size = `setViewportSize` |
+| `routes`          | `{ name, open: url \| { menu } \| (page) => …, tabs?, dialogs? }[]`            | `[]` (then the menu's items)                                                   |
+| `tasks`           | `{ name, budget: { clicks, keys? }, start?, run, end?, within? }[]`            | `[]`                                                                           |
+| `terms` / `allow` | `TermRule[]` / `(string \| RegExp)[]`                                          | `DEFAULT_TERMS` / `DEFAULT_ALLOW`                                              |
+| `formats`         | `FormatRule[]`                                                                 | `DEFAULT_FORMATS`                                                              |
+| `viewports`       | `Viewport[]`                                                                   | `DEFAULT_VIEWPORTS[surface]`                                                   |
+| `themes`          | `("light" \| "dark")[]`                                                        | both                                                                           |
+| `rules`           | `{ menuItems, menuExtras, menuMax, bottomBarItems, bottomBarMax, primary }`    | ui markup, 8, 4                                                                |
+| `buttons`         | `{ selector, skip, shell, maxPerScreen }`                                      | buttons, links, tabs, menu items; skips quit and sign out; 40                  |
+| `discover`        | `{ links, menu, max }`                                                         | links on the web only; menu when no routes; 40                                 |
+| `diff`            | `{ baseline, tolerance?, maxRatio? }`                                          | off; 16; 0.001                                                                 |
+| `severity`        | `Record<ruleOrFamily, Severity>`                                               | TASARIM section 12                                                             |
+| `failOn`          | `Severity`                                                                     | `"low"`                                                                        |
+
+A definition that cannot run (no name, a bad size, a negative budget, two routes with one name)
+throws.
+
+### `runQa(page, config, { out, checks? }): Promise<QaReport>`
+
+`checks` picks `"tour"`, `"buttons"`, `"tasks"` (default all). The report has `summary`,
+`screens` (with shot files), `tasks` (clicks, keys, budget, passed), `findings` (most severe
+first; one finding per problem with the other sizes and themes in `alsoIn`) and `exitCode`.
+
+### Others
+
+- `assertQaPassed(report)` throws with the first 20 findings when `exitCode` is 1.
+- `renderMarkdown(report)` returns the Markdown report.
+- `scanText(units, options?)` runs the text and format rules on `{ text, where }[]`.
+- `electronHooks(electronApp)` returns `{ setViewport, setTheme }` for an Electron program.
+
+## Electron
+
+```ts
+const app = await _electron.launch({ args: ["."] });
+const page = await app.firstWindow();
+const qa = defineQa({
+  app: { name: "Oto Servis", surface: "desktop", ...electronHooks(app) },
+});
+const report = await runQa(page, qa, { out: "qa-report" });
+```
+
+`electronHooks` resizes the window's content area and sets `nativeTheme.themeSource`, which a
+program built on `@handijitcom/electron` follows. A desktop program's screenshots are the
+window; a web page's are the whole page.
+
+## Known limits
+
+- The sentinel clicks each control from a fresh start of its screen (`app.reset`, then the
+  route): run it on sandbox data. A click that only opens a native OS dialog shows no effect
+  in the page; skip such controls by label.
+- Layout checks read the rendered boxes; a formatted value split over several elements is read
+  per element.
+- The package's own tests are unit tests (NPM_PACKAGE.md section 12); the real-browser chain is
+  checked locally with `npm run build && npm run fixture`.
+
+## Contributing
+
+```sh
+npm install
+npm run verify    # lint, typecheck, tests (100 % coverage), build, size, publint, attw, smoke
+npm run fixture   # the built package against fixtures/app in Chromium
+```
+
+## Releasing
+
+Update `CHANGELOG.md`, bump the version, push to `master`: the publish workflow verifies,
+publishes with provenance using the repository's `NPM_ACCESS_TOKEN` secret, tags `v<version>`
+and creates the GitHub Release.
+
+## License
+
+MIT

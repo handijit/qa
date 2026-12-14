@@ -1,0 +1,99 @@
+{
+  "name": "@handijitcom/qa",
+  "version": "1.0.0",
+  "description": "Han Dijit's acceptance gates as Playwright tools: a screen tour with screenshots and a contact sheet, overflow and clipping checks, an every-button sentinel, click-budget tasks, forbidden-term and format scans, menu and primary-button rules, and one JSON and Markdown report with a CI exit code.",
+  "author": "Ahmet ilhan <ahmetilhan.dev@gmail.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/handijit/qa.git"
+  },
+  "homepage": "https://github.com/handijit/qa#readme",
+  "bugs": {
+    "url": "https://github.com/handijit/qa/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "main": "./build/index.cjs",
+  "module": "./build/index.mjs",
+  "types": "./build/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./build/index.d.mts",
+        "default": "./build/index.mjs"
+      },
+      "require": {
+        "types": "./build/index.d.ts",
+        "default": "./build/index.cjs"
+      },
+      "default": "./build/index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "sideEffects": false,
+  "files": [
+    "build",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "prettier": "@handijitcom/config/prettier",
+  "scripts": {
+    "build": "sh ./scripts/prod-build.sh",
+    "dev": "sh ./scripts/dev-build.sh",
+    "lint": "eslint . --max-warnings 0 && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
+    "test": "vitest run --coverage",
+    "size": "node ./scripts/report-size.mjs",
+    "verify:build": "node ./scripts/verify-build.mjs",
+    "lint:package": "publint && attw --pack .",
+    "test:smoke": "sh ./scripts/smoke-test.sh",
+    "fixture": "node ./scripts/run-fixture.mjs",
+    "verify": "npm run lint && npm run typecheck && npm run test && npm run build && npm run verify:build && npm run size && npm run lint:package && npm run test:smoke",
+    "prepublishOnly": "npm run verify"
+  },
+  "keywords": [
+    "qa",
+    "playwright",
+    "electron",
+    "ui-audit",
+    "screenshot",
+    "visual-regression",
+    "accessibility",
+    "overflow",
+    "turkish",
+    "handijit"
+  ],
+  "peerDependencies": {
+    "@playwright/test": ">=1.62.0 <2.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@playwright/test": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.6",
+    "@handijitcom/config": "^1.0.1",
+    "@playwright/test": "^1.66.0",
+    "@rollup/plugin-typescript": "^12.4.0",
+    "@types/node": "^26.6.12",
+    "@typescript/native": "npm:typescript@^7.0.2",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.17.0",
+    "jsdom": "^31.3.0",
+    "prettier": "^3.10.3",
+    "publint": "^0.3.25",
+    "rollup": "^4.71.0",
+    "rollup-plugin-dts": "^6.5.1",
+    "tslib": "^2.9.1",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vitest": "^5.1.2"
+  }
+}

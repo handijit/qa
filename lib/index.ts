@@ -1,0 +1,104 @@
+// The public entry. No logic here; this list is the package's public contract.
+import assertQaPassed from "./modules/assert-qa-passed";
+import DEFAULT_ALLOW from "./modules/default-allow";
+import DEFAULT_FORMATS from "./modules/default-formats";
+import DEFAULT_TERMS from "./modules/default-terms";
+import DEFAULT_VIEWPORTS from "./modules/default-viewports";
+import defineQa from "./modules/define-qa";
+import electronHooks from "./modules/electron-hooks";
+import type {
+  ElectronHooks,
+  ElectronMain,
+  QaElectronApp,
+} from "./modules/electron-hooks";
+import renderMarkdown from "./modules/render-markdown";
+import runQa from "./modules/run-qa";
+import type { RunOptions } from "./modules/run-qa";
+import scanText from "./modules/scan-text";
+import type { TextIssue, TextScanOptions, TextUnit } from "./modules/scan-text";
+import type {
+  AppSpec,
+  ButtonSpec,
+  CheckGroup,
+  CheckId,
+  DialogSpec,
+  DiffSpec,
+  DiscoverSpec,
+  Finding,
+  FormatRule,
+  Place,
+  QaConfig,
+  QaConsoleMessage,
+  QaDefinition,
+  QaDialog,
+  QaLocator,
+  QaPage,
+  QaReport,
+  RouteSpec,
+  RuleSpec,
+  ScreenMatch,
+  ScreenOpener,
+  ScreenRecord,
+  Severity,
+  Shot,
+  TaskRecord,
+  TaskSpec,
+  TermRule,
+  Theme,
+  ThemeSetter,
+  Viewport,
+  ViewportSetter,
+} from "./types";
+
+export {
+  assertQaPassed,
+  DEFAULT_ALLOW,
+  DEFAULT_FORMATS,
+  DEFAULT_TERMS,
+  DEFAULT_VIEWPORTS,
+  defineQa,
+  electronHooks,
+  renderMarkdown,
+  runQa,
+  scanText,
+};
+export type {
+  AppSpec,
+  ButtonSpec,
+  CheckGroup,
+  CheckId,
+  DialogSpec,
+  DiffSpec,
+  DiscoverSpec,
+  ElectronHooks,
+  ElectronMain,
+  Finding,
+  FormatRule,
+  Place,
+  QaConfig,
+  QaConsoleMessage,
+  QaDefinition,
+  QaDialog,
+  QaElectronApp,
+  QaLocator,
+  QaPage,
+  QaReport,
+  RouteSpec,
+  RuleSpec,
+  RunOptions,
+  ScreenMatch,
+  ScreenOpener,
+  ScreenRecord,
+  Severity,
+  Shot,
+  TaskRecord,
+  TaskSpec,
+  TermRule,
+  TextIssue,
+  TextScanOptions,
+  TextUnit,
+  Theme,
+  ThemeSetter,
+  Viewport,
+  ViewportSetter,
+};

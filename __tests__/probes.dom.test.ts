@@ -1,0 +1,120 @@
+import { afterEach, describe, expect, test, vi } from "vitest";
+
+import countInput from "../lib/probes/count-input";
+import settlePage from "../lib/probes/settle-page";
+import watchMutations from "../lib/probes/watch-mutations";
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+describe("settlePage", () => {
+  const stubFrames = () => {
+    vi.stubGlobal("requestAnimationFrame", (done: () => void) =>
+      setTimeout(done, 1)
+    );
+    Object.defineProperty(document, "fonts", {
+      configurable: true,
+      value: { ready: Promise.resolve() },
+    });
+  };
+
+  test("should resolve true once the page has been still for the quiet time", async () => {
+    stubFrames();
+    const started = Date.now();
+    const timer = setInterval(() => document.body.append("x"), 10);
+    setTimeout(() => clearInterval(timer), 60);
+    await expect(settlePage({ quietMs: 40, maxMs: 2000 })).resolves.toBe(true);
+    expect(Date.now() - started).toBeGreaterThanOrEqual(90);
+  });
+
+  test("should resolve false at the longest wait on a page that never stops", async () => {
+    stubFrames();
+    const timer = setInterval(() => document.body.append("x"), 5);
+    await expect(settlePage({ quietMs: 40, maxMs: 120 })).resolves.toBe(false);
+    clearInterval(timer);
+  });
+});
+
+describe("watchMutations", () => {
+  test("should count DOM changes between arm and read, not the gates' own marks", async () => {
+    expect(watchMutations("read")).toBe(0);
+    expect(watchMutations("arm")).toBe(0);
+    document.body.setAttribute("data-qa-control", "1");
+    await Promise.resolve();
+    expect(watchMutations("read")).toBe(0);
+    watchMutations("arm");
+    watchMutations("arm");
+    document.body.append(document.createElement("p"));
+    await Promise.resolve();
+    expect(watchMutations("read")).toBe(1);
+    expect(watchMutations("read")).toBe(0);
+  });
+});
+
+describe("countInput", () => {
+  test("should report the user's clicks, key presses, typed text and select choices once installed", () => {
+    const calls: [string, number][] = [];
+    vi.stubGlobal("__hdQaInput", (kind: string, amount: number) =>
+      calls.push([kind, amount])
+    );
+    countInput(() => true);
+    countInput(() => true);
+    document.body.innerHTML =
+      '<input id="i" /><textarea id="t"></textarea><select id="s"><option>a</option><option>b</option></select><div id="d"></div>';
+    const input = document.querySelector("#i") as HTMLInputElement;
+    const select = document.querySelector("#s") as HTMLSelectElement;
+    document.body.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "a", bubbles: true })
+    );
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Shift", bubbles: true })
+    );
+    input.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    input.value = "ab";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 1000);
+    input.value = "Mehmet";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.value = "Mehmet";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    const area = document.querySelector("#t") as HTMLTextAreaElement;
+    area.value = "xy";
+    area.dispatchEvent(new Event("input", { bubbles: true }));
+    document
+      .querySelector("#d")
+      ?.dispatchEvent(new Event("input", { bubbles: true }));
+    select.value = "b";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    document.dispatchEvent(new Event("input"));
+    document.dispatchEvent(new FocusEvent("focusin"));
+    expect(calls).toEqual([
+      ["click", 1],
+      ["key", 1],
+      ["key", 4],
+      ["key", 1],
+      ["key", 2],
+      ["key", 1],
+      ["click", 1],
+      ["key", 1],
+    ]);
+  });
+});
+
+describe("probes from their own source", () => {
+  test("should compile and run without anything around them, as Playwright sends them", () => {
+    for (const probe of [settlePage, watchMutations, countInput]) {
+      expect(typeof new Function(`return (${probe.toString()})`)()).toBe(
+        "function"
+      );
+    }
+
+    const watch = new Function(
+      `return (${watchMutations.toString()})`
+    )() as typeof watchMutations;
+    expect(watch("arm")).toBe(0);
+    expect(watch("read")).toBe(0);
+  });
+});

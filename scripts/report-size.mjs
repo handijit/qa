@@ -1,0 +1,53 @@
+import { existsSync, readFileSync } from "node:fs";
+import { brotliCompressSync, gzipSync } from "node:zlib";
+
+// The ES module is what Node loads in the consumer's Playwright run; it has a gzip budget,
+// generous against the unminified text and tight enough to catch a bundled dependency.
+const BUDGETS = {
+  "build/index.mjs": 24_000,
+};
+const OUTPUTS = [
+  ...Object.keys(BUDGETS),
+  "build/index.cjs",
+  "build/index.d.ts",
+];
+
+const missing = OUTPUTS.filter((file) => !existsSync(file));
+if (missing.length > 0) {
+  console.error(
+    `report-size: missing ${missing.join(", ")}; run "npm run build" first`
+  );
+  process.exit(1);
+}
+
+const formatBytes = (bytes) => `${(bytes / 1000).toFixed(2)} kB`;
+
+const rows = OUTPUTS.map((file) => {
+  const content = readFileSync(file);
+  return {
+    file,
+    raw: content.length,
+    gzip: gzipSync(content, { level: 9 }).length,
+    brotli: brotliCompressSync(content).length,
+  };
+});
+
+console.log("| File | Raw | Gzip | Brotli | Gzip budget |");
+console.log("| --- | --- | --- | --- | --- |");
+for (const { file, raw, gzip, brotli } of rows) {
+  const budget = BUDGETS[file];
+  console.log(
+    `| \`${file}\` | ${formatBytes(raw)} | ${formatBytes(gzip)} | ${formatBytes(brotli)} | ${budget === undefined ? "" : formatBytes(budget)} |`
+  );
+}
+
+const over = rows.filter(
+  ({ file, gzip }) => BUDGETS[file] !== undefined && gzip > BUDGETS[file]
+);
+for (const { file, gzip } of over) {
+  console.error(
+    `report-size: ${file} is ${gzip} B gzip, over its ${BUDGETS[file]} B budget`
+  );
+}
+if (over.length > 0) process.exit(1);
+console.log("\nThe entry is within its gzip budget.");

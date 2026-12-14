@@ -1,0 +1,616 @@
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { beforeEach, describe, expect, test, vi } from "vitest";
+
+import { encodePng } from "../lib/helpers/png.helper";
+import defineQa from "../lib/modules/define-qa";
+import runQa from "../lib/modules/run-qa";
+import type { QaDefinition, QaReport } from "../lib/types";
+import { asPage, FakePage, TINY } from "./support/fake-page";
+import type { FakeScreen } from "./support/fake-page";
+
+const DESKTOP = { width: 1280, height: 800 };
+const PHONE = { width: 390, height: 844 };
+
+let out: string;
+beforeEach(() => {
+  out = mkdtempSync(join(tmpdir(), "qa-test-"));
+});
+
+const run = (
+  fake: FakePage,
+  definition: Partial<QaDefinition> = {},
+  checks?: ("tour" | "buttons" | "tasks")[]
+): Promise<QaReport> =>
+  runQa(
+    asPage(fake),
+    defineQa({
+      app: { name: "Fake", surface: "desktop" },
+      viewports: [DESKTOP],
+      themes: ["light"],
+      discover: { links: false },
+      ...definition,
+    }),
+    { out, ...(checks === undefined ? {} : { checks }) }
+  );
+
+const rules = (report: QaReport): string[] =>
+  report.findings.map((finding) => `${finding.screen} | ${finding.rule}`);
+
+describe("runQa: the tour", () => {
+  test("should photograph every screen in every size and theme and write the report", async () => {
+    const fake = new FakePage(
+      {
+        Bugün: { url: "app://x/#/bugun" },
+        "İş emirleri": {
+          url: "app://x/#/is",
+          tabs: { Tümü: "İş emirleri / Tümü" },
+        },
+        "İş emirleri / Tümü": { url: "app://x/#/is?t=all" },
+      },
+      "Bugün",
+      ["Bugün", "İş emirleri"]
+    );
+    const report = await run(fake, {
+      routes: [
+        { name: "Bugün", open: { menu: "Bugün" } },
+        { name: "İş emirleri", open: { menu: "İş emirleri" }, tabs: ["Tümü"] },
+      ],
+      viewports: [DESKTOP, PHONE],
+      themes: ["light", "dark"],
+    });
+    expect(report.screens.map(({ name }) => name)).toEqual([
+      "Bugün",
+      "İş emirleri",
+      "İş emirleri › Tümü",
+    ]);
+    expect(report.screens[2]?.shots.map(({ file }) => file)).toEqual([
+      "shots/is-emirleri-tumu__1280x800__light.png",
+      "shots/is-emirleri-tumu__1280x800__dark.png",
+      "shots/is-emirleri-tumu__390x844__light.png",
+      "shots/is-emirleri-tumu__390x844__dark.png",
+    ]);
+    expect(fake.sizes.at(-1)).toEqual(DESKTOP);
+    expect(fake.schemes.at(-1)).toBe("light");
+    expect(report.exitCode).toBe(0);
+    expect(
+      JSON.parse(readFileSync(join(out, "report.json"), "utf8")).product
+    ).toBe("Fake");
+    expect(readFileSync(join(out, "report.md"), "utf8")).toContain(
+      "# Fake: QA raporu"
+    );
+    expect(readFileSync(join(out, "index.html"), "utf8")).toContain(
+      "İş emirleri › Tümü"
+    );
+    expect(fake.initScripts[0]).toMatch(/^\(\(/);
+  });
+
+  test("should apply the layout, menu, bottom-bar, primary and text rules", async () => {
+    const fake = new FakePage(
+      {
+        Raporlar: {
+          url: "app://x/#/r",
+          inspection: {
+            layout: [
+              {
+                rule: "overflow.page",
+                target: "div",
+                detail: "2000px / 1280px",
+              },
+            ],
+            primaries: ["button a", "button b"],
+            texts: [
+              { text: "Hesaplar", where: "a", inShell: true },
+              { text: "1234 TL", where: "td", inShell: false },
+            ],
+            menu: [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F",
+              "G",
+              "H",
+              "I",
+              "Ayarlar",
+              "yardım",
+              "",
+            ].map((label, index) => ({
+              label,
+              index,
+            })),
+            bottomBar: ["A", "B", "C", "D", "E", "Daha fazla"].map(
+              (label, index) => ({ label, index })
+            ),
+          },
+        },
+      },
+      "Raporlar"
+    );
+    const report = await run(fake, {
+      routes: [{ name: "Raporlar", open: async () => undefined }],
+      viewports: [DESKTOP, PHONE],
+    });
+    expect(rules(report)).toEqual([
+      "Kabuk | menu.count",
+      "Raporlar | primary.count",
+      "Kabuk | text.forbidden",
+      "Kabuk | menu.bottom-bar",
+      "Raporlar | overflow.page",
+      "Raporlar | format.money",
+    ]);
+    const menu = report.findings[0];
+    expect(menu?.message).toBe(
+      "Ana menüde 10 madde (en çok 8, Ayarlar ve Yardım hariç)"
+    );
+    expect(menu?.alsoIn).toEqual(["390x844"]);
+    expect(
+      report.findings.find((finding) => finding.rule === "menu.bottom-bar")
+        ?.viewport
+    ).toBe("390x844");
+  });
+
+  test("should record a screen that cannot be opened, and the errors it raised", async () => {
+    const fake = new FakePage({ Bugün: { url: "app://x/#/" } }, "Bugün", [
+      "Bugün",
+    ]);
+    const report = await run(fake, {
+      routes: [
+        {
+          name: "Kayıp",
+          open: async () => {
+            fake.emit("pageerror", new Error("boom\nstack"));
+            throw new Error("not here\nmore");
+          },
+        },
+        { name: "Yok", open: { menu: "Yok" } },
+        { name: "Sekme", open: { menu: "Bugün" }, tabs: ["Özet"] },
+      ],
+    });
+    expect(
+      report.findings.map(({ screen, message }) => `${screen}: ${message}`)
+    ).toEqual([
+      "Kayıp: Ekran açılamadı: not here",
+      "Kayıp: Yakalanmamış hata: boom",
+      'Yok: Ekran açılamadı: Menüde "Yok" yok (görünenler: "Bugün")',
+      'Sekme › Özet: Ekran açılamadı: Sekmelerde "Özet" yok (görünenler: hiçbiri)',
+    ]);
+    expect(report.screens.map(({ name }) => name)).toEqual(["Sekme"]);
+  });
+
+  test("should open screens by URL against app.url, and dialogs by their function", async () => {
+    const fake = new FakePage(
+      {
+        Liste: { url: "http://h/liste" },
+        Diyalog: { url: "http://h/liste", escapeTo: "Liste" },
+      },
+      "Liste"
+    );
+    const report = await run(fake, {
+      app: { name: "Fake", surface: "web", url: "http://h/" },
+      routes: [
+        {
+          name: "Liste",
+          open: "liste",
+          dialogs: [
+            {
+              name: "Yeni",
+              open: async () => {
+                fake.current = "Diyalog";
+              },
+            },
+          ],
+        },
+      ],
+    });
+    expect(report.screens.map(({ name }) => name)).toEqual([
+      "Liste",
+      "Liste › Yeni",
+    ]);
+    expect(fake.pressed).toEqual(["Escape"]);
+  });
+
+  test("should give up closing a dialog that will not close", async () => {
+    const fake = new FakePage(
+      { Takılı: { url: "app://t", escapeTo: "Takılı" } },
+      "Takılı"
+    );
+    await run(
+      fake,
+      { routes: [{ name: "Takılı", open: async () => undefined }] },
+      ["tour"]
+    );
+    expect(fake.pressed).toEqual(["Escape", "Escape", "Escape", "Escape"]);
+  });
+
+  test("should tour the menu's items when no routes are given, then the links found", async () => {
+    const fake = new FakePage(
+      {
+        Bugün: {
+          url: "app://x/#/bugun",
+          inspection: {
+            links: [
+              "app://x/#/bugun",
+              "app://x/#/gizli",
+              "app://x/#/a",
+              "app://x/#/b",
+            ],
+          },
+        },
+        Stok: {
+          url: "app://x/#/stok",
+          inspection: { links: ["app://x/#/gizli"] },
+        },
+        Gizli: {
+          url: "app://x/#/gizli",
+          inspection: { links: ["app://x/#/derin"] },
+        },
+        A: { url: "app://x/#/a" },
+        Derin: { url: "app://x/#/derin" },
+      },
+      "Bugün",
+      ["Bugün", "Stok", "Stok", ""]
+    );
+    const report = await run(fake, { discover: { links: true, max: 4 } }, [
+      "tour",
+    ]);
+    expect(report.screens.map(({ name }) => name)).toEqual([
+      "Bugün",
+      "Stok",
+      "/#/gizli",
+      "/#/a",
+      "/#/derin",
+    ]);
+    expect(rules(report)).toEqual(["/#/b | tour.unreachable"]);
+  });
+
+  test("should add the menu's other items to the declared routes when asked", async () => {
+    const fake = new FakePage(
+      { Bugün: { url: "app://b" }, Stok: { url: "app://s" } },
+      "Bugün",
+      ["Bugün", "Stok"]
+    );
+    const report = await run(
+      fake,
+      {
+        routes: [{ name: "Bugün", open: { menu: "Bugün" } }],
+        discover: { menu: true, links: false },
+      },
+      ["tour"]
+    );
+    expect(report.screens.map(({ name }) => name)).toEqual(["Bugün", "Stok"]);
+  });
+
+  test("should tour the start page when there is nothing else", async () => {
+    const fake = new FakePage({ Tek: { url: "app://x/tek" } }, "Tek");
+    const report = await run(fake);
+    expect(report.screens.map(({ name }) => name)).toEqual(["Başlangıç"]);
+  });
+
+  test("should name the shots of two screens with one slug apart", async () => {
+    const fake = new FakePage({ Ana: { url: "app://a" } }, "Ana");
+    const report = await run(fake, {
+      routes: [
+        { name: "İş", open: async () => undefined },
+        { name: "is", open: async () => undefined },
+      ],
+    });
+    expect(report.screens.map(({ shots }) => shots[0]?.file)).toEqual([
+      "shots/is__1280x800__light.png",
+      "shots/is-2__1280x800__light.png",
+    ]);
+  });
+
+  test("should compare the shots with a baseline", async () => {
+    const baseline = mkdtempSync(join(tmpdir(), "qa-base-"));
+    writeFileSync(join(baseline, "ayni__1280x800__light.png"), TINY);
+    writeFileSync(
+      join(baseline, "farkli__1280x800__light.png"),
+      encodePng({ width: 2, height: 1, data: new Uint8Array(8).fill(0) })
+    );
+    writeFileSync(
+      join(baseline, "boy__1280x800__light.png"),
+      encodePng({ width: 1, height: 1, data: new Uint8Array(4) })
+    );
+    const fake = new FakePage({ Ana: { url: "app://a" } }, "Ana");
+    const open = async (): Promise<void> => undefined;
+    const report = await run(fake, {
+      routes: ["Aynı", "Farklı", "Boy", "Yeni"].map((name) => ({ name, open })),
+      diff: { baseline },
+    });
+    expect(rules(report)).toEqual(["Farklı | diff.pixels", "Boy | diff.size"]);
+    expect(report.findings[0]?.message).toBe(
+      "Temel görüntüden %100.00 piksel farklı"
+    );
+    expect(report.screens[1]?.shots[0]?.diff).toBe(
+      "diffs/farkli__1280x800__light.png"
+    );
+    expect(
+      readFileSync(join(out, "diffs/farkli__1280x800__light.png"))
+        .subarray(1, 4)
+        .toString()
+    ).toBe("PNG");
+  });
+});
+
+describe("runQa: the every-button sentinel", () => {
+  test("should record dead, failing and erroring controls, and new technical texts", async () => {
+    const fake = new FakePage(
+      {
+        Bugün: {
+          url: "app://x/#/bugun",
+          controls: {
+            Bugün: "none",
+            Yenile: "none",
+            Kaydet: "mutate",
+            Aç: "popup",
+            Git: { go: "Diğer" },
+            Bozuk: "throw",
+            Hata: { error: "kaboom" },
+            Konsol: { console: "500" },
+            Ham: { text: "Kalan: undefined" },
+            Eski: { text: "Kalan: undefined" },
+            Çıkış: "close",
+            Atla: "none",
+          },
+          shell: ["Bugün"],
+        },
+        Diğer: {
+          url: "app://x/#/diger",
+          controls: { Bugün: "none" },
+          shell: ["Bugün"],
+        },
+      },
+      "Bugün",
+      ["Bugün", "Diğer"]
+    );
+    const report = await run(
+      fake,
+      {
+        routes: [
+          { name: "Bugün", open: { menu: "Bugün" } },
+          { name: "Diğer", open: { menu: "Diğer" } },
+        ],
+        buttons: { skip: ["atla", /^Çık/u] },
+      },
+      ["buttons"]
+    );
+    expect(report.screens).toEqual([]);
+    expect(
+      report.findings.map(({ rule, target }) => `${rule} ${target ?? ""}`)
+    ).toEqual([
+      "button.no-effect Bugün",
+      "button.no-effect Yenile",
+      "button.failed Bozuk",
+      'error.page "Hata" tıklanınca',
+      'error.console "Konsol" tıklanınca',
+      'text.raw-value "Ham" tıklanınca',
+    ]);
+    // A shell control is clicked on its first screen only; skipped labels never.
+    expect(
+      fake.clicked.filter((label) => label === "Bugün").length
+    ).toBeGreaterThan(0);
+    expect(fake.clicked).not.toContain("Atla");
+    expect(fake.clicked).not.toContain("Çıkış");
+  });
+
+  test("should stop when a click closes the page", async () => {
+    const fake = new FakePage(
+      {
+        A: { url: "app://a", controls: { Kapat: "close", Sonra: "mutate" } },
+        B: { url: "app://b", controls: { Hiç: "none" } },
+      },
+      "A",
+      ["A", "B"]
+    );
+    const report = await run(
+      fake,
+      {
+        routes: [
+          { name: "A", open: { menu: "A" } },
+          { name: "B", open: { menu: "B" } },
+        ],
+        buttons: { skip: [], shell: "none" },
+      },
+      ["buttons"]
+    );
+    expect(rules(report)).toEqual(["A | error.crash"]);
+    expect(report.findings[0]?.message).toBe(
+      "Sayfa kapandı: Target page, context or browser has been closed"
+    );
+    expect(fake.clicked).not.toContain("Hiç");
+  });
+
+  test("should go on after a control that cannot be tested, and skip a control that went away", async () => {
+    let opened = 0;
+    const fake = new FakePage(
+      {
+        A: {
+          url: "app://a",
+          controls: { Bir: "mutate", İki: "mutate", Üç: "mutate" },
+        },
+      },
+      "A"
+    );
+    const report = await run(
+      fake,
+      {
+        routes: [
+          {
+            name: "A",
+            open: async () => {
+              opened += 1;
+              if (opened === 3) throw new Error("reset failed");
+              if (opened === 4)
+                fake.screens.A = {
+                  url: "app://a",
+                  controls: { Bir: "mutate" },
+                };
+            },
+          },
+        ],
+        buttons: { shell: "none" },
+      },
+      ["buttons"]
+    );
+    expect(
+      report.findings.map(({ rule, message }) => `${rule}: ${message}`)
+    ).toEqual(["button.failed: Denetim sınanamadı: reset failed"]);
+  });
+
+  test("should leave a screen alone that opened for the tour but not for the sentinel", async () => {
+    let opened = 0;
+    const fake = new FakePage(
+      { A: { url: "app://a", controls: { Bir: "mutate" } } },
+      "A"
+    );
+    fake.hoverFails = true;
+    const open = async (): Promise<void> => {
+      opened += 1;
+      if (opened === 2) throw new Error("flaky");
+    };
+    const report = await run(
+      fake,
+      {
+        routes: [
+          { name: "A", open },
+          { name: "B", open: async () => undefined },
+        ],
+        buttons: { shell: "none" },
+      },
+      ["buttons"]
+    );
+    expect(report.findings).toEqual([]);
+    expect(fake.clicked).toEqual(["Bir"]);
+  });
+
+  test("should leave a screen alone that does not open", async () => {
+    const fake = new FakePage({ A: { url: "app://a" } }, "A");
+    const report = await run(
+      fake,
+      { routes: [{ name: "Yok", open: { menu: "Yok" } }] },
+      ["buttons"]
+    );
+    expect(rules(report)).toEqual(["Yok | tour.unreachable"]);
+  });
+});
+
+describe("runQa: tasks", () => {
+  const screens = (): Record<string, FakeScreen> => ({
+    Liste: { url: "app://x/#/liste", heading: "Müşteriler" },
+    Bugün: { url: "app://x/#/bugun" },
+  });
+
+  test("should measure clicks and keys and judge the budget, the path and the end", async () => {
+    const fake = new FakePage(screens(), "Bugün", ["Bugün", "Liste"]);
+    const reset = vi.fn(async () => undefined);
+    const report = await run(
+      fake,
+      {
+        app: { name: "Fake", surface: "desktop", reset },
+        routes: [{ name: "Liste", open: { menu: "Liste" } }],
+        tasks: [
+          {
+            name: "Ekle",
+            start: "Liste",
+            budget: { clicks: 2, keys: 5 },
+            within: [/#\/liste/u, "#/bugun"],
+            end: { url: "#/liste", heading: /Müşteri/u, text: /Kaydedildi/u },
+            run: async () => {
+              fake.input("click", 2);
+              fake.input("key", 5);
+              fake.added.set("Liste", ["Kaydedildi."]);
+            },
+          },
+          {
+            name: "Pahalı",
+            start: { menu: "Liste" },
+            budget: { clicks: 1, keys: 1 },
+            within: ["#/bugun"],
+            end: { url: "#/bugun", heading: "Bugün", text: "Silindi." },
+            run: async () => {
+              fake.input("click", 3);
+              fake.input("key", 2);
+            },
+          },
+          {
+            name: "Çöken",
+            budget: { clicks: 1 },
+            run: async () => {
+              fake.emit("pageerror", new Error("late"));
+              throw new Error("locator not found\nlog");
+            },
+          },
+          {
+            name: "Başlamayan",
+            start: { menu: "Yok" },
+            budget: { clicks: 1 },
+            run: async () => undefined,
+          },
+        ],
+      },
+      ["tasks"]
+    );
+    expect(
+      report.tasks.map(
+        ({ name, clicks, keys, passed }) =>
+          `${name} ${clicks}/${keys} ${passed}`
+      )
+    ).toEqual([
+      "Ekle 2/5 true",
+      "Pahalı 3/2 false",
+      "Çöken 0/0 false",
+      "Başlamayan 0/0 false",
+    ]);
+    expect(
+      report.findings.map(
+        ({ screen, message, target }) => `${screen}: ${message} ${target ?? ""}`
+      )
+    ).toEqual([
+      "Görev: Çöken: Görev tamamlanamadı: locator not found ",
+      'Görev: Başlamayan: Görevin başlangıç ekranı açılamadı: Menüde "Yok" yok (görünenler: "Bugün", "Liste") ',
+      "Görev: Pahalı: 3 tıklama (bütçe 1) ",
+      "Görev: Pahalı: 2 tuş (bütçe 1) ",
+      "Görev: Pahalı: Görev kullanıcıyı başka bir ekrana götürdü app://x/#/liste",
+      'Görev: Pahalı: Görev beklenen ekranda bitmedi adres app://x/#/liste; başlık "Müşteriler"; metin Silindi. yok',
+      "Görev: Çöken: Yakalanmamış hata: late ",
+    ]);
+    expect(reset).toHaveBeenCalled();
+    expect(report.screens).toEqual([]);
+  });
+});
+
+describe("runQa: the page session", () => {
+  test("should listen once per page and hear errors, effects and native dialogs", async () => {
+    const fake = new FakePage({ A: { url: "app://a" } }, "A");
+    const dismiss = vi.fn(async () => undefined);
+    const report = await run(
+      fake,
+      {
+        routes: [
+          {
+            name: "A",
+            open: async () => {
+              fake.emit("crash", {});
+              fake.emit("download", {});
+              fake.emit("filechooser", {});
+              fake.emit("dialog", { dismiss, message: () => "?" });
+              fake.emit("dialog", {
+                dismiss: () => Promise.reject(new Error("gone")),
+                message: () => "?",
+              });
+            },
+          },
+        ],
+      },
+      ["tour"]
+    );
+    expect(rules(report)).toEqual(["A | error.crash"]);
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    await run(fake, { routes: [{ name: "A", open: async () => undefined }] });
+    expect(fake.listeners.get("pageerror")).toHaveLength(1);
+  });
+});

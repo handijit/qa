@@ -1,0 +1,96 @@
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+
+import { runButtons } from "../helpers/buttons.helper";
+import { renderContactSheet } from "../helpers/contact-sheet.helper";
+import { createFindingLog } from "../helpers/finding-log.helper";
+import { recordProblems } from "../helpers/problems.helper";
+import { settle } from "../helpers/screen.helper";
+import { sessionOf } from "../helpers/session.helper";
+import { isAtLeast, SEVERITIES } from "../helpers/severity.helper";
+import { runTasks } from "../helpers/tasks.helper";
+import { runTour } from "../helpers/tour.helper";
+import type {
+  CheckGroup,
+  QaConfig,
+  QaPage,
+  QaReport,
+  Severity,
+} from "../types";
+import type { RunContext } from "../types/run-context";
+import renderMarkdown from "./render-markdown";
+
+/** Options of `runQa`. */
+type RunOptions = {
+  /** The output folder: `shots/`, `diffs/`, `report.json`, `report.md`, `index.html`. */
+  out: string;
+  /** The phases to run. Default all: tour, buttons, tasks. */
+  checks?: CheckGroup[];
+};
+
+/**
+ * Runs the acceptance gates of TASARIM.md section 12 on an open page (a browser page or an
+ * Electron window): the screen tour with its layout, text, menu and primary rules, the
+ * every-button sentinel on the toured screens, and the click-budget tasks. Writes the
+ * screenshots, the JSON and Markdown report and the contact sheet to `out`, and returns the
+ * report; its `exitCode` is 1 when a finding at or above `failOn` exists.
+ */
+const runQa = async (
+  page: QaPage,
+  config: QaConfig,
+  { out, checks = ["tour", "buttons", "tasks"] }: RunOptions
+): Promise<QaReport> => {
+  const startedAt = new Date().toISOString();
+  await mkdir(out, { recursive: true });
+  const session = await sessionOf(page);
+  const context: RunContext = {
+    page,
+    config,
+    log: createFindingLog(config.severity),
+    session,
+    out,
+    baseUrl: config.app.url ?? page.url(),
+    screens: [],
+  };
+  await settle(page);
+  recordProblems(context, { screen: "Açılış" });
+
+  if (checks.includes("tour") || checks.includes("buttons")) {
+    const toured = await runTour(context, checks.includes("tour"));
+    if (checks.includes("buttons")) await runButtons(context, toured);
+  }
+  const tasks = checks.includes("tasks") ? await runTasks(context) : [];
+
+  const findings = context.log.list();
+  const summary = Object.fromEntries(
+    SEVERITIES.map((severity) => [
+      severity,
+      findings.filter((finding) => finding.severity === severity).length,
+    ])
+  ) as Record<Severity, number>;
+  const report: QaReport = {
+    product: config.app.name,
+    startedAt,
+    finishedAt: new Date().toISOString(),
+    summary: { ...summary, total: findings.length },
+    screens: context.screens,
+    tasks,
+    findings,
+    failOn: config.failOn,
+    exitCode: findings.some((finding) =>
+      isAtLeast(finding.severity, config.failOn)
+    )
+      ? 1
+      : 0,
+  };
+  await writeFile(
+    join(out, "report.json"),
+    `${JSON.stringify(report, null, 2)}\n`
+  );
+  await writeFile(join(out, "report.md"), renderMarkdown(report));
+  await writeFile(join(out, "index.html"), renderContactSheet(report));
+  return report;
+};
+
+export type { RunOptions };
+export default runQa;

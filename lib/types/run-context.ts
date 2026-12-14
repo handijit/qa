@@ -1,0 +1,19 @@
+// The state one run shares between its phases. Internal; type-only.
+import type { FindingLog } from "../helpers/finding-log.helper";
+import type { PageSession } from "../helpers/session.helper";
+import type { QaConfig, QaPage, ScreenRecord } from "./index";
+
+type RunContext = {
+  page: QaPage;
+  config: QaConfig;
+  log: FindingLog;
+  session: PageSession;
+  /** The output folder. */
+  out: string;
+  /** What relative routes resolve against. */
+  baseUrl: string;
+  /** The toured screens, in order. */
+  screens: ScreenRecord[];
+};
+
+export type { RunContext };

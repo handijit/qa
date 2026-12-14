@@ -1,0 +1,273 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+
+import inspectPage from "../lib/probes/inspect-page";
+import type { InspectOptions } from "../lib/probes/inspect-page";
+
+const OPTIONS: InspectOptions = {
+  menuItems: "nav a",
+  bottomBarItems: "[data-bar] a",
+  primary: ".primary",
+  controls: 'button, a[href], [role="tab"]',
+  shell: "nav, [data-bar]",
+};
+
+// jsdom has no layout: every element reads its box from `data-box="left top width height"` (default
+// a 100 × 20 box at the origin) and its scroll size from `data-scroll="width height"`.
+const boxOf = (element: Element): DOMRect => {
+  const [left = 0, top = 0, width = 100, height = 20] = (
+    element.getAttribute("data-box") ?? ""
+  )
+    .split(" ")
+    .filter(Boolean)
+    .map(Number);
+  return {
+    left,
+    top,
+    width,
+    height,
+    right: left + width,
+    bottom: top + height,
+    x: left,
+    y: top,
+  } as DOMRect;
+};
+
+const sizeOf = (element: Element, axis: 0 | 1): number => {
+  const scroll = element.getAttribute("data-scroll");
+  const box = boxOf(element);
+  const client = axis === 0 ? box.width : box.height;
+  return scroll === null ? client : Number(scroll.split(" ")[axis]);
+};
+
+beforeEach(() => {
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: Element) {
+      return boxOf(this);
+    }
+  );
+  for (const [name, read] of [
+    ["clientWidth", (element: Element) => boxOf(element).width],
+    ["clientHeight", (element: Element) => boxOf(element).height],
+    ["scrollWidth", (element: Element) => sizeOf(element, 0)],
+    ["scrollHeight", (element: Element) => sizeOf(element, 1)],
+  ] as const) {
+    Object.defineProperty(Element.prototype, name, {
+      configurable: true,
+      get(this: Element) {
+        return read(this);
+      },
+    });
+  }
+  document.documentElement.setAttribute("data-box", "0 0 1280 800");
+  vi.stubGlobal("innerHeight", 800);
+});
+
+afterEach(() => {
+  document.body.innerHTML = "";
+  document.documentElement.removeAttribute("data-box");
+  document.documentElement.removeAttribute("data-scroll");
+});
+
+const inspect = (html: string) => {
+  document.body.innerHTML = html;
+  return inspectPage(OPTIONS);
+};
+
+describe("inspectPage: layout", () => {
+  test("should find a page that scrolls sideways and the leaves that stick out", () => {
+    document.documentElement.setAttribute("data-scroll", "2000 800");
+    const result = inspect(
+      '<div data-box="0 0 2000 20"><span data-box="1300 0 50 20">x</span></div><p>ok</p>'
+    );
+    expect(result.layout).toEqual([
+      { rule: "overflow.page", target: 'span "x"', detail: "2000px / 1280px" },
+    ]);
+  });
+
+  test("should find text cut without an ellipsis, and an ellipsis without the full text", () => {
+    const result = inspect(`
+      <div style="overflow: hidden" data-box="0 0 100 20" data-scroll="300 20">Uzun bir ad</div>
+      <div style="overflow-y: clip" data-box="0 30 100 20" data-scroll="100 60">Satırlar</div>
+      <div style="overflow: hidden; text-overflow: ellipsis" data-box="0 60 100 20" data-scroll="300 20">Üç noktalı</div>
+      <div title="Tam ad"><div style="overflow: hidden; text-overflow: ellipsis" data-box="0 90 100 20" data-scroll="300 20">İpuçlu</div></div>
+      <div style="overflow: visible" data-box="0 120 100 20" data-scroll="300 20">Taşan ama kesilmeyen</div>
+      <div style="overflow: hidden" data-box="0 150 0 20" data-scroll="300 20">Boyutsuz</div>
+    `);
+    expect(
+      result.layout.map(({ rule, target }) => `${rule} ${target}`)
+    ).toEqual([
+      'overflow.clipped-text div "Uzun bir ad"',
+      'overflow.clipped-text div "Satırlar"',
+      'overflow.ellipsis-no-tooltip div "Üç noktalı"',
+    ]);
+  });
+
+  test("should read a line clamp as an ellipsis", () => {
+    const result = inspect(
+      '<div style="overflow: hidden; -webkit-line-clamp: 2" data-box="0 0 100 20" data-scroll="100 60" aria-label="Tam">Kırpık</div>'
+    );
+    expect(result.layout).toEqual([]);
+  });
+
+  test("should find controls off the window, below a fixed frame, or cut by an ancestor", () => {
+    vi.stubGlobal("innerHeight", 800);
+    const result = inspect(`
+      <button data-box="1300 0 80 30">Sağda</button>
+      <button data-box="-20 0 80 30">Solda</button>
+      <div style="position: fixed" data-box="0 0 400 900"><button data-box="0 820 80 30">Altta</button></div>
+      <div role="dialog" data-box="0 0 400 900"><button data-box="0 -10 80 30">Üstte</button></div>
+      <div style="overflow: hidden" data-box="0 0 200 100">
+        <button data-box="150 0 80 30">Kesik</button>
+        <button data-box="0 -5 80 30">Yukarı kesik</button>
+        <button data-box="0 90 80 30">Aşağı kesik</button>
+        <button data-box="-5 0 80 30">Sola kesik</button>
+        <button data-box="10 10 80 30">İçeride</button>
+      </div>
+      <div style="overflow: auto" data-box="0 0 200 100"><button data-box="1500 0 80 30">Kaydırılır</button></div>
+      <button data-box="0 900 80 30">Sayfanın altında</button>
+    `);
+    expect(
+      result.layout.map(
+        ({ target, detail }) => `${target} ${detail.replace(/ by .*/u, "")}`
+      )
+    ).toEqual([
+      'button "Sağda" x 1300..1380 / 1280',
+      'button "Solda" x -20..60 / 1280',
+      'button "Altta" y 820..850 / 800',
+      'button "Üstte" y -10..20 / 800',
+      'button "Kesik" cut',
+      'button "Yukarı kesik" cut',
+      'button "Aşağı kesik" cut',
+      'button "Sola kesik" cut',
+    ]);
+  });
+});
+
+describe("inspectPage: what the rules read", () => {
+  test("should list visible texts with their attributes, leaving hidden, code and ignored parts out", () => {
+    const result = inspect(`
+      <nav><a href="#/a" title="Menü">Hesaplar</a></nav>
+      <p>Bir <b>iki</b></p>
+      <input placeholder="Ara" aria-label="Arama" />
+      <p hidden>gizli</p><p aria-hidden="true">gizli</p><p style="display: none">gizli</p>
+      <p style="visibility: hidden">gizli</p><p style="opacity: 0">gizli</p>
+      <p style="clip: rect(0px, 0px, 0px, 0px)">gizli</p>
+      <div hidden><p>gizli altında</p></div>
+      <p data-box="0 0 1 1">nokta</p>
+      <code>a.b</code><div data-qa-ignore><p>yok</p></div><svg><text>svg</text></svg>
+    `);
+    expect(result.texts).toEqual([
+      { text: "Hesaplar", where: 'a "Hesaplar"', inShell: true },
+      { text: "Menü", where: 'a "Hesaplar"', inShell: true },
+      { text: "Bir", where: 'p "Bir iki"', inShell: false },
+      { text: "iki", where: 'b "iki"', inShell: false },
+      { text: "Ara", where: 'input "Arama"', inShell: false },
+      { text: "Arama", where: 'input "Arama"', inShell: false },
+    ]);
+  });
+
+  test("should tag the menu, bottom bar and tabs, and read the heading and links", () => {
+    const result = inspect(`
+      <nav><a href="#/a">Bugün</a><a href="#/b" hidden>Gizli</a><a href="#/c">Stok</a></nav>
+      <div data-bar><a href="#/a">Bugün</a></div>
+      <h2>Alt başlık</h2>
+      <div role="tablist"><span role="tab">Özet</span><span role="tab" data-testid="t2">Geçmiş</span></div>
+      <a href="https://example.org/x">dış</a><a href="#/a" target="_blank">yeni</a><a href="#/d" download>indir</a>
+    `);
+    expect(result.menu).toEqual([
+      { label: "Bugün", index: 0 },
+      { label: "Stok", index: 1 },
+    ]);
+    expect(document.querySelector('[data-qa-menu="1"]')?.textContent).toBe(
+      "Stok"
+    );
+    expect(result.bottomBar).toEqual([{ label: "Bugün", index: 0 }]);
+    expect(result.tabs.map(({ label }) => label)).toEqual(["Özet", "Geçmiş"]);
+    expect(result.heading).toBe("Alt başlık");
+    expect(result.links).toEqual([
+      `${location.origin}${location.pathname}#/a`,
+      `${location.origin}${location.pathname}#/c`,
+    ]);
+    expect(result.url).toBe(location.href);
+    expect(result.hasDialog).toBe(false);
+  });
+
+  test("should read the rendered text when the browser gives it, and describe a nameless element", () => {
+    Object.defineProperty(HTMLElement.prototype, "innerText", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return (this.textContent ?? "").toUpperCase();
+      },
+    });
+    const result = inspect(
+      '<button data-box="1300 0 80 30">Sağda</button><button data-box="1300 40 80 30"></button>'
+    );
+    Reflect.deleteProperty(HTMLElement.prototype, "innerText");
+    expect(result.layout.map(({ target }) => target)).toEqual([
+      'button "SAĞDA"',
+      "button",
+    ]);
+  });
+
+  test("should prefer the level-1 heading and give an empty one without any", () => {
+    expect(
+      inspect('<h3>Üç</h3><div role="heading" aria-level="1">Bir</div>').heading
+    ).toBe("Bir");
+    expect(inspect("<p>yok</p>").heading).toBe("");
+  });
+
+  test("should count the primaries of the page outside dialogs", () => {
+    const result = inspect(`
+      <button class="primary">Kaydet</button><button class="primary" style="display:none">Gizli</button>
+      <button class="primary" data-testid="x">Gönder</button>
+      <dialog><button class="primary">Diyalogda</button></dialog>
+    `);
+    expect(result.primaries).toEqual([
+      'button "Kaydet"',
+      'button[data-testid=x] "Gönder"',
+    ]);
+  });
+
+  test("should count only the open dialog's primaries and controls while one is open", () => {
+    const result = inspect(`
+      <button class="primary">Sayfada</button><button>Arkada</button>
+      <div role="dialog"><button class="primary">Kaydet</button><button>Vazgeç</button></div>
+    `);
+    expect(result.hasDialog).toBe(true);
+    expect(result.primaries).toEqual(['button "Kaydet"']);
+    expect(result.controls.map(({ label }) => label)).toEqual([
+      "Kaydet",
+      "Vazgeç",
+    ]);
+  });
+
+  test("should key the enabled controls by role, label and position, and retag them each time", () => {
+    document.body.innerHTML = '<p data-qa-control="7">eski</p>';
+    const result = inspectPage(OPTIONS);
+    expect(document.querySelector("[data-qa-control]")).toBeNull();
+    expect(result.controls).toEqual([]);
+    const next = inspect(`
+      <nav><a href="#/a" aria-current="page">Bugün</a><a href="#/b">Stok</a></nav>
+      <button>Sil</button><button>Sil</button><button disabled>Pasif</button>
+      <button aria-disabled="true">Pasif 2</button><span role="tab" aria-selected="true">Seçili</span>
+      <button aria-label="Kapat">×</button><button title="Yalnız ipucu"></button><dialog><button>İçeride</button></dialog>
+    `);
+    expect(next.controls).toEqual([
+      { key: "a|Stok|0", label: "Stok", inShell: true },
+      { key: "button|Sil|0", label: "Sil", inShell: false },
+      { key: "button|Sil|1", label: "Sil", inShell: false },
+      { key: "button|Kapat|0", label: "Kapat", inShell: false },
+      { key: "button|Yalnız ipucu|0", label: "Yalnız ipucu", inShell: false },
+    ]);
+    expect(document.querySelectorAll("[data-qa-control]")).toHaveLength(5);
+  });
+
+  test("should run from its own source, as Playwright sends it", () => {
+    document.body.innerHTML = "<nav><a href='#/a'>Bugün</a></nav>";
+
+    const copy = new Function(
+      `return (${inspectPage.toString()})`
+    )() as typeof inspectPage;
+    expect(copy(OPTIONS).menu).toEqual([{ label: "Bugün", index: 0 }]);
+  });
+});
