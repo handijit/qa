@@ -142,6 +142,9 @@ describe("scanText: formats", () => {
     ["+90 532 900 00 00", ["format.phone"]],
     ["34 ABC 123", []],
     ["34ABC123", ["format.plate"]],
+    // A tyre size is no plate (3.3.1).
+    ["205/55 R16", []],
+    ["Ebat 195/65R15, plaka 34ABC123", ["format.plate"]],
     ["%18", []],
     ["18 %", ["format.percent"]],
   ])("%j", (text, rules) => {

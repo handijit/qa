@@ -7,6 +7,15 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.3.1] - 2026-12-15
+
+### Fixed
+
+- `format.plate` read a tyre size ("205/55 R16") as a plate "55 R16": a plate is no part of a
+  larger number (after or before `/`, `.`, `,`).
+- `link.reference-text` flagged a record's own identity on its own page (the plate on the
+  vehicle's page): a value the page's heading holds is the record itself, not another one.
+
 ## [3.3.0] - 2026-12-15
 
 The owner's rule (15 Dec 2026, "is bakiye debt?"): a customer's or a party's balance reads

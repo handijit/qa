@@ -29,7 +29,8 @@ const DEFAULT_FORMATS: readonly FormatRule[] = [
   {
     id: "plate",
     label: "Plaka",
-    find: /(?<![\p{L}\d])(?:0[1-9]|[1-7]\d|8[01])[\s-]?[A-Z]{1,3}[\s-]?\d{2,4}(?![\p{L}\d])/gu,
+    // Not part of a larger number: a tyre size "205/55 R16" holds "55 R16" (3.3.1).
+    find: /(?<![\p{L}\d/.,])(?:0[1-9]|[1-7]\d|8[01])[\s-]?[A-Z]{1,3}[\s-]?\d{2,4}(?![\p{L}\d/.,])/gu,
     valid: /^(?:0[1-9]|[1-7]\d|8[01]) [A-Z]{1,3} \d{2,4}$/u,
     example: "34 ABC 123",
   },

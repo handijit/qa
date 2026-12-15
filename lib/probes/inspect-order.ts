@@ -345,6 +345,11 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
   const wanted = new Set(
     options.references.map((label) => label.toLocaleLowerCase("tr-TR"))
   );
+  // The record's own page names itself in plain text (its heading holds it): "34 ABC 123" on the
+  // vehicle's own page is no reference to another record (3.3.1).
+  const identity = clean(
+    Array.from(document.querySelectorAll("h1")).find(isShown)?.textContent ?? ""
+  ).toLocaleLowerCase("tr-TR");
   for (const value of inside.filter((element) =>
     element.matches("[data-ui-read-only]")
   )) {
@@ -353,11 +358,16 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
     )
       .replace(/\s*\*$/u, "")
       .toLocaleLowerCase("tr-TR");
+    const labelText = clean(
+      value.querySelector("[data-ui-read-only-label]")?.textContent ?? ""
+    );
     const text = clean(String(value.textContent));
-    const isEmpty = text.toLocaleLowerCase("tr-TR") === `${label}–`;
+    const own = clean(text.slice(labelText.length)).toLocaleLowerCase("tr-TR");
+    const isEmpty = own === "–";
     if (
       !wanted.has(label) ||
       isEmpty ||
+      identity.includes(own) ||
       value.querySelector('a[href], button, [role="link"]') !== null
     )
       continue;

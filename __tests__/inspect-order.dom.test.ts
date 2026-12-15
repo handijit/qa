@@ -314,6 +314,29 @@ describe("inspectOrder: every reference is a link (R5)", () => {
   });
 });
 
+describe("inspectOrder: a record's own identity (R5, 3.3.1)", () => {
+  test("should leave the record's own plate on its own page and flag another record's", () => {
+    const value = (label: string, inner: string) =>
+      `<div data-ui-read-only><span data-ui-read-only-label>${label}</span><span>${inner}</span></div>`;
+    const { issues } = inspect(`
+      <main style="${GROUND}">
+        <header style="${CARD}"><h1>34 ORN 114 · Ford Focus</h1></header>
+        <section style="${CARD}">
+          ${value("Plaka", "34 ORN 114")}
+          ${value("Müşteri", "Selin Özdemir")}
+        </section>
+      </main>
+    `);
+    expect(issues).toEqual([
+      {
+        rule: "link.reference-text",
+        target: 'div "MüşteriSelin Özdemir"',
+        detail: "müşteri",
+      },
+    ]);
+  });
+});
+
 describe("inspectOrder: the page's edges (R1)", () => {
   test("should read the edges of the page's stack under its single-child wrappers", () => {
     const { edges } = inspect(`
