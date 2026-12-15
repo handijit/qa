@@ -197,10 +197,6 @@ type AppSpec = {
 type RuleSpec = {
   /** The main menu's items. */
   menuItems?: string;
-  /** Labels not counted (Ayarlar, Yardım). */
-  menuExtras?: string[];
-  /** The most main-menu items. Default 8. */
-  menuMax?: number;
   /** The mobile bottom bar's items (web at 390 px). */
   bottomBarItems?: string;
   /** The most bottom-bar items besides "Daha fazla". Default 4. */

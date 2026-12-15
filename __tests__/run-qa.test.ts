@@ -168,7 +168,6 @@ describe("runQa: the tour", () => {
     });
     expect(rules(report)).toEqual([
       "Raporlar | layout.document-scroll",
-      "Kabuk | menu.count",
       "Raporlar | primary.count",
       "Kabuk | text.forbidden",
       "Kabuk | menu.bottom-bar",
@@ -176,11 +175,10 @@ describe("runQa: the tour", () => {
       "Raporlar | format.money",
     ]);
     expect(report.findings[0]?.check).toBe("layout");
-    const menu = report.findings[1];
-    expect(menu?.message).toBe(
-      "Ana menüde 10 madde (en çok 8, Ayarlar ve Yardım hariç)"
-    );
-    expect(menu?.alsoIn).toEqual(["390x844"]);
+    // No menu limit (owner, 15 Dec 2026): ten work items are no finding.
+    expect(
+      report.findings.some((finding) => finding.rule === "menu.count")
+    ).toBe(false);
     expect(
       report.findings.find((finding) => finding.rule === "menu.bottom-bar")
         ?.viewport

@@ -48,22 +48,8 @@ const checkInspection = (
     });
   }
 
-  const extras = config.rules.menuExtras.map((label) =>
-    label.toLocaleLowerCase("tr-TR")
-  );
-  const items = inspection.menu
-    .map(({ label }) => label)
-    .filter((label) => !extras.includes(label.toLocaleLowerCase("tr-TR")));
-  if (items.length > config.rules.menuMax) {
-    log.add({
-      screen: SHELL,
-      viewport: place.viewport,
-      check: "menu",
-      rule: "menu.count",
-      message: `Ana menüde ${items.length} madde (en çok ${config.rules.menuMax}, Ayarlar ve Yardım hariç)`,
-      target: items.join(", "),
-    });
-  }
+  // No menu limit (owner, 15 Dec 2026): a desktop sidebar's items scroll inside it, so the
+  // number of items is not a finding; the layout rules catch a window that scrolls instead.
   const bar = inspection.bottomBar.filter(
     ({ label }) => !/^daha fazla$/iu.test(label)
   );

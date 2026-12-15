@@ -7,6 +7,19 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-15
+
+### Removed
+
+- The menu limit (owner, 15 Dec 2026): the rule `menu.count` and its options `rules.menuMax`
+  and `rules.menuExtras`. A desktop sidebar takes any number of items and scrolls them inside
+  itself; a window that scrolls instead is still `layout.document-scroll`. A definition that
+  passes `menuMax` or `menuExtras` no longer type-checks: drop them.
+
+### Added
+
+- Guard tests: the defaults carry no menu count, and a ten-item menu is no finding.
+
 ## [2.6.0] - 2026-12-15
 
 ### Changed

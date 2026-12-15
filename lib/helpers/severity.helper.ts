@@ -27,7 +27,6 @@ const DEFAULTS: Record<string, Severity> = {
   "button.not-restored": "high",
   "overflow.offscreen-control": "high",
   text: "high",
-  "menu.count": "high",
   "menu.bottom-bar": "high",
   "primary.count": "high",
   task: "high",

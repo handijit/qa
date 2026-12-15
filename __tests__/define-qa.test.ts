@@ -13,8 +13,9 @@ describe("defineQa", () => {
     expect(config.viewports).toEqual(DEFAULT_VIEWPORTS.desktop);
     expect(config.themes).toEqual(["light", "dark"]);
     expect(config.terms).toEqual(DEFAULT_TERMS);
-    expect(config.rules.menuMax).toBe(8);
-    expect(config.rules.menuExtras).toEqual(["Ayarlar", "Yardım"]);
+    // No menu limit (owner, 15 Dec 2026): the config has no menu count.
+    expect(config.rules).not.toHaveProperty("menuMax");
+    expect(config.rules).not.toHaveProperty("menuExtras");
     expect(config.buttons.maxPerScreen).toBe(40);
     expect(config.discover).toEqual({ links: false, menu: true, max: 40 });
     expect(config.diff).toBeNull();
@@ -47,7 +48,7 @@ describe("defineQa", () => {
       routes: [route],
       viewports: [{ width: 800, height: 600 }],
       themes: ["dark"],
-      rules: { menuMax: 9 },
+      rules: { bottomBarMax: 5 },
       buttons: { maxPerScreen: 3 },
       discover: { links: false },
       diff: { baseline: "base" },
@@ -62,8 +63,7 @@ describe("defineQa", () => {
       ],
     });
     expect(config.routes).toEqual([route]);
-    expect(config.rules.menuMax).toBe(9);
-    expect(config.rules.menuExtras).toEqual(["Ayarlar", "Yardım"]);
+    expect(config.rules.bottomBarMax).toBe(5);
     expect(config.buttons.maxPerScreen).toBe(3);
     expect(config.discover).toEqual({ links: false, menu: false, max: 40 });
     expect(config.diff).toEqual({

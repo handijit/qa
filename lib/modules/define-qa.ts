@@ -18,8 +18,6 @@ const SEVERITIES: readonly Severity[] = ["critical", "high", "medium", "low"];
 const RULES = {
   menuItems:
     'nav a, nav [role="link"], nav [role="menuitem"], [role="navigation"] a, [role="navigation"] [role="link"]',
-  menuExtras: ["Ayarlar", "Yardım"],
-  menuMax: 8,
   bottomBarItems: "[data-qa-bottom-bar] a, [data-qa-bottom-bar] button",
   bottomBarMax: 4,
   primary: '[class*="ui-button--primary"], [data-qa-primary]',

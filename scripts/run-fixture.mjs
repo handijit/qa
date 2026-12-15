@@ -15,7 +15,6 @@ const OUT = join(ROOT, "qa-report/fixture");
 
 // screen | rule: the planted defects (fixtures/app/index.html).
 const EXPECTED = [
-  "Kabuk | menu.count",
   "İş emirleri | text.raw-key",
   "İş emirleri | text.raw-value",
   "İş emirleri | format.money",

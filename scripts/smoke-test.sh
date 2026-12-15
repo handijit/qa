@@ -20,7 +20,7 @@ cat > esm.mjs <<'JS'
 import { defineQa, renderMarkdown, scanText } from "@handijitcom/qa";
 
 const config = defineQa({ app: { name: "Smoke", surface: "web" } });
-if (config.viewports.length !== 4 || config.rules.menuMax !== 8) {
+if (config.viewports.length !== 4 || config.rules.bottomBarMax !== 4) {
   throw new Error("ESM: defineQa's defaults are broken");
 }
 if (scanText([{ text: "Hesaplar: 1234 TL", where: "p" }]).length !== 2) {
