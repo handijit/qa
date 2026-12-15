@@ -22,6 +22,11 @@ describe("defineQa", () => {
     expect(config.routes).toEqual([]);
     expect(config.tasks).toEqual([]);
     expect(config.severity).toEqual({});
+    expect(config.targets).toEqual({});
+    expect(config.genericVerbs).toContain("Aç");
+    expect(defineQa({ app, genericVerbs: ["Bak"] }).genericVerbs).toEqual([
+      "Bak",
+    ]);
     expect(
       config.buttons.skip.some(
         (pattern) => typeof pattern !== "string" && pattern.test("Çıkış")

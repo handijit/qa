@@ -173,13 +173,30 @@ const clickScreen = async (
       const after = landed.url === before.url ? landed : null;
       // Moved: another address, or the menu marks another item as current.
       if (placeOf(landed) !== placeOf(before)) {
-        const expected = config.targets[control.label] ?? control.label;
-        if (!landsOn(expected, landed)) {
+        const expected = config.targets[control.label];
+        const generic =
+          expected === undefined &&
+          config.genericVerbs.some(
+            (verb) => words(verb) === words(control.label)
+          );
+        if (generic) {
+          // "Aç" names no screen, but must open one: a row's "Aç" lands on its record.
+          if (words(landed.heading) === words(before.heading)) {
+            log.add({
+              ...place,
+              check: "button",
+              rule: "button.wrong-target",
+              message: "Açılan bir ekran yok: başlık değişmedi",
+              target: control.label,
+              detail: `başlık "${landed.heading}", menü "${landed.activeNav}"`,
+            });
+          }
+        } else if (!landsOn(expected ?? control.label, landed)) {
           log.add({
             ...place,
             check: "button",
             rule: "button.wrong-target",
-            message: `Gittiği ekran "${expected}" değil`,
+            message: `Gittiği ekran "${expected ?? control.label}" değil`,
             target: control.label,
             detail: `başlık "${landed.heading}", menü "${landed.activeNav}"`,
           });

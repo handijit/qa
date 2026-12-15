@@ -117,22 +117,23 @@ The shell's (menu, header) texts are reported once, as the screen "Kabuk". `fail
 
 ### `defineQa(definition): QaConfig`
 
-| Field             | Type                                                                           | Default                                                                        |
-| ----------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| `app`             | `{ name, surface: "desktop" \| "web", url?, setTheme?, setViewport?, reset? }` | required; web theme = media emulation + `data-theme`, size = `setViewportSize` |
-| `routes`          | `{ name, open: url \| { menu } \| (page) => …, tabs?, dialogs? }[]`            | `[]` (then the menu's items)                                                   |
-| `tasks`           | `{ name, budget: { clicks, keys? }, start?, run, end?, within? }[]`            | `[]`                                                                           |
-| `terms` / `allow` | `TermRule[]` / `(string \| RegExp)[]`                                          | `DEFAULT_TERMS` / `DEFAULT_ALLOW`                                              |
-| `formats`         | `FormatRule[]`                                                                 | `DEFAULT_FORMATS`                                                              |
-| `viewports`       | `Viewport[]`                                                                   | `DEFAULT_VIEWPORTS[surface]`                                                   |
-| `themes`          | `("light" \| "dark")[]`                                                        | both                                                                           |
-| `rules`           | `{ menuItems, menuExtras, menuMax, bottomBarItems, bottomBarMax, primary }`    | ui markup, 8, 4                                                                |
-| `buttons`         | `{ selector, skip, shell, maxPerScreen }`                                      | buttons, links, tabs, menu items; skips quit and sign out; 40                  |
-| `discover`        | `{ links, menu, max }`                                                         | links on the web only; menu when no routes; 40                                 |
-| `diff`            | `{ baseline, tolerance?, maxRatio? }`                                          | off; 16; 0.001                                                                 |
-| `targets`         | `Record<label, screen>`                                                        | `{}`: a navigating control lands on the screen it names                        |
-| `severity`        | `Record<ruleOrFamily, Severity>`                                               | TASARIM section 12                                                             |
-| `failOn`          | `Severity`                                                                     | `"low"`                                                                        |
+| Field             | Type                                                                           | Default                                                                                                                |
+| ----------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `app`             | `{ name, surface: "desktop" \| "web", url?, setTheme?, setViewport?, reset? }` | required; web theme = media emulation + `data-theme`, size = `setViewportSize`                                         |
+| `routes`          | `{ name, open: url \| { menu } \| (page) => …, tabs?, dialogs? }[]`            | `[]` (then the menu's items)                                                                                           |
+| `tasks`           | `{ name, budget: { clicks, keys? }, start?, run, end?, within? }[]`            | `[]`                                                                                                                   |
+| `terms` / `allow` | `TermRule[]` / `(string \| RegExp)[]`                                          | `DEFAULT_TERMS` / `DEFAULT_ALLOW`                                                                                      |
+| `formats`         | `FormatRule[]`                                                                 | `DEFAULT_FORMATS`                                                                                                      |
+| `viewports`       | `Viewport[]`                                                                   | `DEFAULT_VIEWPORTS[surface]`                                                                                           |
+| `themes`          | `("light" \| "dark")[]`                                                        | both                                                                                                                   |
+| `rules`           | `{ menuItems, menuExtras, menuMax, bottomBarItems, bottomBarMax, primary }`    | ui markup, 8, 4                                                                                                        |
+| `buttons`         | `{ selector, skip, shell, maxPerScreen }`                                      | buttons, links, tabs, menu items; skips quit and sign out; 40                                                          |
+| `discover`        | `{ links, menu, max }`                                                         | links on the web only; menu when no routes; 40                                                                         |
+| `diff`            | `{ baseline, tolerance?, maxRatio? }`                                          | off; 16; 0.001                                                                                                         |
+| `targets`         | `Record<label, screen>`                                                        | `{}`: a navigating control lands on the screen it names                                                                |
+| `genericVerbs`    | `string[]`                                                                     | Aç, Düzenle, Göster, Görüntüle, Git, Devam, Geri, Kapat, Kaydet, Vazgeç, İleri, Seç: names held only to open something |
+| `severity`        | `Record<ruleOrFamily, Severity>`                                               | TASARIM section 12                                                                                                     |
+| `failOn`          | `Severity`                                                                     | `"low"`                                                                                                                |
 
 Tabs and menu labels match exactly first, then as the label followed by a count badge only:
 `tabs: ["Yeni"]` opens "Yeni 3" or "Bekleyen (12)"-style counted tabs, never "Yeni müşteri".

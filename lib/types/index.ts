@@ -274,6 +274,11 @@ type QaDefinition = {
    * name (e.g. `{ "Abone ol": "Abonelik" }`). Others must land on a screen named like them.
    */
   targets?: Record<string, string>;
+  /**
+   * Generic action names ("Aç", "Düzenle", "Git"…) that name no screen: such a control is only
+   * held to change the screen's heading when it navigates. Default: the list in the README.
+   */
+  genericVerbs?: string[];
   /** The lowest severity that fails the run. Default "low": every finding fails. */
   failOn?: Severity;
 };
@@ -294,6 +299,7 @@ type QaConfig = {
   diff: Required<DiffSpec> | null;
   severity: Record<string, Severity>;
   targets: Record<string, string>;
+  genericVerbs: string[];
   failOn: Severity;
 };
 

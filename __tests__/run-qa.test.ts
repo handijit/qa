@@ -463,7 +463,6 @@ describe("runQa: the every-button sentinel", () => {
     ).toEqual([
       "button.no-effect Bugün",
       "button.no-effect Yenile",
-      "button.wrong-target Git",
       "button.failed Bozuk",
       'error.page "Hata" tıklanınca',
       'error.console "Konsol" tıklanınca',
@@ -535,8 +534,17 @@ describe("runQa: the every-button sentinel", () => {
             "Açık 0 Listeyi gör →": { go: "Kayıtlar › Açık" },
             "Kapalı 4 Listeyi gör →": { go: "Kayıtlar › Açık" },
             Tümü: { go: "Tümü" },
+            Aç: { go: "Kayıt" },
+            Düzenle: { go: "Bugün düzenle" },
+            Onayla: { go: "Kayıt" },
           },
         },
+        Kayıt: {
+          url: "app://x/#/kayit/7",
+          heading: "34 ABC 123 · Ahmet Yılmaz",
+        },
+        // Another address, the same heading: the click opened nothing.
+        "Bugün düzenle": { url: "app://x/#/bugun?d=1", heading: "Bugün" },
         "Ayarlar › Abonelik": {
           url: "app://x/#/ayarlar/abonelik",
           heading: "Ayarlar",
@@ -563,15 +571,20 @@ describe("runQa: the every-button sentinel", () => {
           { name: "Bugün", open: async () => void (fake.current = "Bugün") },
         ],
         targets: { "Abone ol": "Abonelik" },
+        genericVerbs: ["Aç", "Düzenle"],
         buttons: { shell: "none" },
       },
       ["buttons"]
     );
     expect(
-      report.findings.map(({ rule, target }) => `${rule} ${target ?? ""}`)
+      report.findings.map(
+        ({ rule, target, message }) => `${rule} ${target ?? ""}: ${message}`
+      )
     ).toEqual([
-      "button.wrong-target Destek al",
-      "button.wrong-target Kapalı 4 Listeyi gör →",
+      'button.wrong-target Destek al: Gittiği ekran "Destek al" değil',
+      'button.wrong-target Kapalı 4 Listeyi gör →: Gittiği ekran "Kapalı 4 Listeyi gör →" değil',
+      "button.wrong-target Düzenle: Açılan bir ekran yok: başlık değişmedi",
+      'button.wrong-target Onayla: Gittiği ekran "Onayla" değil',
     ]);
   });
 

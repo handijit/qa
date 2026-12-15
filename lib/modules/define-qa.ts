@@ -25,6 +25,22 @@ const RULES = {
   primary: '[class*="ui-button--primary"], [data-qa-primary]',
 };
 
+// Action names that say what a control does, not where it goes.
+const GENERIC_VERBS = [
+  "Aç",
+  "Düzenle",
+  "Göster",
+  "Görüntüle",
+  "Git",
+  "Devam",
+  "Geri",
+  "Kapat",
+  "Kaydet",
+  "Vazgeç",
+  "İleri",
+  "Seç",
+];
+
 const BUTTONS = {
   selector:
     'button, a[href], [role="button"], [role="link"], [role="menuitem"], [role="tab"], input[type="button"], input[type="submit"], summary, input[type="checkbox"], input[type="radio"], [role="switch"], [role="checkbox"], [role="radio"], [role="menuitemcheckbox"], [role="menuitemradio"]',
@@ -129,6 +145,7 @@ const defineQa = (definition: QaDefinition): QaConfig => {
       diff === undefined ? null : { tolerance: 16, maxRatio: 0.001, ...diff },
     severity: definition.severity ?? {},
     targets: definition.targets ?? {},
+    genericVerbs: definition.genericVerbs ?? [...GENERIC_VERBS],
     failOn,
   };
 };

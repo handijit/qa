@@ -7,6 +7,17 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-15
+
+### Added
+
+- `genericVerbs` (default: Aç, Düzenle, Göster, Görüntüle, Git, Devam, Geri, Kapat, Kaydet,
+  Vazgeç, İleri, Seç): a control with such a name names no screen, so `button.wrong-target`
+  does not hold it to one; when it navigates it must still open something (the heading
+  changes), as a row's "Aç" opens its record. A `targets` entry still wins.
+- The desktop fixture covers a "Tümü" link landing on the list's "Tümü" tab and a row's "Aç"
+  opening its record.
+
 ## [2.4.1] - 2026-12-15
 
 ### Fixed
@@ -107,7 +118,8 @@ tools a Playwright test runs on a browser page or an Electron window.
 - `scanText`, `renderMarkdown`, `assertQaPassed`, `electronHooks`; the defaults
   `DEFAULT_TERMS`, `DEFAULT_ALLOW`, `DEFAULT_FORMATS` and `DEFAULT_VIEWPORTS`.
 
-[Unreleased]: https://github.com/handijit/qa/compare/v2.4.1...HEAD
+[Unreleased]: https://github.com/handijit/qa/compare/v2.5.0...HEAD
+[2.5.0]: https://github.com/handijit/qa/compare/v2.4.1...v2.5.0
 [2.4.1]: https://github.com/handijit/qa/compare/v2.4.0...v2.4.1
 [2.4.0]: https://github.com/handijit/qa/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/handijit/qa/compare/v2.2.1...v2.3.0

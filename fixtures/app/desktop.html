@@ -105,11 +105,12 @@
       };
       const SCREENS = {
         // A long list scrolls inside its pane. "Abone ol" opens Ayarlar on its Abonelik section
-        // (declared in `targets`) and the tile the list on its "Açık" tab: both land right.
+        // (declared in `targets`), the tile and "Tümü" the list on that tab, the row's generic
+        // "Aç" its record: all land right.
         // "Destek al" opens Ayarlar on Firma: planted, it names no screen it lands on.
         "#/bugun": () => {
           screen.innerHTML =
-            '<h1>Bugün</h1><a class="tile" href="#/kayitlar/acik">Açık <b>0</b> Listeyi gör →</a><div class="tall">Uzun liste</div>';
+            '<h1>Bugün</h1><a class="tile" href="#/kayitlar/acik">Açık <b>0</b> Listeyi gör →</a> <a href="#/kayitlar/tumu">Tümü</a><p>34 ABC 123 <button data-go="#/kayit/1">Aç</button></p><div class="tall">Uzun liste</div>';
           screen
             .querySelector("h1")
             .after(
@@ -125,10 +126,24 @@
         },
         "#/ayarlar": () => settings("Firma"),
         "#/ayarlar/abonelik": () => settings("Abonelik"),
-        "#/kayitlar/acik": () => {
+        "#/kayitlar/tumu": () => records("Tümü"),
+        "#/kayit/1": () => {
           screen.innerHTML =
-            '<h1>Kayıtlar</h1><div role="tablist"><span role="tab" aria-selected="true">Açık 0</span><span role="tab" aria-selected="false">Tümü 4</span></div>';
+            "<h1>34 ABC 123 · Ahmet Yılmaz</h1><p>Açık iş emri</p>";
         },
+        "#/kayitlar/acik": () => records("Açık"),
+      };
+      // The record list on one of its tabs.
+      const records = (tab) => {
+        screen.innerHTML = `<h1>Kayıtlar</h1><div role="tablist">${[
+          ["Açık", 0],
+          ["Tümü", 4],
+        ]
+          .map(
+            ([name, count]) =>
+              `<span role="tab" aria-selected="${name === tab}">${name} ${count}</span>`
+          )
+          .join("")}</div>`;
       };
       // A settings page: its section list marks the open section current.
       const settings = (open) => {
@@ -149,6 +164,9 @@
             `<a href="${href}"${hash.startsWith(href) ? ' aria-current="page"' : ""}>${label}</a>`
         ).join("");
         SCREENS[hash]();
+        for (const node of screen.querySelectorAll("[data-go]")) {
+          node.addEventListener("click", go(node.dataset.go));
+        }
       };
       window.addEventListener("hashchange", render);
       render();
