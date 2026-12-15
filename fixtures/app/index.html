@@ -333,7 +333,9 @@
         },
       };
       const render = () => {
-        const hash = SCREENS[location.hash] ? location.hash : "#/bugun";
+        // A menu item without a screen of its own shows an empty one under its name.
+        const item = MENU.find(([, href]) => href === location.hash);
+        const hash = SCREENS[location.hash] || item ? location.hash : "#/bugun";
         nav.innerHTML = MENU.map(
           ([label, href]) =>
             `<a href="${href}"${href === hash ? ' aria-current="page"' : ""}>${label}</a>`
@@ -342,7 +344,8 @@
           MENU.slice(0, 4)
             .map(([label, href]) => `<a href="${href}">${label}</a>`)
             .join("") + '<a href="#/bugun">Daha fazla</a>';
-        SCREENS[hash]();
+        if (SCREENS[hash]) SCREENS[hash]();
+        else screen.innerHTML = `<h1>${item[0]}</h1><p>Henüz kayıt yok.</p>`;
       };
       window.addEventListener("hashchange", render);
       render();

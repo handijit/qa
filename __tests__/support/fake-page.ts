@@ -111,6 +111,7 @@ class FakePage {
     return {
       url: screen.url,
       heading: screen.heading ?? this.current,
+      activeNav: "",
       layout: [],
       texts,
       menu: this.menu.map((label, index) => ({ label, index })),

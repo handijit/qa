@@ -13,11 +13,19 @@ type InspectOptions = {
   controls: string;
   /** Controls inside this are the shell's. */
   shell: string;
+  /**
+   * A desktop program: its shell is exactly the window and only its panes scroll, so the
+   * document scrolling at all is a finding (`layout.document-scroll`).
+   */
+  desktop: boolean;
 };
 
 /** A layout problem the probe saw. */
 type LayoutIssue = {
-  /** "overflow.page", "overflow.clipped-text", "overflow.ellipsis-no-tooltip", "overflow.offscreen-control". */
+  /**
+   * "layout.document-scroll", "overflow.page", "overflow.clipped-text",
+   * "overflow.ellipsis-no-tooltip", "overflow.offscreen-control".
+   */
   rule: string;
   /** The element. */
   target: string;
@@ -60,6 +68,8 @@ type LabelledItem = { label: string; index: number };
 type PageInspection = {
   url: string;
   heading: string;
+  /** The label of the menu item marked current (`aria-current`), or "". */
+  activeNav: string;
   layout: LayoutIssue[];
   texts: TextUnit[];
   menu: LabelledItem[];
@@ -145,8 +155,48 @@ const inspectPage = (options: InspectOptions): PageInspection => {
 
   const layout: LayoutIssue[] = [];
 
-  // 1. The page scrolls sideways.
-  if (root.scrollWidth > viewportWidth + 1) {
+  // 1a. A desktop program's document scrolls: something escapes its pane. Hidden elements
+  // count too (an absolutely placed, visually hidden input still stretches the document);
+  // the culprit is the one reaching furthest, the deepest of equals.
+  const scroller = document.scrollingElement ?? root;
+  const excessY = scroller.scrollHeight - window.innerHeight;
+  const excessX = scroller.scrollWidth - window.innerWidth;
+  if (options.desktop && (excessY > 1 || excessX > 1)) {
+    let culprit: Element | null = null;
+    let reach = 0;
+    let depth = -1;
+    for (const element of Array.from(document.body.querySelectorAll("*"))) {
+      const rect = element.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) continue;
+      const over = Math.max(
+        rect.bottom + window.scrollY - window.innerHeight,
+        rect.right + window.scrollX - window.innerWidth
+      );
+      let level = 0;
+      for (
+        let node = element.parentElement;
+        node !== null;
+        node = node.parentElement
+      )
+        level += 1;
+      if (
+        over > reach + 0.5 ||
+        (over > reach - 0.5 && over > 0 && level > depth)
+      ) {
+        culprit = element;
+        reach = Math.max(reach, over);
+        depth = level;
+      }
+    }
+    layout.push({
+      rule: "layout.document-scroll",
+      target: culprit === null ? "" : describe(culprit),
+      detail: `+${Math.max(0, Math.round(excessY))}px aşağı, +${Math.max(0, Math.round(excessX))}px yana`,
+    });
+  }
+
+  // 1b. A web page scrolls sideways (a desktop program's is 1a).
+  if (!options.desktop && root.scrollWidth > viewportWidth + 1) {
     const culprits = Array.from(document.body.querySelectorAll("*"))
       .filter(
         (element) =>
@@ -431,13 +481,25 @@ const inspectPage = (options: InspectOptions): PageInspection => {
     )
     .map((anchor) => anchor.href);
 
+  // The visible heading: a program may keep other screens' headings in the DOM, hidden.
   const heading =
-    document.querySelector('h1, [role="heading"][aria-level="1"]') ??
-    document.querySelector('h2, h3, [role="heading"]');
+    Array.from(
+      document.querySelectorAll('h1, [role="heading"][aria-level="1"]')
+    ).find(isShown) ??
+    Array.from(document.querySelectorAll('h2, h3, [role="heading"]')).find(
+      isShown
+    ) ??
+    null;
+  const current = Array.from(document.querySelectorAll(options.menuItems)).find(
+    (element) =>
+      isShown(element) &&
+      ["page", "true"].includes(element.getAttribute("aria-current") ?? "")
+  );
 
   return {
     url: location.href,
     heading: heading === null ? "" : labelOf(heading),
+    activeNav: current === undefined ? "" : labelOf(current),
     layout,
     texts,
     menu,

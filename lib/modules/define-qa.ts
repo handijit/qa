@@ -128,6 +128,7 @@ const defineQa = (definition: QaDefinition): QaConfig => {
     diff:
       diff === undefined ? null : { tolerance: 16, maxRatio: 0.001, ...diff },
     severity: definition.severity ?? {},
+    targets: definition.targets ?? {},
     failOn,
   };
 };

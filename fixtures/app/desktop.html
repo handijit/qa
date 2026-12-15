@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="tr" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <title>QA desktop fixture</title>
+    <!--
+      The desktop fixture of scripts/run-fixture.mjs: a program shell that is exactly the window,
+      only its pane scrolling. Planted: a visually hidden input placed absolutely far below its
+      pane (the document then scrolls), and a button that lands on another screen than it names.
+    -->
+    <style>
+      :root {
+        --bg: #fff;
+        --fg: #1d2433;
+        --line: #d5dae3;
+      }
+      [data-theme="dark"] {
+        --bg: #10141c;
+        --fg: #e8ecf3;
+        --line: #343c4b;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+      }
+      body {
+        font:
+          14px/1.5 system-ui,
+          sans-serif;
+        background: var(--bg);
+        color: var(--fg);
+      }
+      .shell {
+        display: grid;
+        grid-template-columns: 220px 1fr;
+        height: 100vh;
+      }
+      nav {
+        border-right: 1px solid var(--line);
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      nav a {
+        color: var(--fg);
+        text-decoration: none;
+        padding: 6px 8px;
+        border-radius: 8px;
+      }
+      nav a[aria-current="page"] {
+        background: var(--line);
+      }
+      main {
+        overflow: auto;
+        padding: 24px;
+      }
+      button {
+        font: inherit;
+        padding: 8px 14px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: transparent;
+        color: var(--fg);
+        cursor: pointer;
+      }
+      .vh {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+      }
+      .tall {
+        height: 1600px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <nav aria-label="Ana menü"></nav>
+      <main id="screen"></main>
+    </div>
+    <script>
+      const MENU = [
+        ["Bugün", "#/bugun"],
+        ["Raporlar", "#/raporlar"],
+        ["Ayarlar", "#/ayarlar"],
+      ];
+      const nav = document.querySelector("nav");
+      const screen = document.querySelector("#screen");
+      const go = (hash) => () => {
+        location.hash = hash;
+      };
+      const button = (label, onClick) => {
+        const node = document.createElement("button");
+        node.textContent = label;
+        node.addEventListener("click", onClick);
+        return node;
+      };
+      const SCREENS = {
+        // A long list scrolls inside its pane (clean); "Abone ol" lands on Ayarlar (planted).
+        "#/bugun": () => {
+          screen.innerHTML = '<h1>Bugün</h1><div class="tall">Uzun liste</div>';
+          screen
+            .querySelector("h1")
+            .after(
+              button("Raporlara git", go("#/raporlar")),
+              button("Abone ol", go("#/ayarlar"))
+            );
+        },
+        // Planted: the hidden upload input escapes its (unpositioned) pane.
+        "#/raporlar": () => {
+          screen.innerHTML =
+            '<h1>Raporlar</h1><label>Dosya <input type="file" class="vh" style="top: 1400px" data-qa-native /></label>';
+        },
+        "#/ayarlar": () => {
+          screen.innerHTML = "<h1>Ayarlar</h1><p>Firma bilgileri</p>";
+        },
+      };
+      const render = () => {
+        const hash = SCREENS[location.hash] ? location.hash : "#/bugun";
+        nav.innerHTML = MENU.map(
+          ([label, href]) =>
+            `<a href="${href}"${href === hash ? ' aria-current="page"' : ""}>${label}</a>`
+        ).join("");
+        SCREENS[hash]();
+      };
+      window.addEventListener("hashchange", render);
+      render();
+    </script>
+  </body>
+</html>

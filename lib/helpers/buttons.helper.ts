@@ -34,6 +34,33 @@ const textMessages = (
     }).map(({ message }) => message)
   );
 
+const placeOf = ({ url, activeNav }: PageInspection): string =>
+  `${url}\u0000${activeNav}`;
+
+const COUNT = /\s+\(?\d[\d.]*\)?$/u;
+const words = (value: string): string =>
+  value
+    .replace(COUNT, "")
+    .replace(/\s+/gu, " ")
+    .trim()
+    .toLocaleLowerCase("tr-TR");
+
+/**
+ * The screen carries the expected name: its heading or its current menu item is that name, or
+ * one holds the other ("Yeni iş emri" lands on "İş emri"; "Abone ol" on "Ayarlar" does not).
+ */
+const landsOn = (expected: string, landed: PageInspection): boolean => {
+  const want = words(expected);
+  return [landed.heading, landed.activeNav]
+    .map(words)
+    .some(
+      (have) =>
+        have !== "" &&
+        want !== "" &&
+        (have.includes(want) || want.includes(have))
+    );
+};
+
 /**
  * Puts a toggle back the way it was: the same control clicked again, or a radio's group's
  * chosen one; a setting the sentinel switched must not stay switched for the tasks after it.
@@ -119,7 +146,6 @@ const clickScreen = async (
       await settle(page);
       session.drain();
       const known = textMessages(context, before.texts);
-      const url = page.url();
       const effects = session.effects;
       await page.evaluate(watchMutations, "arm");
       try {
@@ -136,8 +162,24 @@ const clickScreen = async (
       }
       await settle(page);
       const changes = await page.evaluate(watchMutations, "read");
-      // A click that went to another screen is judged there, by the tour.
-      const after = page.url() === url ? await inspect(page, config) : null;
+      // A click that went to another screen is judged there, by the tour, except for where it
+      // landed: the screen must be the one the control names.
+      const landed = await inspect(page, config);
+      const after = landed.url === before.url ? landed : null;
+      // Moved: another address, or the menu marks another item as current.
+      if (placeOf(landed) !== placeOf(before)) {
+        const expected = config.targets[control.label] ?? control.label;
+        if (!landsOn(expected, landed)) {
+          log.add({
+            ...place,
+            check: "button",
+            rule: "button.wrong-target",
+            message: `Gittiği ekran "${expected}" değil`,
+            target: control.label,
+            detail: `başlık "${landed.heading}", menü "${landed.activeNav}"`,
+          });
+        }
+      }
       // A native checkbox's tick changes no attribute: its state is read, not watched.
       const toggled =
         target.state !== undefined &&
@@ -146,6 +188,7 @@ const clickScreen = async (
           target.state;
       if (
         changes === 0 &&
+        placeOf(landed) === placeOf(before) &&
         after !== null &&
         session.effects === effects &&
         !toggled

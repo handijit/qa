@@ -22,6 +22,8 @@ const DEFAULTS: Record<string, Severity> = {
   "error.console": "high",
   "button.no-effect": "high",
   "button.failed": "high",
+  "button.wrong-target": "high",
+  "layout.document-scroll": "high",
   "button.not-restored": "high",
   "overflow.offscreen-control": "high",
   text: "high",

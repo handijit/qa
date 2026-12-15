@@ -36,6 +36,7 @@ const inspect = (page: QaPage, config: QaConfig): Promise<PageInspection> =>
     primary: config.rules.primary,
     controls: config.buttons.selector,
     shell: config.buttons.shell,
+    desktop: config.app.surface === "desktop",
   });
 
 const lower = (value: string): string => value.toLocaleLowerCase("tr-TR");

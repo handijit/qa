@@ -126,6 +126,11 @@ describe("runQa: the tour", () => {
                 target: "div",
                 detail: "2000px / 1280px",
               },
+              {
+                rule: "layout.document-scroll",
+                target: "input",
+                detail: "+400px aşağı, +0px yana",
+              },
             ],
             primaries: ["button a", "button b"],
             texts: [
@@ -162,6 +167,7 @@ describe("runQa: the tour", () => {
       viewports: [DESKTOP, PHONE],
     });
     expect(rules(report)).toEqual([
+      "Raporlar | layout.document-scroll",
       "Kabuk | menu.count",
       "Raporlar | primary.count",
       "Kabuk | text.forbidden",
@@ -169,7 +175,8 @@ describe("runQa: the tour", () => {
       "Raporlar | overflow.page",
       "Raporlar | format.money",
     ]);
-    const menu = report.findings[0];
+    expect(report.findings[0]?.check).toBe("layout");
+    const menu = report.findings[1];
     expect(menu?.message).toBe(
       "Ana menüde 10 madde (en çok 8, Ayarlar ve Yardım hariç)"
     );
@@ -456,6 +463,7 @@ describe("runQa: the every-button sentinel", () => {
     ).toEqual([
       "button.no-effect Bugün",
       "button.no-effect Yenile",
+      "button.wrong-target Git",
       "button.failed Bozuk",
       'error.page "Hata" tıklanınca',
       'error.console "Konsol" tıklanınca',
@@ -467,6 +475,53 @@ describe("runQa: the every-button sentinel", () => {
     ).toBeGreaterThan(0);
     expect(fake.clicked).not.toContain("Atla");
     expect(fake.clicked).not.toContain("Çıkış");
+  });
+
+  test("should check that a navigating control lands on the screen it names", async () => {
+    const fake = new FakePage(
+      {
+        Bugün: {
+          url: "app://x/#/bugun",
+          controls: {
+            "Abone ol": { go: "Ayarlar" },
+            Abonelik: { go: "Abonelik" },
+            "Bekleyen 3": { go: "Bekleyenler" },
+            "Stoka geç": { go: "Stok vurgulu" },
+            "Kasaya geç": { go: "Stok vurgulu" },
+          },
+        },
+        Ayarlar: { url: "app://x/#/ayarlar" },
+        Abonelik: { url: "app://x/#/abonelik", heading: "" },
+        Bekleyenler: { url: "app://x/#/bekleyen", heading: "Bekleyen işler" },
+        // Only the menu's highlight moves; the address and heading stay.
+        "Stok vurgulu": {
+          url: "app://x/#/bugun",
+          heading: "Bugün",
+          inspection: { activeNav: "Stok" },
+        },
+      },
+      "Bugün"
+    );
+    const report = await run(
+      fake,
+      {
+        routes: [
+          { name: "Bugün", open: async () => void (fake.current = "Bugün") },
+        ],
+        targets: { "Abone ol": "Abonelik" },
+        buttons: { shell: "none" },
+      },
+      ["buttons"]
+    );
+    expect(
+      report.findings.map(
+        ({ rule, target, message }) => `${rule} ${target ?? ""}: ${message}`
+      )
+    ).toEqual([
+      'button.wrong-target Abone ol: Gittiği ekran "Abonelik" değil',
+      'button.wrong-target Abonelik: Gittiği ekran "Abonelik" değil',
+      'button.wrong-target Kasaya geç: Gittiği ekran "Kasaya geç" değil',
+    ]);
   });
 
   test("should put every toggle back, and say when one will not go back", async () => {

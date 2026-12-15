@@ -17,6 +17,8 @@ const SHELL = "Kabuk";
 const MOBILE_WIDTH = 640;
 
 const LAYOUT_MESSAGES: Record<string, string> = {
+  "layout.document-scroll":
+    "Pencere kayıyor: kabuk pencereye sığmıyor, bir öğe bölmesinden taşıyor",
   "overflow.page": "Sayfa yatay kayıyor",
   "overflow.clipped-text": "Metin üç noktasız kesiliyor",
   "overflow.ellipsis-no-tooltip": "Kesik metnin tam hali ipucunda yok",
@@ -38,7 +40,7 @@ const checkInspection = (
   for (const issue of inspection.layout) {
     log.add({
       ...place,
-      check: "overflow",
+      check: issue.rule.startsWith("layout.") ? "layout" : "overflow",
       rule: issue.rule,
       message: LAYOUT_MESSAGES[issue.rule] as string,
       target: issue.target,

@@ -106,23 +106,51 @@ const qa = defineQa({
 });
 
 const report = await runQa(page, qa, { out: OUT });
+
+// The desktop fixture: a program shell exactly the window (fixtures/app/desktop.html).
+const DESKTOP_OUT = join(ROOT, "qa-report/fixture-desktop");
+const DESKTOP_EXPECTED = [
+  "Raporlar | layout.document-scroll",
+  "Bugün | button.wrong-target",
+];
+const desktopPage = await browser.newPage({
+  viewport: { width: 900, height: 600 },
+});
+await desktopPage.goto(
+  `${pathToFileURL(join(ROOT, "fixtures/app/desktop.html")).href}#/bugun`
+);
+const desktopReport = await runQa(
+  desktopPage,
+  defineQa({
+    app: { name: "QA desktop fixture", surface: "desktop" },
+    viewports: [{ width: 1280, height: 800 }],
+    // "Raporlara git" lands on "Raporlar" by its name; "Abone ol" names no screen and is
+    // left undeclared, so it must be reported.
+  }),
+  { out: DESKTOP_OUT }
+);
 await browser.close();
 
-const found = new Set(
-  report.findings.map((finding) => `${finding.screen} | ${finding.rule}`)
-);
-const missing = EXPECTED.filter((key) => !found.has(key));
-const extra = [...found].filter((key) => !EXPECTED.includes(key));
-console.log(
-  `${report.findings.length} findings, ${report.screens.length} screens, report in ${OUT}`
-);
-for (const task of report.tasks) {
-  console.log(
-    `task ${task.name}: ${task.clicks} clicks, ${task.keys} keys, ${task.passed ? "passed" : "failed"}`
+const check = (name, result, expected, out) => {
+  const found = new Set(
+    result.findings.map((finding) => `${finding.screen} | ${finding.rule}`)
   );
-}
-for (const key of missing) console.error(`missing: ${key}`);
-for (const key of extra) console.error(`unexpected: ${key}`);
-if (missing.length > 0 || extra.length > 0 || report.exitCode !== 1)
-  process.exit(1);
+  const missing = expected.filter((key) => !found.has(key));
+  const extra = [...found].filter((key) => !expected.includes(key));
+  console.log(
+    `${name}: ${result.findings.length} findings, ${result.screens.length} screens, report in ${out}`
+  );
+  for (const task of result.tasks) {
+    console.log(
+      `task ${task.name}: ${task.clicks} clicks, ${task.keys} keys, ${task.passed ? "passed" : "failed"}`
+    );
+  }
+  for (const key of missing) console.error(`${name} missing: ${key}`);
+  for (const key of extra) console.error(`${name} unexpected: ${key}`);
+  return missing.length === 0 && extra.length === 0 && result.exitCode === 1;
+};
+
+const web = check("web", report, EXPECTED, OUT);
+const desktop = check("desktop", desktopReport, DESKTOP_EXPECTED, DESKTOP_OUT);
+if (!web || !desktop) process.exit(1);
 console.log("fixture: every planted defect found, nothing else");

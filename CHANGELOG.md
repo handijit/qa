@@ -7,6 +7,23 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-15
+
+### Added
+
+- `layout.document-scroll` (high), desktop programs: on every screen, size and theme the
+  document must not scroll (the shell is exactly the window; only panes scroll). The finding
+  gives the excess in px and the deepest element reaching furthest, hidden ones included (an
+  absolutely placed, visually hidden input escaping its pane). On the desktop it takes the
+  place of `overflow.page`.
+- `button.wrong-target` (high): a control whose click moves to another address or menu item
+  must land on the screen it names, by heading or current menu item ("Raporlara git" →
+  Raporlar); a trailing count is ignored. `targets` declares the others
+  (`{ "Abone ol": "Abonelik" }`). A click that only moves the menu highlight counts as an
+  effect.
+- The inspection reads the visible heading (a program may keep other screens' headings hidden)
+  and the current menu item (`aria-current`).
+
 ## [2.3.0] - 2026-12-15
 
 ### Added
@@ -79,7 +96,8 @@ tools a Playwright test runs on a browser page or an Electron window.
 - `scanText`, `renderMarkdown`, `assertQaPassed`, `electronHooks`; the defaults
   `DEFAULT_TERMS`, `DEFAULT_ALLOW`, `DEFAULT_FORMATS` and `DEFAULT_VIEWPORTS`.
 
-[Unreleased]: https://github.com/handijit/qa/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/handijit/qa/compare/v2.4.0...HEAD
+[2.4.0]: https://github.com/handijit/qa/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/handijit/qa/compare/v2.2.1...v2.3.0
 [2.2.1]: https://github.com/handijit/qa/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/handijit/qa/compare/v2.1.0...v2.2.0

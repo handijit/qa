@@ -9,6 +9,7 @@ const OPTIONS: InspectOptions = {
   primary: ".primary",
   controls: 'button, a[href], [role="tab"]',
   shell: "nav, [data-bar]",
+  desktop: false,
 };
 
 // jsdom has no layout: every element reads its box from `data-box="left top width height"` (default
@@ -140,6 +141,51 @@ describe("inspectPage: layout", () => {
       'button "Aşağı kesik" cut',
       'button "Sola kesik" cut',
     ]);
+  });
+});
+
+describe("inspectPage: a desktop program's document", () => {
+  const desktop = (html: string) => {
+    vi.stubGlobal("innerWidth", 1280);
+    document.body.innerHTML = html;
+    return inspectPage({ ...OPTIONS, desktop: true }).layout;
+  };
+
+  test("should find the document scrolling and the deepest element reaching furthest", () => {
+    document.documentElement.setAttribute("data-scroll", "1300 1240");
+    const layout = desktop(`
+      <div data-box="0 0 1280 800">
+        <label data-box="0 1200 100 40"><input data-box="0 1200 100 40" style="clip: rect(0px, 0px, 0px, 0px)" aria-label="Gizli" /></label>
+        <span data-box="0 1000 50 20">yakın</span>
+        <i data-box="0 0 0 0"></i>
+        <b data-box="1250 0 50 20">yan</b>
+      </div>
+    `);
+    expect(layout).toEqual([
+      {
+        rule: "layout.document-scroll",
+        target: 'input "Gizli"',
+        detail: "+440px aşağı, +20px yana",
+      },
+    ]);
+  });
+
+  test("should leave a still document alone, and name no culprit when none reaches out", () => {
+    expect(desktop('<div data-box="0 0 1280 800"></div>')).toEqual([]);
+    document.documentElement.setAttribute("data-scroll", "1280 900");
+    expect(desktop('<div data-box="0 0 1280 800"></div>')).toEqual([
+      {
+        rule: "layout.document-scroll",
+        target: "",
+        detail: "+100px aşağı, +0px yana",
+      },
+    ]);
+  });
+
+  test("should not hold a web page to it", () => {
+    document.documentElement.setAttribute("data-scroll", "1280 3000");
+    document.body.innerHTML = '<p data-box="0 2900 100 20">uzun</p>';
+    expect(inspectPage(OPTIONS).layout).toEqual([]);
   });
 });
 
@@ -315,6 +361,19 @@ describe("inspectPage: what the rules read", () => {
         .querySelector('[data-qa-control="0"]')
         ?.getAttribute("data-testid")
     ).toBe("l1");
+  });
+
+  test("should read the visible heading and the current menu item", () => {
+    const result = inspect(`
+      <nav><a href="#/a">Bugün</a><a href="#/b" aria-current="page">Stok</a></nav>
+      <h1 hidden>Eski</h1><h1>Stok</h1>
+    `);
+    expect(result.heading).toBe("Stok");
+    expect(result.activeNav).toBe("Stok");
+    expect(
+      inspect("<nav><a href='#/a' aria-current='true' hidden>X</a></nav>")
+        .activeNav
+    ).toBe("");
   });
 
   test("should prefer the level-1 heading and give an empty one without any", () => {

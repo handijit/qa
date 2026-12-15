@@ -6,6 +6,7 @@ type Severity = "critical" | "high" | "medium" | "low";
 /** The check families of TASARIM.md section 12. */
 type CheckId =
   | "tour"
+  | "layout"
   | "overflow"
   | "button"
   | "task"
@@ -268,6 +269,11 @@ type QaDefinition = {
   diff?: DiffSpec;
   /** Severity overrides by rule id (e.g. `{ "diff.pixels": "medium" }`). */
   severity?: Record<string, Severity>;
+  /**
+   * Where a navigating control should land, by its label, when the label is not the screen's
+   * name (e.g. `{ "Abone ol": "Abonelik" }`). Others must land on a screen named like them.
+   */
+  targets?: Record<string, string>;
   /** The lowest severity that fails the run. Default "low": every finding fails. */
   failOn?: Severity;
 };
@@ -287,6 +293,7 @@ type QaConfig = {
   discover: Required<DiscoverSpec>;
   diff: Required<DiffSpec> | null;
   severity: Record<string, Severity>;
+  targets: Record<string, string>;
   failOn: Severity;
 };
 
