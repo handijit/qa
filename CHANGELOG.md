@@ -7,6 +7,15 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.2.1] - 2026-12-15
+
+### Fixed
+
+- **The cari words are free** (the owner's cari decision, 15 Dec 2026, UX.md item 8): a
+  customer's account is "Hesap" (its tab, "Hesap dökümü", "Hesabı kapalı") and a way to pay is
+  "Kart". `DEFAULT_ALLOW` frees exactly these; "Hesaplar", "Hesap seçin", "Cari", "Müşteri kartı"
+  are still forbidden.
+
 ## [3.2.0] - 2026-12-15
 
 ### Added

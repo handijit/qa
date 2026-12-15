@@ -36,8 +36,24 @@ describe("scanText: forbidden terms", () => {
 
   test("should not report an allowed phrase", () => {
     expect(scan("Kredi kartıyla ödeyin")).toEqual([]);
-    expect(scan("Kart")).toHaveLength(1);
+    expect(scan("Kartlar")).toHaveLength(1);
+    expect(scan("Müşteri kartı")).toHaveLength(1);
     expect(scan("Özel Kart", { allow: [/özel kart/iu] })).toEqual([]);
+  });
+
+  // The owner's cari decision (15 Dec 2026): the account and the way to pay, not the customer.
+  test("should free a customer's account (Hesap) and a way to pay (Kart), and nothing more", () => {
+    for (const text of [
+      "Hesap",
+      "Hesap dökümü",
+      "Hesap dökümünü yazdır",
+      "Hesabı kapalı",
+      "Kart",
+    ])
+      expect(scan(text), text).toEqual([]);
+    expect(scan("Hesaplar")).toHaveLength(1);
+    expect(scan("Hesap seçin")).toHaveLength(1);
+    expect(scan("Cari hesap")).toHaveLength(2);
   });
 
   test("should match a string term as whole words, ignoring case", () => {
