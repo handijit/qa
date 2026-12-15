@@ -778,6 +778,42 @@ describe("runQa: the every-button sentinel", () => {
     expect(fake.clicked).not.toContain("Hiç");
   });
 
+  test("should take a go-verb's place by its noun: Müşteriye git lands on Müşteriler", async () => {
+    const fake = new FakePage(
+      {
+        Sipariş: {
+          url: "app://x/#/siparis/1",
+          controls: {
+            "Müşteriye git": { go: "Müşteri" },
+            "Siparişe dön": { go: "Müşteri" },
+          },
+        },
+        Müşteri: {
+          url: "app://x/#/musteri/7",
+          heading: "Ahmet Kara",
+          inspection: { activeNav: "Müşteriler" },
+        },
+      },
+      "Sipariş"
+    );
+    const report = await run(
+      fake,
+      {
+        routes: [
+          {
+            name: "Sipariş",
+            open: async () => {
+              fake.current = "Sipariş";
+            },
+          },
+        ],
+      },
+      ["buttons"]
+    );
+    expect(rules(report)).toEqual(["Sipariş | button.wrong-target"]);
+    expect(report.findings[0]?.target).toBe("Siparişe dön");
+  });
+
   // The flaky gate of 15 Dec 2026 (reference "Can Yıldız", oto-servis "Tedarikçi siparişleri"):
   // under load a list's data arrived after the reading, the rows were drawn anew, the tagged
   // node went with them and the click waited five seconds for nothing.
@@ -813,6 +849,8 @@ describe("runQa: the every-button sentinel", () => {
           url: "app://x/#/stok",
           tabs: { "Tedarikçi siparişleri 2": "Siparişler", Eski: "Siparişler" },
           redraw: { "Tedarikçi siparişleri 2": 1, Eski: 2 },
+          // Drawn late under load: the first readings show no tabs yet.
+          tabsLate: 3,
         },
         Siparişler: { url: "app://x/#/stok/siparis" },
       },

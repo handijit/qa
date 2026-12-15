@@ -7,6 +7,17 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.2.3] - 2026-12-15
+
+### Fixed
+
+- **A go-verb's place.** "Müşteriye git" lands on a customer's page under "Müşteriler", but
+  `button.wrong-target` looked for "müşteriye git" there. A label that ends in git, dön or geç
+  names its place by the noun without the dative ending ("müşteri").
+- **A screen drawn late.** Under load a screen's tabs can come after the first reading; the tour
+  and the sentinel now read up to eight times (each after the page settles) before a tab or menu
+  item counts as missing, instead of failing at once ("Sekmelerde … yok (görünenler: hiçbiri)").
+
 ## [3.2.2] - 2026-12-15
 
 ### Fixed

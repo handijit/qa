@@ -45,6 +45,8 @@ type FakeScreen = {
    * many times the tagged node goes away (its click times out, nothing matches the tag).
    */
   redraw?: Record<string, number>;
+  /** Readings before the screen's tabs are drawn (its data arrives late). */
+  tabsLate?: number;
   /** Controls that vanish for good once redrawn (the next reading does not list them). */
   vanishOnRedraw?: string[];
   /** The order probe's reading (default: nothing, no edges). */
@@ -206,6 +208,11 @@ class FakePage {
     if ((fn as unknown) === inspectPage) {
       // A reading tags the controls afresh.
       this.gone.clear();
+      const screen = this.screen();
+      if ((screen.tabsLate ?? 0) > 0) {
+        screen.tabsLate = (screen.tabsLate as number) - 1;
+        return { ...this.inspection(), tabs: [] } as R;
+      }
       const inspection = this.inspection();
       this.tagged = inspection.controls.map(({ label }) => label);
       this.taggedTabs = inspection.tabs.map(({ label }) => label);

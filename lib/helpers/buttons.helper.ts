@@ -56,8 +56,14 @@ const words = (value: string): string => {
  * The screen carries the expected name: its heading, its current menu item, a section marked
  * current or a selected tab is that name, or one holds the other ("Yeni iş emri" lands on "İş emri"; "Abone ol" on "Ayarlar" does not).
  */
+// "Müşteriye git", "Siparişe dön": the go-verb names the place by its dative ("müşteriye"); the
+// place is the noun without it ("müşteri", which "Müşteriler" holds) (3.2.3).
+const GO = /\s+(?:git|dön|geç)$/u;
+const placeNamed = (label: string): string =>
+  GO.test(label) ? label.replace(GO, "").replace(/y?[ea]$/u, "") : label;
+
 const landsOn = (expected: string, landed: PageInspection): boolean => {
-  const want = words(expected);
+  const want = placeNamed(words(expected));
   return [landed.heading, landed.activeNav, ...landed.marked]
     .map(words)
     .some(

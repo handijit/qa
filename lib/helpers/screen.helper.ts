@@ -52,6 +52,10 @@ const counted = (actual: string, label: string): boolean =>
   lower(actual).startsWith(lower(label)) &&
   COUNT.test(actual.slice(label.length));
 
+// A screen drawn late (its data under load) is read again this many times before its tab or
+// menu item counts as missing (3.2.3).
+const READS = 8;
+
 /** Clicks the visible item labelled `label` of a tagged list (menu or tabs). */
 const clickLabelled = async (
   page: QaPage,
@@ -60,11 +64,15 @@ const clickLabelled = async (
   label: string,
   retry = true
 ): Promise<void> => {
-  const inspection = await inspect(page, config);
-  const items = inspection[list];
-  const item =
-    items.find((entry) => same(entry.label, label)) ??
-    items.find((entry) => counted(entry.label, label));
+  let items: PageInspection["menu"] = [];
+  let item: PageInspection["menu"][number] | undefined;
+  for (let read = 0; read < READS && item === undefined; read += 1) {
+    if (read > 0) await settle(page);
+    items = (await inspect(page, config))[list];
+    item =
+      items.find((entry) => same(entry.label, label)) ??
+      items.find((entry) => counted(entry.label, label));
+  }
   if (item === undefined) {
     const known = items.map((entry) => `"${entry.label}"`).join(", ");
     throw new Error(
