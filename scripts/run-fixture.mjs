@@ -124,8 +124,9 @@ const desktopReport = await runQa(
   defineQa({
     app: { name: "QA desktop fixture", surface: "desktop" },
     viewports: [{ width: 1280, height: 800 }],
-    // "Raporlara git" lands on "Raporlar" by its name; "Abone ol" names no screen and is
-    // left undeclared, so it must be reported.
+    targets: { "Abone ol": "Abonelik" },
+    // "Raporlara git" lands on "Raporlar" by its name, "Abone ol" on its declared section,
+    // the tile on its tab; "Destek al" names nothing it lands on and must be reported.
   }),
   { out: DESKTOP_OUT }
 );

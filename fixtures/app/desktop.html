@@ -104,14 +104,18 @@
         return node;
       };
       const SCREENS = {
-        // A long list scrolls inside its pane (clean); "Abone ol" lands on Ayarlar (planted).
+        // A long list scrolls inside its pane. "Abone ol" opens Ayarlar on its Abonelik section
+        // (declared in `targets`) and the tile the list on its "Açık" tab: both land right.
+        // "Destek al" opens Ayarlar on Firma: planted, it names no screen it lands on.
         "#/bugun": () => {
-          screen.innerHTML = '<h1>Bugün</h1><div class="tall">Uzun liste</div>';
+          screen.innerHTML =
+            '<h1>Bugün</h1><a class="tile" href="#/kayitlar/acik">Açık <b>0</b> Listeyi gör →</a><div class="tall">Uzun liste</div>';
           screen
             .querySelector("h1")
             .after(
               button("Raporlara git", go("#/raporlar")),
-              button("Abone ol", go("#/ayarlar"))
+              button("Abone ol", go("#/ayarlar/abonelik")),
+              button("Destek al", go("#/ayarlar"))
             );
         },
         // Planted: the hidden upload input escapes its (unpositioned) pane.
@@ -119,15 +123,30 @@
           screen.innerHTML =
             '<h1>Raporlar</h1><label>Dosya <input type="file" class="vh" style="top: 1400px" data-qa-native /></label>';
         },
-        "#/ayarlar": () => {
-          screen.innerHTML = "<h1>Ayarlar</h1><p>Firma bilgileri</p>";
+        "#/ayarlar": () => settings("Firma"),
+        "#/ayarlar/abonelik": () => settings("Abonelik"),
+        "#/kayitlar/acik": () => {
+          screen.innerHTML =
+            '<h1>Kayıtlar</h1><div role="tablist"><span role="tab" aria-selected="true">Açık 0</span><span role="tab" aria-selected="false">Tümü 4</span></div>';
         },
+      };
+      // A settings page: its section list marks the open section current.
+      const settings = (open) => {
+        screen.innerHTML = `<h1>Ayarlar</h1><ul class="sections">${[
+          "Firma",
+          "Abonelik",
+        ]
+          .map(
+            (name) =>
+              `<li${name === open ? ' aria-current="true"' : ""}>${name}</li>`
+          )
+          .join("")}</ul><p>${open}</p>`;
       };
       const render = () => {
         const hash = SCREENS[location.hash] ? location.hash : "#/bugun";
         nav.innerHTML = MENU.map(
           ([label, href]) =>
-            `<a href="${href}"${href === hash ? ' aria-current="page"' : ""}>${label}</a>`
+            `<a href="${href}"${hash.startsWith(href) ? ' aria-current="page"' : ""}>${label}</a>`
         ).join("");
         SCREENS[hash]();
       };

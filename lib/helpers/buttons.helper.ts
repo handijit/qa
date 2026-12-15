@@ -37,21 +37,26 @@ const textMessages = (
 const placeOf = ({ url, activeNav }: PageInspection): string =>
   `${url}\u0000${activeNav}`;
 
-const COUNT = /\s+\(?\d[\d.]*\)?$/u;
-const words = (value: string): string =>
-  value
-    .replace(COUNT, "")
-    .replace(/\s+/gu, " ")
-    .trim()
-    .toLocaleLowerCase("tr-TR");
+// What a label says beyond the screen's name: counts, arrows, and the link phrases of a tile
+// ("Açık 0 Listeyi gör →" names "Açık").
+const NOISE = /(?<![\p{L}\p{N}])\(?\d[\d.,]*\)?(?![\p{L}\p{N}])|[→←›‹»«↗]/gu;
+const PHRASES =
+  /(?<![\p{L}])(?:listeyi gör|tümünü gör|hepsini gör|listeye git|tümü)(?![\p{L}])/gu;
+const squeeze = (value: string): string => value.replace(/\s+/gu, " ").trim();
+const words = (value: string): string => {
+  const plain = squeeze(value.toLocaleLowerCase("tr-TR").replace(NOISE, " "));
+  // A label that is only a phrase ("Tümü") keeps it: it is the name then.
+  const named = squeeze(plain.replace(PHRASES, " "));
+  return named === "" ? plain : named;
+};
 
 /**
- * The screen carries the expected name: its heading or its current menu item is that name, or
- * one holds the other ("Yeni iş emri" lands on "İş emri"; "Abone ol" on "Ayarlar" does not).
+ * The screen carries the expected name: its heading, its current menu item, a section marked
+ * current or a selected tab is that name, or one holds the other ("Yeni iş emri" lands on "İş emri"; "Abone ol" on "Ayarlar" does not).
  */
 const landsOn = (expected: string, landed: PageInspection): boolean => {
   const want = words(expected);
-  return [landed.heading, landed.activeNav]
+  return [landed.heading, landed.activeNav, ...landed.marked]
     .map(words)
     .some(
       (have) =>

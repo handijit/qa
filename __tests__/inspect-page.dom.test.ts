@@ -370,10 +370,20 @@ describe("inspectPage: what the rules read", () => {
     `);
     expect(result.heading).toBe("Stok");
     expect(result.activeNav).toBe("Stok");
+    expect(result.marked).toEqual(["Stok"]);
     expect(
       inspect("<nav><a href='#/a' aria-current='true' hidden>X</a></nav>")
         .activeNav
     ).toBe("");
+  });
+
+  test("should list sections marked current and selected tabs, visible ones only", () => {
+    const result = inspect(`
+      <ul><li aria-current="true">Abonelik</li><li>Firma</li></ul>
+      <span role="tab" aria-selected="true">Açık 3</span><span role="tab">Kapalı</span>
+      <span role="tab" aria-selected="true" hidden>Gizli</span>
+    `);
+    expect(result.marked).toEqual(["Abonelik", "Açık 3"]);
   });
 
   test("should prefer the level-1 heading and give an empty one without any", () => {

@@ -70,6 +70,11 @@ type PageInspection = {
   heading: string;
   /** The label of the menu item marked current (`aria-current`), or "". */
   activeNav: string;
+  /**
+   * Every visible item marked current or chosen: `aria-current` items outside the menu too (a
+   * settings section list) and selected tabs; where a click may land besides the heading.
+   */
+  marked: string[];
   layout: LayoutIssue[];
   texts: TextUnit[];
   menu: LabelledItem[];
@@ -496,10 +501,19 @@ const inspectPage = (options: InspectOptions): PageInspection => {
       ["page", "true"].includes(element.getAttribute("aria-current") ?? "")
   );
 
+  const marked = Array.from(
+    document.querySelectorAll(
+      '[aria-current="page"], [aria-current="true"], [role="tab"][aria-selected="true"]'
+    )
+  )
+    .filter(isShown)
+    .map(labelOf);
+
   return {
     url: location.href,
     heading: heading === null ? "" : labelOf(heading),
     activeNav: current === undefined ? "" : labelOf(current),
+    marked,
     layout,
     texts,
     menu,

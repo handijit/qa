@@ -524,6 +524,57 @@ describe("runQa: the every-button sentinel", () => {
     ]);
   });
 
+  test("should accept a section marked current or a selected tab, and read a tile's name", async () => {
+    const fake = new FakePage(
+      {
+        Bugün: {
+          url: "app://x/#/bugun",
+          controls: {
+            "Abone ol": { go: "Ayarlar › Abonelik" },
+            "Destek al": { go: "Ayarlar › Firma" },
+            "Açık 0 Listeyi gör →": { go: "Kayıtlar › Açık" },
+            "Kapalı 4 Listeyi gör →": { go: "Kayıtlar › Açık" },
+            Tümü: { go: "Tümü" },
+          },
+        },
+        "Ayarlar › Abonelik": {
+          url: "app://x/#/ayarlar/abonelik",
+          heading: "Ayarlar",
+          inspection: { activeNav: "Ayarlar", marked: ["Ayarlar", "Abonelik"] },
+        },
+        "Ayarlar › Firma": {
+          url: "app://x/#/ayarlar",
+          heading: "Ayarlar",
+          inspection: { activeNav: "Ayarlar", marked: ["Ayarlar", "Firma"] },
+        },
+        "Kayıtlar › Açık": {
+          url: "app://x/#/kayitlar/acik",
+          heading: "Kayıtlar",
+          inspection: { marked: ["Açık 0"] },
+        },
+        Tümü: { url: "app://x/#/tumu", heading: "Tümü" },
+      },
+      "Bugün"
+    );
+    const report = await run(
+      fake,
+      {
+        routes: [
+          { name: "Bugün", open: async () => void (fake.current = "Bugün") },
+        ],
+        targets: { "Abone ol": "Abonelik" },
+        buttons: { shell: "none" },
+      },
+      ["buttons"]
+    );
+    expect(
+      report.findings.map(({ rule, target }) => `${rule} ${target ?? ""}`)
+    ).toEqual([
+      "button.wrong-target Destek al",
+      "button.wrong-target Kapalı 4 Listeyi gör →",
+    ]);
+  });
+
   test("should put every toggle back, and say when one will not go back", async () => {
     const toggles = {
       "Lastik oteli": { state: "true" as const },

@@ -7,6 +7,17 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [2.4.1] - 2026-12-15
+
+### Fixed
+
+- `button.wrong-target` no longer flags a control that lands right on a section or tab: besides
+  the heading and the menu's current item it accepts any visible item marked
+  `aria-current="page"|"true"` (a settings section list) and the selected tab, so
+  `targets: { "Abone ol": "Abonelik" }` matches Ayarlar opened on Abonelik.
+- A tile's label is read for its name: counts, arrows and link phrases ("Listeyi gör",
+  "Tümünü gör", "Tümü") are dropped, so "Açık 0 Listeyi gör →" lands on the list's "Açık" tab.
+
 ## [2.4.0] - 2026-12-15
 
 ### Added
@@ -96,7 +107,8 @@ tools a Playwright test runs on a browser page or an Electron window.
 - `scanText`, `renderMarkdown`, `assertQaPassed`, `electronHooks`; the defaults
   `DEFAULT_TERMS`, `DEFAULT_ALLOW`, `DEFAULT_FORMATS` and `DEFAULT_VIEWPORTS`.
 
-[Unreleased]: https://github.com/handijit/qa/compare/v2.4.0...HEAD
+[Unreleased]: https://github.com/handijit/qa/compare/v2.4.1...HEAD
+[2.4.1]: https://github.com/handijit/qa/compare/v2.4.0...v2.4.1
 [2.4.0]: https://github.com/handijit/qa/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/handijit/qa/compare/v2.2.1...v2.3.0
 [2.2.1]: https://github.com/handijit/qa/compare/v2.2.0...v2.2.1
