@@ -72,7 +72,8 @@ type PageInspection = {
   activeNav: string;
   /**
    * Every visible item marked current or chosen: `aria-current` items outside the menu too (a
-   * settings section list) and selected tabs; where a click may land besides the heading.
+   * settings section list, only while its section's heading is in view, 2.6) and selected tabs;
+   * where a click may land besides the heading.
    */
   marked: string[];
   layout: LayoutIssue[];
@@ -501,12 +502,45 @@ const inspectPage = (options: InspectOptions): PageInspection => {
       ["page", "true"].includes(element.getAttribute("aria-current") ?? "")
   );
 
+  // 2.6: inside the window and inside every pane that clips it (a scrolled-away card is not seen).
+  const isInView = (element: Element): boolean => {
+    const rect = element.getBoundingClientRect();
+    if (rect.bottom <= 0 || rect.top >= viewportHeight) return false;
+    for (
+      let node = element.parentElement;
+      node !== null && node !== document.body;
+      node = node.parentElement
+    ) {
+      if (getComputedStyle(node).overflowY === "visible") continue;
+      const pane = node.getBoundingClientRect();
+      if (rect.bottom <= pane.top || rect.top >= pane.bottom) return false;
+    }
+    return true;
+  };
+  const plain = (value: string): string =>
+    value.toLocaleLowerCase("tr-TR").replace(/\s+/g, " ").trim();
+  const headingsInView = Array.from(
+    document.querySelectorAll('h1, h2, h3, [role="heading"]')
+  )
+    .filter((element) => isShown(element) && isInView(element))
+    .map((element) => plain(labelOf(element)))
+    .filter((label) => label !== "");
+  // A section list's mark (`aria-current` outside the menu) leads somewhere only when that
+  // section's heading is on screen: marked but scrolled away shows the user nothing (2.6).
   const marked = Array.from(
     document.querySelectorAll(
       '[aria-current="page"], [aria-current="true"], [role="tab"][aria-selected="true"]'
     )
   )
     .filter(isShown)
+    .filter((element) => {
+      if (element.getAttribute("role") === "tab") return true;
+      if (element.matches(options.menuItems)) return true;
+      const label = plain(labelOf(element));
+      return headingsInView.some(
+        (heading) => heading.includes(label) || label.includes(heading)
+      );
+    })
     .map(labelOf);
 
   return {

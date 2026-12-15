@@ -7,6 +7,17 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-15
+
+### Changed
+
+- A section list's mark (`aria-current` outside the menu) counts as where a click landed only
+  while that section's heading is in view, inside the window and every pane that clips it. A
+  settings section marked but scrolled away showed the user nothing and still passed
+  `button.wrong-target`.
+- Settling waits for scrolling too: a smooth scroll to a chosen section ends before the screen is
+  read.
+
 ## [2.5.0] - 2026-12-15
 
 ### Added

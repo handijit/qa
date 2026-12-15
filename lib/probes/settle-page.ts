@@ -20,6 +20,11 @@ const settlePage = ({ quietMs, maxMs }: SettleOptions): Promise<boolean> =>
       attributes: true,
       characterData: true,
     });
+    // 2.6: a pane still scrolling (a smooth scroll to a chosen section) is not settled yet.
+    const onScroll = (): void => {
+      last = Date.now();
+    };
+    document.addEventListener("scroll", onScroll, true);
     const frame = (): Promise<void> =>
       new Promise((done) => requestAnimationFrame(() => done()));
     const check = (): void => {
@@ -30,6 +35,7 @@ const settlePage = ({ quietMs, maxMs }: SettleOptions): Promise<boolean> =>
         return;
       }
       observer.disconnect();
+      document.removeEventListener("scroll", onScroll, true);
       void document.fonts.ready
         .then(frame)
         .then(frame)

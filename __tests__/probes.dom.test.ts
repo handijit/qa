@@ -28,6 +28,18 @@ describe("settlePage", () => {
     expect(Date.now() - started).toBeGreaterThanOrEqual(90);
   });
 
+  test("should wait while a pane is still scrolling (2.6)", async () => {
+    stubFrames();
+    const started = Date.now();
+    const timer = setInterval(
+      () => document.body.dispatchEvent(new Event("scroll")),
+      10
+    );
+    setTimeout(() => clearInterval(timer), 60);
+    await expect(settlePage({ quietMs: 40, maxMs: 2000 })).resolves.toBe(true);
+    expect(Date.now() - started).toBeGreaterThanOrEqual(90);
+  });
+
   test("should resolve false at the longest wait on a page that never stops", async () => {
     stubFrames();
     const timer = setInterval(() => document.body.append("x"), 5);

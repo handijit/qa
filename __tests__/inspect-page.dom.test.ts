@@ -380,10 +380,44 @@ describe("inspectPage: what the rules read", () => {
   test("should list sections marked current and selected tabs, visible ones only", () => {
     const result = inspect(`
       <ul><li aria-current="true">Abonelik</li><li>Firma</li></ul>
+      <h2>Abonelik</h2>
       <span role="tab" aria-selected="true">Açık 3</span><span role="tab">Kapalı</span>
       <span role="tab" aria-selected="true" hidden>Gizli</span>
     `);
     expect(result.marked).toEqual(["Abonelik", "Açık 3"]);
+  });
+
+  test("should drop a marked section whose heading is scrolled away or below the window (2.6)", () => {
+    const list = `<ul><li aria-current="true">Abonelik</li></ul>`;
+    // The card sits under the pane's visible part: marked, but the user sees Firma.
+    expect(
+      inspect(`${list}
+        <div style="overflow-y: auto" data-box="0 100 1000 600">
+          <h2 data-box="0 120 400 24">Firma</h2>
+          <h2 data-box="0 870 400 24">Abonelik</h2>
+        </div>`).marked
+    ).toEqual([]);
+    expect(
+      inspect(`${list}<h2 data-box="0 900 400 24">Abonelik</h2>`).marked
+    ).toEqual([]);
+    expect(inspect(list).marked).toEqual([]);
+    // Scrolled past: above the pane, or above the window.
+    expect(
+      inspect(`${list}
+        <div style="overflow-y: auto" data-box="0 100 1000 600">
+          <h2 data-box="0 60 400 24">Abonelik</h2>
+        </div>`).marked
+    ).toEqual([]);
+    expect(
+      inspect(`${list}<h2 data-box="0 -40 400 24">Abonelik</h2>`).marked
+    ).toEqual([]);
+    // Scrolled to it: the card's heading is inside the pane.
+    expect(
+      inspect(`${list}
+        <div style="overflow-y: auto" data-box="0 100 1000 600">
+          <section><h2 data-box="0 120 400 24">Abonelik</h2></section>
+        </div>`).marked
+    ).toEqual(["Abonelik"]);
   });
 
   test("should prefer the level-1 heading and give an empty one without any", () => {
