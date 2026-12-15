@@ -1,0 +1,118 @@
+import inspectMenus from "../probes/inspect-menus";
+import type { MenuTriggers } from "../probes/inspect-menus";
+import inspectOrder from "../probes/inspect-order";
+import type { ContentEdges } from "../probes/inspect-order";
+import type { Place, Theme } from "../types";
+import type { RunContext } from "../types/run-context";
+import { settle } from "./screen.helper";
+
+const MESSAGES: Record<string, string> = {
+  "layout.bare-content":
+    "İçerik sayfa zemininde duruyor: alan, değer, toplam, liste ve araç çubuğu bir kartın içinde olmalı",
+  "layout.touching-blocks": "Bloklar bitişik: aralarındaki boşluk ritimden az",
+  "layout.single-tab":
+    "Tek sekmelik şerit: seçilecek bir şey yok, sekme gösterilmez",
+  "layout.clipped-placeholder":
+    "Alanın yer tutucusu kesik: kullanıcı ipucunu tam okuyamıyor",
+};
+
+/** The page's edges per size, per screen: R1 compares them once the tour is done. */
+type Widths = Map<string, Map<string, ContentEdges>>;
+
+const PRINT = /yazdır|\bpdf\b/iu;
+
+/** R2 and R3 on one inspection; records the page's edges for R1 (light only, one per size). */
+const checkOrder = async (
+  context: RunContext,
+  place: Place & { viewport: string; theme: Theme },
+  widths: Widths
+): Promise<void> => {
+  const { page, config } = context;
+  const order = await page.evaluate(inspectOrder, {
+    content: config.rules.content,
+    shell: config.buttons.shell,
+    rhythm: config.rules.rhythm,
+  });
+  for (const issue of order.issues) {
+    context.log.add({
+      ...place,
+      check: "layout",
+      rule: issue.rule,
+      message: MESSAGES[issue.rule] as string,
+      target: issue.target,
+      detail: issue.detail,
+    });
+  }
+  if (order.edges === null) return;
+  const sizes = widths.get(place.viewport) ?? new Map<string, ContentEdges>();
+  sizes.set(place.screen, order.edges);
+  widths.set(place.viewport, sizes);
+};
+
+/** R4: a menu that holds Yazdır or PDF while no Yazdır button is in sight. */
+const checkPrint = async (
+  context: RunContext,
+  screen: string
+): Promise<void> => {
+  const { page } = context;
+  const found = (await page.evaluate(inspectMenus, "triggers")) as MenuTriggers;
+  if (found.hasVisiblePrint) return;
+  for (let index = 0; index < found.count; index += 1) {
+    let items: string[] = [];
+    try {
+      await page.locator(`[data-qa-more="${index}"]`).click({ timeout: 5000 });
+      await settle(page);
+      items = (await page.evaluate(inspectMenus, "items")) as string[];
+    } catch {
+      // A trigger that went away or cannot be clicked has nothing to read.
+    }
+    await page.keyboard.press("Escape");
+    await settle(page);
+    const print = items.find((label) => PRINT.test(label));
+    if (print !== undefined) {
+      context.log.add({
+        screen,
+        check: "layout",
+        rule: "layout.hidden-print",
+        message: `"${print}" yalnız menüde: görünür bir Yazdır düğmesi yok`,
+        target: print,
+      });
+      return;
+    }
+  }
+};
+
+/** R1: every screen's page has the same left and right edges as most screens at that size. */
+const checkWidths = (context: RunContext, widths: Widths): void => {
+  for (const [viewport, screens] of widths) {
+    const counts = new Map<string, number>();
+    for (const edges of screens.values()) {
+      const key = `${edges.left}-${edges.right}`;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    const [usual] = [...counts].sort((a, b) => b[1] - a[1])[0] as [
+      string,
+      number,
+    ];
+    const [left, right] = usual.split("-").map(Number) as [number, number];
+    for (const [screen, edges] of screens) {
+      if (
+        Math.abs(edges.left - left) <= 2 &&
+        Math.abs(edges.right - right) <= 2
+      )
+        continue;
+      context.log.add({
+        screen,
+        viewport,
+        check: "layout",
+        rule: "layout.content-width",
+        message:
+          "Sayfanın genişliği öteki ekranlardan farklı: her sayfa içerik bölmesini aynı doldurur",
+        detail: `${edges.left}..${edges.right} px; çoğu ekran ${left}..${right} px`,
+      });
+    }
+  }
+};
+
+export type { Widths };
+export { checkOrder, checkPrint, checkWidths };

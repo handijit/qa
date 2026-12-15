@@ -4,7 +4,8 @@ import { brotliCompressSync, gzipSync } from "node:zlib";
 // The ES module is what Node loads in the consumer's Playwright run; it has a gzip budget,
 // generous against the unminified text and tight enough to catch a bundled dependency.
 const BUDGETS = {
-  "build/index.mjs": 28_000,
+  // 3.1: the order rules (R1–R4) and their probes (30.6 kB measured).
+  "build/index.mjs": 33_000,
 };
 const OUTPUTS = [
   ...Object.keys(BUDGETS),

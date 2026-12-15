@@ -21,6 +21,8 @@ const RULES = {
   bottomBarItems: "[data-qa-bottom-bar] a, [data-qa-bottom-bar] button",
   bottomBarMax: 4,
   primary: '[class*="ui-button--primary"], [data-qa-primary]',
+  content: 'main, [role="main"]',
+  rhythm: "var(--hd-space-4, 16px)",
 };
 
 // Action names that say what a control does, not where it goes.

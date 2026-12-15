@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="tr" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <title>QA order fixture</title>
+    <!--
+      The order rules' fixture (TASARIM §6 R1–R4, 15 Dec 2026) for scripts/run-fixture.mjs: a
+      clean record in cards, and one with every planted order defect. A program shell exactly
+      the window, as the desktop fixture.
+    -->
+    <style>
+      :root {
+        --space-4: 16px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          14px/1.5 system-ui,
+          sans-serif;
+        color: #091122;
+      }
+      .shell {
+        display: grid;
+        grid-template-columns: 240px 1fr;
+        height: 100vh;
+        overflow: hidden;
+      }
+      nav {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 16px;
+        background: #fff;
+      }
+      main {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-4);
+        min-width: 0;
+        padding: 24px;
+        overflow: auto;
+        background: #f4f6fb;
+      }
+      .card {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-4);
+        padding: 20px 24px;
+        border: 1px solid #dee3ed;
+        border-radius: 14px;
+        background: #fff;
+      }
+      .narrow {
+        max-width: 640px;
+      }
+      .head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      h1 {
+        flex: 1;
+        margin: 0;
+        font-size: 28px;
+      }
+      button {
+        min-height: 40px;
+        padding: 0 16px;
+        border: 1px solid #cbd1de;
+        border-radius: 10px;
+        background: #fff;
+        font: inherit;
+      }
+      [role="tab"] {
+        border: 0;
+        background: none;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      .glued {
+        margin: 0;
+      }
+      [role="menu"] {
+        position: absolute;
+        right: 40px;
+        display: flex;
+        flex-direction: column;
+        padding: 4px;
+        border: 1px solid #dee3ed;
+        background: #fff;
+      }
+      input {
+        height: 40px;
+        padding: 0 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <nav>
+        <a href="#/temiz">Temiz kayıt</a>
+        <a href="#/bozuk">Bozuk kayıt</a>
+        <a href="#/dar">Dar sayfa</a>
+      </nav>
+      <main id="screen"></main>
+    </div>
+    <script>
+      const screen = document.getElementById("screen");
+      const SCREENS = {
+        temiz: `<div class="head"><h1>Temiz kayıt</h1><button type="button">Yazdır</button>
+            <button type="button" aria-haspopup="menu" id="more">Diğer işlemler</button></div>
+          <div role="tablist"><button role="tab" type="button" aria-selected="true">Özet</button><button role="tab" type="button">Geçmiş</button></div>
+          <section class="card"><p>Müşteri: Ahmet Kara</p></section>
+          <section class="card"><button type="button">Kalem ekle</button><table><tr><td>Fren</td></tr></table><dl><dt>Toplam</dt><dd>1.200,00 TL</dd></dl></section>`,
+        bozuk: `<div class="head"><h1>Bozuk kayıt</h1>
+            <button type="button" aria-haspopup="menu" id="more">Diğer işlemler</button></div>
+          <div role="tablist"><button role="tab" type="button" aria-selected="true">Özet</button></div>
+          <p>Müşteri: Ahmet Kara</p>
+          <div class="card"><button type="button" class="glued">Kalem ekle</button></div>
+          <div class="card glued" style="margin-top: -12px"><table><tr><td>Fren</td></tr></table></div>
+          <section class="card"><input placeholder="İş emri no, plaka, müşteri ya da araç adıyla arayın" style="width: 120px" /></section>`,
+        dar: `<div class="narrow"><div class="head"><h1>Dar sayfa</h1></div><section class="card"><p>Dar sütun</p></section></div>`,
+      };
+      const render = () => {
+        const id = location.hash.replace("#/", "") || "temiz";
+        screen.innerHTML = SCREENS[id] ?? SCREENS.temiz;
+        for (const link of document.querySelectorAll("nav a"))
+          link.toggleAttribute("aria-current", link.hash === location.hash);
+        const more = document.getElementById("more");
+        more?.addEventListener("click", () => {
+          const menu = document.createElement("div");
+          menu.setAttribute("role", "menu");
+          menu.innerHTML = `<button role="menuitem" type="button">${id === "bozuk" ? "İş emri yazdır" : "Kopyala"}</button>`;
+          more.after(menu);
+        });
+      };
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape")
+          document.querySelector('[role="menu"]')?.remove();
+      });
+      window.addEventListener("hashchange", render);
+      render();
+    </script>
+  </body>
+</html>

@@ -7,6 +7,28 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-15
+
+The owner's UI order rules (TASARIM §6 R1–R4, 15 Dec 2026), measured on every toured screen.
+Each one catches the defects of the oto-servis screens the owner reported.
+
+### Added
+
+- `layout.bare-content` (R2): visible text or a control whose nearest painted background is the
+  content pane's ground, outside the page's heading block and the tab list (the invoice's
+  "Özet" drew Müşteri, Tarih, Not and the totals on the grey ground).
+- `layout.touching-blocks` (R3): a card, table, toolbar, totals block or tab list above another,
+  closer than the rhythm; measured between what is drawn, so a padded band is no gap of zero
+  ("Kalem ekle" glued to its table, the totals glued under it). The rhythm is a CSS length the
+  page resolves (`rules.rhythm`, default `var(--hd-space-4, 16px)`).
+- `layout.content-width` (R1): a page's left or right edge differs from most screens at that size
+  (the wizard's narrower column).
+- `layout.hidden-print` (R4): a screen's menu (`aria-haspopup`) holds Yazdır or PDF while no
+  Yazdır button is in sight; each menu button is opened once per screen and closed again.
+- `layout.single-tab`: a tab strip of one tab. `layout.clipped-placeholder`: a field's hint
+  wider than the field ("İş emri no, plaka, müşteri ya da" cut).
+- `rules.content`: the content pane (default `main, [role="main"]`).
+
 ## [3.0.0] - 2026-12-15
 
 ### Removed

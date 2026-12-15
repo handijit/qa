@@ -7,6 +7,8 @@ import type { PageInspection } from "../probes/inspect-page";
 import type { Place, ScreenRecord, Shot, Theme, Viewport } from "../types";
 import type { RunContext } from "../types/run-context";
 import { decodePng, diffImages, encodePng } from "./png.helper";
+import { checkOrder, checkPrint, checkWidths } from "./order.helper";
+import type { Widths } from "./order.helper";
 import { recordProblems } from "./problems.helper";
 import { inspect, reopen, settle } from "./screen.helper";
 import type { ScreenRef } from "./screen.helper";
@@ -138,7 +140,8 @@ const tourScreen = async (
   context: RunContext,
   screen: ScreenRef,
   files: Set<string>,
-  shoot: boolean
+  shoot: boolean,
+  widths: Widths
 ): Promise<PageInspection | null> => {
   const { page, config } = context;
   try {
@@ -183,6 +186,11 @@ const tourScreen = async (
       const inspection = await inspect(page, config);
       first ??= inspection;
       checkInspection(context, screen.name, inspection, viewport, theme);
+      await checkOrder(
+        context,
+        { screen: screen.name, viewport: sizeOf(viewport), theme },
+        widths
+      );
       await compareShot(context, shot, screen.name);
       record.shots.push(shot);
     }
@@ -190,6 +198,7 @@ const tourScreen = async (
   await config.app.setViewport(page, config.viewports[0] as Viewport);
   await config.app.setTheme(page, config.themes[0] as Theme);
   await settle(page);
+  await checkPrint(context, screen.name);
   recordProblems(context, { screen: screen.name });
   context.screens.push(record);
   return first;
@@ -244,10 +253,11 @@ const runTour = async (
   const visited = new Set<string>();
   const found: string[] = [];
   const files = new Set<string>();
+  const widths: Widths = new Map();
   let discovered = 0;
   for (let index = 0; index < screens.length; index += 1) {
     const screen = screens[index] as ScreenRef;
-    const inspection = await tourScreen(context, screen, files, shoot);
+    const inspection = await tourScreen(context, screen, files, shoot, widths);
     if (inspection !== null) {
       toured.push(screen);
       visited.add(inspection.url);
@@ -264,6 +274,7 @@ const runTour = async (
       }
     }
   }
+  checkWidths(context, widths);
   return toured;
 };
 

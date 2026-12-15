@@ -4,6 +4,9 @@ import { writeFileSync } from "node:fs";
 
 import { encodePng } from "../../lib/helpers/png.helper";
 import countInput from "../../lib/probes/count-input";
+import inspectMenus from "../../lib/probes/inspect-menus";
+import inspectOrder from "../../lib/probes/inspect-order";
+import type { OrderInspection } from "../../lib/probes/inspect-order";
 import inspectPage from "../../lib/probes/inspect-page";
 import type { PageInspection } from "../../lib/probes/inspect-page";
 import settlePage from "../../lib/probes/settle-page";
@@ -37,6 +40,10 @@ type FakeScreen = {
   tabs?: Record<string, string>;
   /** Toggles by label: their state persists, as a saved setting does. */
   toggles?: Record<string, FakeToggle>;
+  /** The order probe's reading (default: nothing, no edges). */
+  order?: OrderInspection;
+  /** Menu buttons: each one's items; `print` a visible print button; `fail` a trigger that will not open. */
+  menus?: { items: string[][]; print?: boolean; fail?: number };
 };
 
 type FakeToggle = {
@@ -73,6 +80,8 @@ class FakePage {
   readonly shots: string[] = [];
   readonly pressed: string[] = [];
   readonly clicked: string[] = [];
+  /** The menu button opened last. */
+  openMenu = -1;
   /** Extra texts added by clicks, per screen. */
   readonly added = new Map<string, string[]>();
   /** Runs for functions the fake does not know (the default theme setter). */
@@ -184,6 +193,16 @@ class FakePage {
     this.guard();
     if ((fn as unknown) === inspectPage) return this.inspection() as R;
     if ((fn as unknown) === settlePage) return true as R;
+    if ((fn as unknown) === inspectOrder)
+      return (this.screen().order ?? { issues: [], edges: null }) as R;
+    if ((fn as unknown) === inspectMenus) {
+      const menus = this.screen().menus;
+      if (arg === "items") return (menus?.items[this.openMenu] ?? []) as R;
+      return {
+        count: menus?.items.length ?? 0,
+        hasVisiblePrint: menus?.print ?? false,
+      } as R;
+    }
     if ((fn as unknown) === countInput) return undefined as R;
     if ((fn as unknown) === watchMutations) {
       if (arg === "arm") {
@@ -218,6 +237,7 @@ class FakePage {
     press: async (key: string): Promise<void> => {
       this.pressed.push(key);
       const back = this.screen().escapeTo;
+      if (key === "Escape") this.openMenu = -1;
       if (key === "Escape" && back !== undefined) this.current = back;
     },
   };
@@ -257,10 +277,17 @@ class FakePage {
   }
 
   private click(selector: string): void {
-    const match = /^\[data-qa-(menu|tab|control)="(\d+)"\]$/.exec(selector);
+    const match = /^\[data-qa-(menu|tab|control|more)="(\d+)"\]$/.exec(
+      selector
+    );
     if (match === null) throw new Error(`unknown selector ${selector}`);
     const [, kind, raw] = match;
     const index = Number(raw);
+    if (kind === "more") {
+      if (this.screen().menus?.fail === index) throw new Error("not visible");
+      this.openMenu = index;
+      return;
+    }
     const inspection = this.inspection();
     if (kind === "menu") {
       const label = inspection.menu[index]?.label as string;

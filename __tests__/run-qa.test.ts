@@ -185,6 +185,125 @@ describe("runQa: the tour", () => {
     ).toBe("390x844");
   });
 
+  // The owner's order rules (TASARIM §6 R1–R4, 15 Dec 2026).
+  test("should record bare content, touching blocks, a single tab and a cut placeholder", async () => {
+    const order = {
+      issues: [
+        { rule: "layout.bare-content", target: 'p "Müşteri"', detail: "6 öğe" },
+        {
+          rule: "layout.touching-blocks",
+          target: "button ↔ div",
+          detail: "0px < 15px",
+        },
+        {
+          rule: "layout.single-tab",
+          target: 'button[role=tab] "Özet"',
+          detail: "1 sekme",
+        },
+        {
+          rule: "layout.clipped-placeholder",
+          target: "input",
+          detail: "259px > 152px",
+        },
+      ],
+      edges: null,
+    };
+    const fake = new FakePage(
+      { Fatura: { url: "app://x/#/f", order } },
+      "Fatura"
+    );
+    const report = await run(fake, {
+      routes: [{ name: "Fatura", open: async () => undefined }],
+      themes: ["light", "dark"],
+    });
+    expect(rules(report)).toEqual([
+      "Fatura | layout.bare-content",
+      "Fatura | layout.touching-blocks",
+      "Fatura | layout.single-tab",
+      "Fatura | layout.clipped-placeholder",
+    ]);
+    expect(report.findings.map((finding) => finding.severity)).toEqual([
+      "medium",
+      "medium",
+      "medium",
+      "medium",
+    ]);
+    expect(report.findings[0]).toMatchObject({
+      check: "layout",
+      viewport: "1280x800",
+      theme: "light",
+      alsoIn: ["1280x800/dark"],
+      detail: "6 öğe",
+    });
+  });
+
+  test("should find print only behind a menu, and leave a screen whose print is in sight", async () => {
+    const fake = new FakePage(
+      {
+        "İş emri": {
+          url: "app://x/#/w",
+          menus: { items: [["Kopyala"], ["İş emri yazdır", "Sil"]], fail: 0 },
+        },
+        Fatura: {
+          url: "app://x/#/f",
+          menus: { items: [["Yazdır"]], print: true },
+        },
+        Liste: {
+          url: "app://x/#/l",
+          menus: { items: [["Silinenleri göster"]] },
+        },
+      },
+      "İş emri"
+    );
+    const report = await run(fake, {
+      routes: ["İş emri", "Fatura", "Liste"].map((name) => ({
+        name,
+        open: async () => {
+          fake.current = name;
+        },
+      })),
+    });
+    expect(rules(report)).toEqual(["İş emri | layout.hidden-print"]);
+    expect(report.findings[0]).toMatchObject({
+      severity: "high",
+      target: "İş emri yazdır",
+      message: '"İş emri yazdır" yalnız menüde: görünür bir Yazdır düğmesi yok',
+    });
+    expect(fake.openMenu).toBe(-1);
+  });
+
+  test("should find a page narrower than most screens at that size", async () => {
+    const wide = { issues: [], edges: { left: 290, right: 1250 } };
+    const fake = new FakePage(
+      {
+        Bugün: { url: "app://x/#/b", order: wide },
+        Liste: { url: "app://x/#/l", order: wide },
+        Sihirbaz: {
+          url: "app://x/#/s",
+          order: { issues: [], edges: { left: 360, right: 1180 } },
+        },
+        Yakın: {
+          url: "app://x/#/y",
+          order: { issues: [], edges: { left: 291, right: 1252 } },
+        },
+      },
+      "Bugün"
+    );
+    const report = await run(fake, {
+      routes: ["Bugün", "Liste", "Sihirbaz", "Yakın"].map((name) => ({
+        name,
+        open: async () => {
+          fake.current = name;
+        },
+      })),
+    });
+    expect(rules(report)).toEqual(["Sihirbaz | layout.content-width"]);
+    expect(report.findings[0]).toMatchObject({
+      viewport: "1280x800",
+      detail: "360..1180 px; çoğu ekran 290..1250 px",
+    });
+  });
+
   test("should record a screen that cannot be opened, and the errors it raised", async () => {
     const fake = new FakePage({ Bugün: { url: "app://x/#/" } }, "Bugün", [
       "Bugün",

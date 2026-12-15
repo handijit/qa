@@ -102,6 +102,8 @@ const qa = defineQa({
     },
   ],
   discover: { links: false },
+  // The order rules have their own fixture (order.html): this one has no content pane.
+  rules: { content: "[data-qa-order-pane]" },
 });
 
 const report = await runQa(page, qa, { out: OUT });
@@ -123,11 +125,45 @@ const desktopReport = await runQa(
   defineQa({
     app: { name: "QA desktop fixture", surface: "desktop" },
     viewports: [{ width: 1280, height: 800 }],
+    rules: { content: "[data-qa-order-pane]" },
     targets: { "Abone ol": "Abonelik" },
     // "Raporlara git" lands on "Raporlar" by its name, "Abone ol" on its declared section,
     // the tile on its tab; "Destek al" names nothing it lands on and must be reported.
   }),
   { out: DESKTOP_OUT }
+);
+
+// The order rules (TASARIM §6 R1–R4): a clean record, one with every planted order defect, and
+// a narrower page (fixtures/app/order.html).
+const ORDER_OUT = join(ROOT, "qa-report/fixture-order");
+const ORDER_EXPECTED = [
+  "Bozuk kayıt | layout.hidden-print",
+  "Bozuk kayıt | layout.bare-content",
+  "Bozuk kayıt | layout.touching-blocks",
+  "Bozuk kayıt | layout.single-tab",
+  "Bozuk kayıt | layout.clipped-placeholder",
+  "Dar sayfa | layout.content-width",
+];
+const orderPage = await browser.newPage({
+  viewport: { width: 1280, height: 800 },
+});
+await orderPage.goto(
+  `${pathToFileURL(join(ROOT, "fixtures/app/order.html")).href}#/temiz`
+);
+const orderReport = await runQa(
+  orderPage,
+  defineQa({
+    app: { name: "QA order fixture", surface: "desktop" },
+    viewports: [{ width: 1280, height: 800 }],
+    themes: ["light"],
+    routes: [
+      { name: "Temiz kayıt", open: { menu: "Temiz kayıt" } },
+      { name: "Bozuk kayıt", open: { menu: "Bozuk kayıt" } },
+      { name: "Dar sayfa", open: { menu: "Dar sayfa" } },
+      { name: "Temiz 2", open: { menu: "Temiz kayıt" } },
+    ],
+  }),
+  { out: ORDER_OUT, checks: ["tour"] }
 );
 await browser.close();
 
@@ -152,5 +188,6 @@ const check = (name, result, expected, out) => {
 
 const web = check("web", report, EXPECTED, OUT);
 const desktop = check("desktop", desktopReport, DESKTOP_EXPECTED, DESKTOP_OUT);
-if (!web || !desktop) process.exit(1);
+const order = check("order", orderReport, ORDER_EXPECTED, ORDER_OUT);
+if (!web || !desktop || !order) process.exit(1);
 console.log("fixture: every planted defect found, nothing else");

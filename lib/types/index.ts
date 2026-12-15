@@ -203,6 +203,16 @@ type RuleSpec = {
   bottomBarMax?: number;
   /** A primary button. */
   primary?: string;
+  /**
+   * The content pane, whose painted ground nothing but the page's heading block and tab list
+   * may stand on (R2). Default `main, [role="main"]`.
+   */
+  content?: string;
+  /**
+   * The vertical rhythm between blocks (R3): a CSS length the page resolves. Default
+   * `var(--hd-space-4, 16px)`.
+   */
+  rhythm?: string;
 };
 
 /** The every-button sentinel's settings. */
