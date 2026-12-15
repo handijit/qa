@@ -7,6 +7,18 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.2.2] - 2026-12-15
+
+### Fixed
+
+- **A gate that failed at random.** The sentinel and the tour click a control by the tag the
+  reading put on its node. Under load a screen's data can arrive after the reading (a list's rows,
+  a tab's count); the screen draws those nodes anew, the tag goes with the old node and the click
+  waited five seconds for nothing: `button.failed` on a working control (reference "Can Yıldız",
+  oto-servis "Tedarikçi siparişleri 2"). A click whose tagged node is gone is now read again and
+  made once more on the new node; a control that is there and cannot be clicked, or that does not
+  come back, is still the finding. `QaLocator` needs `count()` (Playwright's `Locator` has it).
+
 ## [3.2.1] - 2026-12-15
 
 ### Fixed

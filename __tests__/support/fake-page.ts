@@ -40,6 +40,13 @@ type FakeScreen = {
   tabs?: Record<string, string>;
   /** Toggles by label: their state persists, as a saved setting does. */
   toggles?: Record<string, FakeToggle>;
+  /**
+   * Controls the screen draws anew between the sentinel's reading and its click, by label: how
+   * many times the tagged node goes away (its click times out, nothing matches the tag).
+   */
+  redraw?: Record<string, number>;
+  /** Controls that vanish for good once redrawn (the next reading does not list them). */
+  vanishOnRedraw?: string[];
   /** The order probe's reading (default: nothing, no edges). */
   order?: OrderInspection;
   /** Menu buttons: each one's items; `print` a visible print button; `fail` a trigger that will not open. */
@@ -110,7 +117,12 @@ class FakePage {
 
   inspection(): PageInspection {
     const screen = this.screen();
-    const labels = Object.keys(screen.controls ?? {});
+    // A redrawn control that vanished for good is not there.
+    const labels = Object.keys(screen.controls ?? {}).filter(
+      (label) =>
+        !(screen.vanishOnRedraw ?? []).includes(label) ||
+        (screen.redraw?.[label] ?? 0) > 0
+    );
     const shell = new Set([...(screen.shell ?? []), ...this.menu]);
     const texts = (this.added.get(this.current) ?? []).map((text) => ({
       text,
@@ -191,7 +203,14 @@ class FakePage {
     arg: A
   ): Promise<R> => {
     this.guard();
-    if ((fn as unknown) === inspectPage) return this.inspection() as R;
+    if ((fn as unknown) === inspectPage) {
+      // A reading tags the controls afresh.
+      this.gone.clear();
+      const inspection = this.inspection();
+      this.tagged = inspection.controls.map(({ label }) => label);
+      this.taggedTabs = inspection.tabs.map(({ label }) => label);
+      return inspection as R;
+    }
     if ((fn as unknown) === settlePage) return true as R;
     if ((fn as unknown) === inspectOrder)
       return (this.screen().order ?? { issues: [], edges: null }) as R;
@@ -258,6 +277,12 @@ class FakePage {
     return this;
   };
 
+  /** Labels whose tagged node went away (see `redraw`). */
+  readonly gone = new Set<string>();
+  /** The control labels as the last reading tagged them. */
+  tagged: string[] = [];
+  taggedTabs: string[] = [];
+
   locator = (selector: string): QaLocator => ({
     hover: async () => {
       this.guard();
@@ -265,9 +290,32 @@ class FakePage {
     },
     click: async () => {
       this.guard();
+      const label = this.labelAt(selector);
+      const left =
+        label === undefined ? 0 : (this.screen().redraw?.[label] ?? 0);
+      if (label !== undefined && left > 0) {
+        (this.screen().redraw as Record<string, number>)[label] = left - 1;
+        this.gone.add(label);
+        throw new Error(
+          `locator.click: Timeout 5000ms exceeded.\nwaiting for ${selector}`
+        );
+      }
       this.click(selector);
     },
+    count: async () => {
+      const label = this.labelAt(selector);
+      return label !== undefined && this.gone.has(label) ? 0 : 1;
+    },
   });
+
+  /** The label of a control tag, if the selector is one. */
+  private labelAt(selector: string): string | undefined {
+    const match = /^\[data-qa-(control|tab)="(\d+)"\]$/.exec(selector);
+    if (match === null) return undefined;
+    return (match[1] === "tab" ? this.taggedTabs : this.tagged)[
+      Number(match[2])
+    ];
+  }
 
   /** Simulates the user's input reaching the counter binding. */
   input(kind: "click" | "key", amount: number): void {

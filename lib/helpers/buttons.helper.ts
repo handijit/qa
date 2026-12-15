@@ -8,6 +8,8 @@ import type { ScreenRef } from "./screen.helper";
 
 const HOVER = { timeout: 2000 };
 const CLICK = { timeout: 5000 };
+// A click whose control was drawn anew is tried once more on the new node.
+const CLICK_TRIES = 2;
 // Playwright's words for a page, context or browser that no longer exists.
 const CLOSED = /has been closed|Target closed|crashed/i;
 
@@ -141,26 +143,50 @@ const clickScreen = async (
     const cause = `"${control.label}" tıklanınca`;
     try {
       if (index > 0) await reopen(page, config, screen, context.baseUrl);
-      const before = await inspect(page, config);
-      const target = before.controls.find(({ key }) => key === control.key);
+      // The control is found by its key and tagged afresh for each try: a screen that draws it
+      // anew between the reading and the click (a list whose data arrives late, under load)
+      // drops the tag with the old node, and the click would wait for nothing (3.2.2).
+      let before = await inspect(page, config);
+      let target = before.controls.find(({ key }) => key === control.key);
       if (target === undefined) continue;
-      const locator = page.locator(
-        `[data-qa-control="${before.controls.indexOf(target)}"]`
-      );
-      await locator.hover(HOVER).catch(() => undefined);
-      await settle(page);
-      session.drain();
-      const known = textMessages(context, before.texts);
-      const effects = session.effects;
-      await page.evaluate(watchMutations, "arm");
-      try {
-        await locator.click(CLICK);
-      } catch (error) {
+      let known = textMessages(context, before.texts);
+      let effects = session.effects;
+      let failure: Error | null = null;
+      for (let attempt = 0; attempt < CLICK_TRIES; attempt += 1) {
+        if (attempt > 0) {
+          await settle(page);
+          before = await inspect(page, config);
+          const again = before.controls.find(({ key }) => key === control.key);
+          if (again === undefined) break;
+          target = again;
+        }
+        const locator = page.locator(
+          `[data-qa-control="${before.controls.indexOf(target)}"]`
+        );
+        await locator.hover(HOVER).catch(() => undefined);
+        await settle(page);
+        session.drain();
+        known = textMessages(context, before.texts);
+        effects = session.effects;
+        await page.evaluate(watchMutations, "arm");
+        try {
+          await locator.click(CLICK);
+          failure = null;
+          break;
+        } catch (error) {
+          failure = error as Error;
+          // Only a control that went away with its node is tried again; one that is there and
+          // cannot be clicked (covered, never enabled) is the finding.
+          if (CLOSED.test(failure.message) || (await locator.count()) > 0)
+            break;
+        }
+      }
+      if (failure !== null) {
         log.add({
           ...place,
           check: "button",
           rule: "button.failed",
-          message: `Tıklanamadı: ${(error as Error).message.split("\n")[0]}`,
+          message: `Tıklanamadı: ${failure.message.split("\n")[0]}`,
           target: control.label,
         });
         continue;

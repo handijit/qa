@@ -778,6 +778,64 @@ describe("runQa: the every-button sentinel", () => {
     expect(fake.clicked).not.toContain("Hiç");
   });
 
+  // The flaky gate of 15 Dec 2026 (reference "Can Yıldız", oto-servis "Tedarikçi siparişleri"):
+  // under load a list's data arrived after the reading, the rows were drawn anew, the tagged
+  // node went with them and the click waited five seconds for nothing.
+  test("should click a control drawn anew after its reading on its new node, and report one that stays away", async () => {
+    const fake = new FakePage(
+      {
+        Siparişler: {
+          url: "app://x/#/s",
+          controls: { "Can Yıldız": "mutate", Yenile: "mutate" },
+          redraw: { "Can Yıldız": 1, Yenile: 1 },
+          vanishOnRedraw: ["Yenile"],
+        },
+      },
+      "Siparişler"
+    );
+    const report = await run(
+      fake,
+      { routes: [{ name: "Siparişler", open: async () => undefined }] },
+      ["buttons"]
+    );
+    expect(fake.clicked).toEqual(["Can Yıldız"]);
+    expect(rules(report)).toEqual(["Siparişler | button.failed"]);
+    expect(report.findings[0]).toMatchObject({
+      target: "Yenile",
+      message: "Tıklanamadı: locator.click: Timeout 5000ms exceeded.",
+    });
+  });
+
+  test("should open a tab drawn anew after its reading on its new node, and fail on one that stays away", async () => {
+    const fake = new FakePage(
+      {
+        Stok: {
+          url: "app://x/#/stok",
+          tabs: { "Tedarikçi siparişleri 2": "Siparişler", Eski: "Siparişler" },
+          redraw: { "Tedarikçi siparişleri 2": 1, Eski: 2 },
+        },
+        Siparişler: { url: "app://x/#/stok/siparis" },
+      },
+      "Stok"
+    );
+    const report = await run(fake, {
+      routes: [
+        {
+          name: "Stok",
+          open: async () => {
+            fake.current = "Stok";
+          },
+          tabs: ["Tedarikçi siparişleri", "Eski"],
+        },
+      ],
+    });
+    expect(report.screens.map(({ name }) => name)).toEqual([
+      "Stok",
+      "Stok › Tedarikçi siparişleri",
+    ]);
+    expect(rules(report)).toEqual(["Stok › Eski | tour.unreachable"]);
+  });
+
   test("should go on after a control that cannot be tested, and skip a control that went away", async () => {
     let opened = 0;
     const fake = new FakePage(

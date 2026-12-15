@@ -57,7 +57,8 @@ const clickLabelled = async (
   page: QaPage,
   config: QaConfig,
   list: "menu" | "tabs",
-  label: string
+  label: string,
+  retry = true
 ): Promise<void> => {
   const inspection = await inspect(page, config);
   const items = inspection[list];
@@ -71,7 +72,16 @@ const clickLabelled = async (
     );
   }
   const attribute = list === "menu" ? "data-qa-menu" : "data-qa-tab";
-  await page.locator(`[${attribute}="${item.index}"]`).click(CLICK);
+  const locator = page.locator(`[${attribute}="${item.index}"]`);
+  try {
+    await locator.click(CLICK);
+  } catch (error) {
+    // Drawn anew after the reading (its counts arrived late): read again and click the new node.
+    if ((await locator.count()) > 0 || !retry) throw error;
+    await settle(page);
+    await clickLabelled(page, config, list, label, false);
+    return;
+  }
   await settle(page);
 };
 

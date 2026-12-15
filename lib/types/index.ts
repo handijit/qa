@@ -63,6 +63,8 @@ type Finding = Place & {
 type QaLocator = {
   click(options?: { timeout?: number }): Promise<void>;
   hover(options?: { timeout?: number }): Promise<void>;
+  /** How many elements match now (0: the tagged node went away). */
+  count(): Promise<number>;
 };
 
 /** A native `alert` / `confirm` / `prompt`, as Playwright reports it. */
