@@ -27,7 +27,7 @@ const RULES = {
 
 const BUTTONS = {
   selector:
-    'button, a[href], [role="button"], [role="link"], [role="menuitem"], [role="tab"], input[type="button"], input[type="submit"], summary',
+    'button, a[href], [role="button"], [role="link"], [role="menuitem"], [role="tab"], input[type="button"], input[type="submit"], summary, input[type="checkbox"], input[type="radio"], [role="switch"], [role="checkbox"], [role="radio"], [role="menuitemcheckbox"], [role="menuitemradio"]',
   skip: [/^(çıkış|oturumu kapat|programı kapat|kapat ve çık)$/iu] as (
     string | RegExp
   )[],

@@ -42,6 +42,15 @@ type ControlInfo = {
   label: string;
   /** Inside the shell (menu, header). */
   inShell: boolean;
+  /**
+   * A toggle's state ("true", "false", "mixed"): a checkbox, switch or radio (native or ARIA) or
+   * a pressed button. Absent for a plain control.
+   */
+  state?: string;
+  /** A radio's: the key of its group's chosen radio, which brings the choice back. */
+  restoreKey?: string;
+  /** Not to be clicked (a chosen radio); listed only to restore a choice. */
+  passive?: boolean;
 };
 
 /** A labelled item, tagged with its index (`data-qa-menu`, `data-qa-tab`). */
@@ -307,8 +316,46 @@ const inspectPage = (options: InspectOptions): PageInspection => {
     .map(describe);
 
   // The sentinel's controls, in the active view, enabled; keyed by role, label and position.
+  const TOGGLE_ROLES = [
+    "switch",
+    "checkbox",
+    "radio",
+    "menuitemcheckbox",
+    "menuitemradio",
+  ];
+  const isNativeToggle = (element: Element): element is HTMLInputElement =>
+    element instanceof HTMLInputElement &&
+    (element.type === "checkbox" || element.type === "radio");
+  const isRadio = (element: Element): boolean =>
+    (isNativeToggle(element) && element.type === "radio") ||
+    ["radio", "menuitemradio"].includes(element.getAttribute("role") ?? "");
+  const stateOf = (element: Element): string | undefined => {
+    if (isNativeToggle(element)) return String(element.checked);
+    if (TOGGLE_ROLES.includes(element.getAttribute("role") ?? "")) {
+      return element.getAttribute("aria-checked") ?? "false";
+    }
+    return element.getAttribute("aria-pressed") ?? undefined;
+  };
+  // A radio's group: the native ones of one name in one form, or one radiogroup's ARIA ones.
+  const groupOf = (element: Element): Element[] => {
+    if (isNativeToggle(element)) {
+      return Array.from(
+        (element.form ?? document).querySelectorAll<HTMLInputElement>(
+          'input[type="radio"]'
+        )
+      ).filter((other) => other.name === element.name && element.name !== "");
+    }
+    const group = element.closest('[role="radiogroup"]');
+    return group === null
+      ? []
+      : Array.from(
+          group.querySelectorAll('[role="radio"], [role="menuitemradio"]')
+        );
+  };
+
   const seen = new Map<string, number>();
   const controls: ControlInfo[] = [];
+  const keys = new Map<Element, string>();
   for (const element of Array.from(
     document.querySelectorAll("[data-qa-control]")
   )) {
@@ -317,11 +364,19 @@ const inspectPage = (options: InspectOptions): PageInspection => {
   for (const element of Array.from(
     activeView.querySelectorAll(options.controls)
   )) {
+    // A native checkbox or radio is often drawn by its label, the input itself hidden.
+    const label =
+      isNativeToggle(element) && !isShown(element)
+        ? (Array.from(element.labels as NodeListOf<HTMLLabelElement>).find(
+            isShown
+          ) ?? null)
+        : element;
     if (
-      !isShown(element) ||
-      // Disabled, or the current page, tab or choice: a click there rightly changes nothing.
+      label === null ||
+      !isShown(label) ||
+      // Disabled, or the current page or tab: a click there rightly changes nothing.
       element.matches(
-        ':disabled, [aria-disabled="true"], [aria-current="page"], [aria-current="true"], [aria-selected="true"], [role="radio"][aria-checked="true"], input[type="radio"]:checked'
+        ':disabled, [aria-disabled="true"], [aria-current="page"], [aria-current="true"], [aria-selected="true"]'
       ) ||
       (activeView === document &&
         element.closest('[role="dialog"], dialog') !== null) ||
@@ -330,16 +385,38 @@ const inspectPage = (options: InspectOptions): PageInspection => {
     ) {
       continue;
     }
-    const label = labelOf(element);
-    const base = `${element.getAttribute("role") ?? element.tagName.toLowerCase()}|${label}`;
+    // A native toggle's value ("on") is no name; its label is.
+    const firstLabel = isNativeToggle(element)
+      ? element.labels?.[0]
+      : undefined;
+    const text =
+      clean(element.getAttribute("aria-label")) ||
+      (firstLabel === undefined ? labelOf(element) : labelOf(firstLabel));
+    const base = `${element.getAttribute("role") ?? element.tagName.toLowerCase()}|${text}`;
     const nth = seen.get(base) ?? 0;
     seen.set(base, nth + 1);
-    element.setAttribute("data-qa-control", String(controls.length));
+    const key = `${base}|${nth}`;
+    keys.set(element, key);
+    label.setAttribute("data-qa-control", String(controls.length));
+    const state = stateOf(element);
     controls.push({
-      key: `${base}|${nth}`,
-      label,
+      key,
+      label: text,
       inShell: element.closest(options.shell) !== null,
+      ...(state === undefined ? {} : { state }),
+      // A chosen radio: choosing it again rightly changes nothing.
+      ...(isRadio(element) && state === "true" ? { passive: true } : {}),
     });
+  }
+  // A radio is put back by choosing its group's chosen one again.
+  for (const [element, key] of keys) {
+    if (!isRadio(element) || stateOf(element) === "true") continue;
+    const chosen = groupOf(element).find((other) => stateOf(other) === "true");
+    const restoreKey = chosen === undefined ? undefined : keys.get(chosen);
+    const control = controls.find((entry) => entry.key === key) as ControlInfo;
+    // Without a chosen one there is nothing to put back: the radio is left unclicked.
+    if (restoreKey === undefined) control.passive = true;
+    else control.restoreKey = restoreKey;
   }
 
   const links = Array.from(

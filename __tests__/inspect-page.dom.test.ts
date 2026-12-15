@@ -226,6 +226,97 @@ describe("inspectPage: what the rules read", () => {
     expect(result.controls.map(({ label }) => label)).toEqual(["Kaydet"]);
   });
 
+  test("should read toggles' states, click a hidden native input by its label, and pair radios", () => {
+    document.body.innerHTML = `
+      <label data-testid="l1"><input type="checkbox" id="c1" checked style="clip: rect(0px, 0px, 0px, 0px)" /> Lastik oteli</label>
+      <label hidden><input type="checkbox" style="display: none" /> Gizli etiket</label>
+      <input type="checkbox" style="display: none" aria-label="Etiketsiz" />
+      <button role="switch" aria-checked="false">Hatırlatma</button>
+      <span role="checkbox">Kutu</span>
+      <button aria-pressed="true">Kalın</button>
+      <form><input type="radio" name="p" checked aria-label="A4" /><input type="radio" name="p" aria-label="A5" /></form>
+      <input type="radio" aria-label="Adsız" />
+      <div role="radiogroup"><span role="radio" aria-checked="true">Gün</span><span role="radio" aria-checked="false">Hafta</span></div>
+      <div role="radiogroup"><span role="radio" aria-checked="false">Tek</span></div>
+      <span role="menuitemradio" aria-checked="false">Yalnız</span>
+    `;
+    const result = inspectPage({
+      ...OPTIONS,
+      controls:
+        'button, input[type="checkbox"], input[type="radio"], [role="switch"], [role="checkbox"], [role="radio"], [role="menuitemradio"]',
+    });
+    expect(result.controls).toEqual([
+      {
+        key: "input|Lastik oteli|0",
+        label: "Lastik oteli",
+        inShell: false,
+        state: "true",
+      },
+      {
+        key: "switch|Hatırlatma|0",
+        label: "Hatırlatma",
+        inShell: false,
+        state: "false",
+      },
+      { key: "checkbox|Kutu|0", label: "Kutu", inShell: false, state: "false" },
+      { key: "button|Kalın|0", label: "Kalın", inShell: false, state: "true" },
+      {
+        key: "input|A4|0",
+        label: "A4",
+        inShell: false,
+        state: "true",
+        passive: true,
+      },
+      {
+        key: "input|A5|0",
+        label: "A5",
+        inShell: false,
+        state: "false",
+        restoreKey: "input|A4|0",
+      },
+      {
+        key: "input|Adsız|0",
+        label: "Adsız",
+        inShell: false,
+        state: "false",
+        passive: true,
+      },
+      {
+        key: "radio|Gün|0",
+        label: "Gün",
+        inShell: false,
+        state: "true",
+        passive: true,
+      },
+      {
+        key: "radio|Hafta|0",
+        label: "Hafta",
+        inShell: false,
+        state: "false",
+        restoreKey: "radio|Gün|0",
+      },
+      {
+        key: "radio|Tek|0",
+        label: "Tek",
+        inShell: false,
+        state: "false",
+        passive: true,
+      },
+      {
+        key: "menuitemradio|Yalnız|0",
+        label: "Yalnız",
+        inShell: false,
+        state: "false",
+        passive: true,
+      },
+    ]);
+    expect(
+      document
+        .querySelector('[data-qa-control="0"]')
+        ?.getAttribute("data-testid")
+    ).toBe("l1");
+  });
+
   test("should prefer the level-1 heading and give an empty one without any", () => {
     expect(
       inspect('<h3>Üç</h3><div role="heading" aria-level="1">Bir</div>').heading

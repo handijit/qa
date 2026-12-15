@@ -7,6 +7,19 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-15
+
+### Added
+
+- The every-button sentinel clicks toggles too (native and ARIA checkboxes, switches, radios,
+  pressed buttons), judges the click by the state it changed (a native tick changes no
+  attribute), then puts the state back: the same control clicked again, or a radio's group's
+  chosen one, and checks it is back. A toggle that will not go back is `button.not-restored`
+  (high). A setting switched off by the check no longer stays off for the tasks after it.
+- A visually hidden native checkbox or radio is clicked through its visible label; its name is
+  its label's text, not its value ("on").
+- A radio with no chosen one in its group is left unclicked: nothing could put it back.
+
 ## [2.2.1] - 2026-12-15
 
 ### Fixed
@@ -66,7 +79,8 @@ tools a Playwright test runs on a browser page or an Electron window.
 - `scanText`, `renderMarkdown`, `assertQaPassed`, `electronHooks`; the defaults
   `DEFAULT_TERMS`, `DEFAULT_ALLOW`, `DEFAULT_FORMATS` and `DEFAULT_VIEWPORTS`.
 
-[Unreleased]: https://github.com/handijit/qa/compare/v2.2.1...HEAD
+[Unreleased]: https://github.com/handijit/qa/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/handijit/qa/compare/v2.2.1...v2.3.0
 [2.2.1]: https://github.com/handijit/qa/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/handijit/qa/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/handijit/qa/compare/v2.0.0...v2.1.0

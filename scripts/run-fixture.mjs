@@ -69,8 +69,17 @@ const qa = defineQa({
     { name: "İş emirleri", open: { menu: "İş emirleri" }, tabs: ["Tümü"] },
     { name: "Hesaplar", open: { menu: "Hesaplar" } },
     { name: "Raporlar", open: { menu: "Raporlar" } },
+    { name: "Ayarlar", open: { menu: "Ayarlar" } },
   ],
   tasks: [
+    {
+      // Runs after the sentinel has clicked every setting: each must be back as it was.
+      name: "Ayarlar değişmeden kaldı",
+      start: "Bugün",
+      budget: { clicks: 0 },
+      run: async () => undefined,
+      end: { text: "Lastik oteli: açık · Hatırlatma: açık · Kâğıt: A4" },
+    },
     {
       name: "Müşteri ekle",
       start: "Müşteriler",

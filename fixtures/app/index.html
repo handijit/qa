@@ -186,6 +186,22 @@
         ["Yardım", "#/yardim"],
       ];
       const customers = ["Ahmet Yılmaz", "Ayşe Demir"];
+      // Settings that persist across screens and reloads, as a program's do.
+      const memory = {};
+      const setting = (key, fallback) => {
+        try {
+          return localStorage.getItem(key) ?? fallback;
+        } catch {
+          return memory[key] ?? fallback;
+        }
+      };
+      const save = (key, value) => {
+        try {
+          localStorage.setItem(key, value);
+        } catch {
+          memory[key] = value;
+        }
+      };
       const nav = document.querySelector("nav");
       const screen = document.querySelector("#screen");
       const toast = (text) => {
@@ -232,7 +248,8 @@
       };
       const SCREENS = {
         "#/bugun": () => {
-          screen.innerHTML = `<h1>Bugün</h1><p>2 açık iş emri, 15.12.2026 tarihinde 1.234,56 TL tahsilat.</p>`;
+          screen.innerHTML = `<h1>Bugün</h1><p>2 açık iş emri, 15.12.2026 tarihinde 1.234,56 TL tahsilat.</p>
+            <p>Lastik oteli: ${setting("tyres", "on") === "on" ? "açık" : "kapalı"} · Hatırlatma: ${setting("remind", "true") === "true" ? "açık" : "kapalı"} · Kâğıt: ${setting("paper", "A4")}</p>`;
           screen.append(
             primary("Araç kabul", () => toast("Araç kabul açıldı."))
           );
@@ -278,6 +295,34 @@
             primary("Yeni hesap", () => toast("Açıldı.")),
             primary("Dışa aktar", () => toast("Dışa aktarıldı."))
           );
+        },
+        "#/ayarlar": () => {
+          // A native switch drawn by its label (the input visually hidden), an ARIA switch and
+          // a radio group, all saved at once: the sentinel must put each back.
+          screen.innerHTML = `<h1>Ayarlar</h1>
+            <label class="switch"><input type="checkbox" id="tyres" class="vh" /> Lastik oteli</label>
+            <button role="switch" id="remind">Randevu hatırlatması</button>
+            <fieldset><legend>Kâğıt</legend>
+              <label><input type="radio" name="paper" value="A4" /> A4</label>
+              <label><input type="radio" name="paper" value="A5" /> A5</label>
+            </fieldset>`;
+          const tyres = screen.querySelector("#tyres");
+          tyres.checked = setting("tyres", "on") === "on";
+          tyres.addEventListener("change", () =>
+            save("tyres", tyres.checked ? "on" : "off")
+          );
+          const remind = screen.querySelector("#remind");
+          remind.setAttribute("aria-checked", setting("remind", "true"));
+          remind.addEventListener("click", () => {
+            const next =
+              remind.getAttribute("aria-checked") === "true" ? "false" : "true";
+            remind.setAttribute("aria-checked", next);
+            save("remind", next);
+          });
+          for (const radio of screen.querySelectorAll('[name="paper"]')) {
+            radio.checked = radio.value === setting("paper", "A4");
+            radio.addEventListener("change", () => save("paper", radio.value));
+          }
         },
         "#/raporlar": () => {
           screen.innerHTML = `<h1>Raporlar</h1><div class="wide">R10 · Yaklaşan periyodik işler</div>

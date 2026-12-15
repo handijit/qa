@@ -35,6 +35,21 @@ type FakeScreen = {
   /** The screen Escape returns to (a dialog's page). */
   escapeTo?: string;
   tabs?: Record<string, string>;
+  /** Toggles by label: their state persists, as a saved setting does. */
+  toggles?: Record<string, FakeToggle>;
+};
+
+type FakeToggle = {
+  state: "true" | "false";
+  /** A radio's group. */
+  group?: string;
+  /** Changes once, then never back. */
+  oneWay?: boolean;
+  /** Goes away once clicked. */
+  vanish?: boolean;
+  /** The click that would put it back fails. */
+  failBack?: boolean;
+  clicks?: number;
 };
 
 type Listener = (payload: unknown) => void;
@@ -105,11 +120,41 @@ class FakePage {
         index,
       })),
       primaries: [],
-      controls: labels.map((label) => ({
-        key: `button|${label}|0`,
-        label,
-        inShell: shell.has(label),
-      })),
+      controls: [
+        ...labels.map((label) => ({
+          key: `button|${label}|0`,
+          label,
+          inShell: shell.has(label),
+        })),
+        ...Object.entries(screen.toggles ?? {})
+          .filter(
+            ([, toggle]) =>
+              !(toggle.vanish === true && (toggle.clicks ?? 0) > 0)
+          )
+          .map(([label, toggle]) => {
+            const chosen = Object.entries(screen.toggles ?? {}).find(
+              ([, other]) =>
+                toggle.group !== undefined &&
+                other.group === toggle.group &&
+                other.state === "true"
+            );
+            return {
+              key: `switch|${label}|0`,
+              label,
+              inShell: false,
+              state: toggle.state,
+              ...(toggle.group !== undefined &&
+              (toggle.state === "true" || chosen === undefined)
+                ? { passive: true }
+                : {}),
+              ...(toggle.group !== undefined &&
+              toggle.state === "false" &&
+              chosen !== undefined
+                ? { restoreKey: `switch|${chosen[0]}|0` }
+                : {}),
+            };
+          }),
+      ],
       links: [],
       hasDialog: screen.escapeTo !== undefined,
       ...screen.inspection,
@@ -231,6 +276,22 @@ class FakePage {
     }
     const label = inspection.controls[index]?.label as string;
     this.clicked.push(label);
+    const toggle = this.screen().toggles?.[label];
+    if (toggle !== undefined) {
+      toggle.clicks = (toggle.clicks ?? 0) + 1;
+      if (toggle.failBack === true && toggle.clicks > 1)
+        throw new Error("detached");
+      if (toggle.oneWay === true && toggle.clicks > 1) return;
+      if (toggle.group === undefined) {
+        toggle.state = toggle.state === "true" ? "false" : "true";
+        return;
+      }
+      for (const other of Object.values(this.screen().toggles ?? {})) {
+        if (other.group === toggle.group) other.state = "false";
+      }
+      toggle.state = "true";
+      return;
+    }
     const action = this.screen().controls?.[label] ?? "none";
     if (action === "mutate") this.mutations += 1;
     else if (action === "throw")
@@ -261,5 +322,5 @@ class FakePage {
 /** The fake as the structural page type the runner takes. */
 const asPage = (fake: FakePage): QaPage => fake as unknown as QaPage;
 
-export type { Action, FakeScreen };
+export type { Action, FakeScreen, FakeToggle };
 export { asPage, FakePage, TINY };

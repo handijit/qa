@@ -1,4 +1,5 @@
 import scanText from "../modules/scan-text";
+import type { ControlInfo, PageInspection } from "../probes/inspect-page";
 import watchMutations from "../probes/watch-mutations";
 import type { RunContext } from "../types/run-context";
 import { recordProblems } from "./problems.helper";
@@ -34,6 +35,46 @@ const textMessages = (
   );
 
 /**
+ * Puts a toggle back the way it was: the same control clicked again, or a radio's group's
+ * chosen one; a setting the sentinel switched must not stay switched for the tasks after it.
+ */
+const restore = async (
+  context: RunContext,
+  place: { screen: string },
+  control: ControlInfo,
+  after: PageInspection
+): Promise<void> => {
+  const { page, config, log } = context;
+  const backKey = control.restoreKey ?? control.key;
+  const expected = control.restoreKey === undefined ? control.state : "true";
+  const back = after.controls.find(({ key }) => key === backKey);
+  let restored = false;
+  if (back !== undefined) {
+    try {
+      await page
+        .locator(`[data-qa-control="${after.controls.indexOf(back)}"]`)
+        .click(CLICK);
+      await settle(page);
+      const now = (await inspect(page, config)).controls.find(
+        ({ key }) => key === backKey
+      );
+      restored = now?.state === expected;
+    } catch {
+      // Reported below: the state stays changed.
+    }
+  }
+  if (!restored) {
+    log.add({
+      ...place,
+      check: "button",
+      rule: "button.not-restored",
+      message: "Tıklamayla değişen durum geri alınamadı",
+      target: control.label,
+    });
+  }
+};
+
+/**
  * Clicks every enabled control of one screen, each from a fresh start of the screen, and
  * records a click that changes nothing (no DOM change, no navigation, no popup, download, file
  * chooser or native dialog), fails, raises an error or brings a technical text up. Shell
@@ -54,7 +95,8 @@ const clickScreen = async (
     return true;
   }
   const controls = (await inspect(page, config)).controls
-    .filter(({ key, label, inShell }) => {
+    .filter(({ key, label, inShell, passive }) => {
+      if (passive === true) return false;
       if (isSkipped(label, config.buttons.skip)) return false;
       if (!inShell) return true;
       if (shellDone.has(key)) return false;
@@ -94,7 +136,20 @@ const clickScreen = async (
       }
       await settle(page);
       const changes = await page.evaluate(watchMutations, "read");
-      if (changes === 0 && page.url() === url && session.effects === effects) {
+      // A click that went to another screen is judged there, by the tour.
+      const after = page.url() === url ? await inspect(page, config) : null;
+      // A native checkbox's tick changes no attribute: its state is read, not watched.
+      const toggled =
+        target.state !== undefined &&
+        after !== null &&
+        after.controls.find(({ key }) => key === target.key)?.state !==
+          target.state;
+      if (
+        changes === 0 &&
+        after !== null &&
+        session.effects === effects &&
+        !toggled
+      ) {
         log.add({
           ...place,
           check: "button",
@@ -104,9 +159,7 @@ const clickScreen = async (
         });
       }
       recordProblems(context, place, cause);
-      // A click that went to another screen is judged there, by the tour.
-      if (page.url() !== url) continue;
-      const after = await inspect(page, config);
+      if (after === null) continue;
       for (const issue of scanText(after.texts, {
         terms: config.terms,
         allow: config.allow,
@@ -115,6 +168,7 @@ const clickScreen = async (
         if (!known.has(issue.message))
           log.add({ ...place, ...issue, target: cause });
       }
+      if (toggled) await restore(context, place, target, after);
     } catch (error) {
       const message = (error as Error).message.split("\n")[0] as string;
       recordProblems(context, place, cause);

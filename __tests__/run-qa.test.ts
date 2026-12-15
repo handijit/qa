@@ -469,6 +469,43 @@ describe("runQa: the every-button sentinel", () => {
     expect(fake.clicked).not.toContain("Çıkış");
   });
 
+  test("should put every toggle back, and say when one will not go back", async () => {
+    const toggles = {
+      "Lastik oteli": { state: "true" as const },
+      A4: { state: "true" as const, group: "kağıt" },
+      A5: { state: "false" as const, group: "kağıt" },
+      Tek: { state: "false" as const, group: "yalnız" },
+      "Tek yön": { state: "false" as const, oneWay: true },
+      Kaybolan: { state: "false" as const, vanish: true },
+      Kırık: { state: "true" as const, failBack: true },
+    };
+    const fake = new FakePage(
+      { Ayarlar: { url: "app://a", toggles } },
+      "Ayarlar",
+      ["Ayarlar"]
+    );
+    const report = await run(
+      fake,
+      {
+        routes: [{ name: "Ayarlar", open: { menu: "Ayarlar" } }],
+        buttons: { shell: "none" },
+      },
+      ["buttons"]
+    );
+    expect(
+      report.findings.map(({ rule, target }) => `${rule} ${target ?? ""}`)
+    ).toEqual([
+      "button.not-restored Tek yön",
+      "button.not-restored Kaybolan",
+      "button.not-restored Kırık",
+    ]);
+    expect(toggles["Lastik oteli"].state).toBe("true");
+    expect(toggles.A4.state).toBe("true");
+    expect(toggles.A5.state).toBe("false");
+    expect(fake.clicked.filter((label) => label === "A4")).toHaveLength(1);
+    expect(fake.clicked).not.toContain("Tek");
+  });
+
   test("should stop when a click closes the page", async () => {
     const fake = new FakePage(
       {
