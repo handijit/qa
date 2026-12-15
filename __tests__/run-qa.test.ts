@@ -205,6 +205,11 @@ describe("runQa: the tour", () => {
           target: "input",
           detail: "259px > 152px",
         },
+        {
+          rule: "link.reference-text",
+          target: 'div "Müşteri Ahmet"',
+          detail: "müşteri",
+        },
       ],
       edges: null,
     };
@@ -217,19 +222,23 @@ describe("runQa: the tour", () => {
       themes: ["light", "dark"],
     });
     expect(rules(report)).toEqual([
+      "Fatura | link.reference-text",
       "Fatura | layout.bare-content",
       "Fatura | layout.touching-blocks",
       "Fatura | layout.single-tab",
       "Fatura | layout.clipped-placeholder",
     ]);
-    expect(report.findings.map((finding) => finding.severity)).toEqual([
-      "medium",
-      "medium",
-      "medium",
-      "medium",
+    expect(report.findings.map((finding) => finding.check)).toEqual([
+      "link",
+      "layout",
+      "layout",
+      "layout",
+      "layout",
     ]);
-    expect(report.findings[0]).toMatchObject({
+    expect(report.findings[0]?.severity).toBe("high");
+    expect(report.findings[1]).toMatchObject({
       check: "layout",
+      severity: "medium",
       viewport: "1280x800",
       theme: "light",
       alsoIn: ["1280x800/dark"],

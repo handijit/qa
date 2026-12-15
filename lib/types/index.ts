@@ -15,7 +15,8 @@ type CheckId =
   | "menu"
   | "primary"
   | "error"
-  | "diff";
+  | "diff"
+  | "link";
 
 /** A colour scheme the screens are checked in. */
 type Theme = "light" | "dark";
@@ -213,6 +214,12 @@ type RuleSpec = {
    * `var(--hd-space-4, 16px)`.
    */
   rhythm?: string;
+  /**
+   * Labels of a read-only value that names another record (R5): its value must be a link.
+   * Default Müşteri, Tedarikçi, Araç, Plaka, Cihaz, Belge, Fatura, İş emri, Sipariş, Tahsilat,
+   * Usta, Personel.
+   */
+  references?: string[];
 };
 
 /** The every-button sentinel's settings. */

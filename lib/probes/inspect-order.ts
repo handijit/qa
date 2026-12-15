@@ -13,6 +13,8 @@ type OrderOptions = {
   shell: string;
   /** The vertical rhythm between blocks: a CSS length the page resolves ("var(--hd-space-4)"). */
   rhythm: string;
+  /** Labels of a read-only value that names another record ("Müşteri", "Plaka"): R5. */
+  references: string[];
 };
 
 /** An order problem the probe saw. */
@@ -338,7 +340,35 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
     }
   }
 
-  // 5. The page's edges (R1): down the pane's single-child wrappers to the page's stack; a card
+  // 5. A reference as plain text (R5): a read-only value labelled as another record (ui's
+  // `ReadOnlyValue`) whose value is no link.
+  const wanted = new Set(
+    options.references.map((label) => label.toLocaleLowerCase("tr-TR"))
+  );
+  for (const value of inside.filter((element) =>
+    element.matches("[data-ui-read-only]")
+  )) {
+    const label = clean(
+      value.querySelector("[data-ui-read-only-label]")?.textContent ?? ""
+    )
+      .replace(/\s*\*$/u, "")
+      .toLocaleLowerCase("tr-TR");
+    const text = clean(String(value.textContent));
+    const isEmpty = text.toLocaleLowerCase("tr-TR") === `${label}–`;
+    if (
+      !wanted.has(label) ||
+      isEmpty ||
+      value.querySelector('a[href], button, [role="link"]') !== null
+    )
+      continue;
+    issues.push({
+      rule: "link.reference-text",
+      target: describe(value),
+      detail: label,
+    });
+  }
+
+  // 6. The page's edges (R1): down the pane's single-child wrappers to the page's stack; a card
   // is a block of the page, not a wrapper.
   let blocks = Array.from(pane.children).filter(isShown);
   while (blocks.length === 1 && !hasFrame(blocks[0] as Element)) {

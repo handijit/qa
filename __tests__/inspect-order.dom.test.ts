@@ -7,6 +7,7 @@ const OPTIONS: OrderOptions = {
   content: "main",
   shell: "nav",
   rhythm: "16px",
+  references: ["Müşteri", "Plaka"],
 };
 
 // jsdom has no layout: an element reads its box from `data-box="left top width height"`
@@ -287,6 +288,29 @@ describe("inspectOrder: tabs and placeholders", () => {
         `<main style="${CARD}"><input placeholder="Çok uzun bir ipucu metni" data-box="0 0 10 40" /></main>`
       ).issues
     ).toEqual([]);
+  });
+});
+
+describe("inspectOrder: every reference is a link (R5)", () => {
+  test("should find a read-only value naming another record as plain text", () => {
+    const value = (label: string, inner: string) =>
+      `<div data-ui-read-only><span data-ui-read-only-label>${label}</span><span>${inner}</span></div>`;
+    const { issues } = inspect(`
+      <main style="${GROUND}"><section style="${CARD}">
+        ${value("Müşteri *", "Ahmet Kara")}
+        ${value("PLAKA", '<button type="button" data-ui-record-link>34 ABC 123</button>')}
+        ${value("Plaka", "–")}
+        ${value("Tarih", "15.12.2026")}
+        <div data-ui-read-only><span>Müşteri</span><span>Etiketsiz</span></div>
+      </section></main>
+    `);
+    expect(issues).toEqual([
+      {
+        rule: "link.reference-text",
+        target: 'div "Müşteri *Ahmet Kara"',
+        detail: "müşteri",
+      },
+    ]);
   });
 });
 

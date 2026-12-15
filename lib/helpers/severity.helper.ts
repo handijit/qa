@@ -31,6 +31,7 @@ const DEFAULTS: Record<string, Severity> = {
   "primary.count": "high",
   task: "high",
   "layout.hidden-print": "high",
+  "link.reference-text": "high",
   "layout.bare-content": "medium",
   "layout.touching-blocks": "medium",
   "layout.content-width": "medium",

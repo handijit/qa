@@ -7,6 +7,15 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-15
+
+### Added
+
+- `link.reference-text` (the owner's R5, 15 Dec 2026: every reference is a link): a read-only
+  value (ui's `ReadOnlyValue`, `data-ui-read-only`) labelled as another record (Müşteri,
+  Tedarikçi, Araç, Plaka, Cihaz, Belge, Fatura, İş emri, Sipariş, Tahsilat, Usta, Personel;
+  `rules.references`) whose value is not a link. Severity high; check family `link`.
+
 ## [3.1.0] - 2026-12-15
 
 The owner's UI order rules (TASARIM §6 R1–R4, 15 Dec 2026), measured on every toured screen.

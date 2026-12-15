@@ -23,6 +23,20 @@ const RULES = {
   primary: '[class*="ui-button--primary"], [data-qa-primary]',
   content: 'main, [role="main"]',
   rhythm: "var(--hd-space-4, 16px)",
+  references: [
+    "Müşteri",
+    "Tedarikçi",
+    "Araç",
+    "Plaka",
+    "Cihaz",
+    "Belge",
+    "Fatura",
+    "İş emri",
+    "Sipariş",
+    "Tahsilat",
+    "Usta",
+    "Personel",
+  ],
 };
 
 // Action names that say what a control does, not where it goes.

@@ -12,6 +12,8 @@ const MESSAGES: Record<string, string> = {
   "layout.touching-blocks": "Bloklar bitişik: aralarındaki boşluk ritimden az",
   "layout.single-tab":
     "Tek sekmelik şerit: seçilecek bir şey yok, sekme gösterilmez",
+  "link.reference-text":
+    "Başka bir kaydın adı düz metin: tıklanınca o kaydın sayfası açılmalı (R5)",
   "layout.clipped-placeholder":
     "Alanın yer tutucusu kesik: kullanıcı ipucunu tam okuyamıyor",
 };
@@ -32,11 +34,12 @@ const checkOrder = async (
     content: config.rules.content,
     shell: config.buttons.shell,
     rhythm: config.rules.rhythm,
+    references: config.rules.references,
   });
   for (const issue of order.issues) {
     context.log.add({
       ...place,
-      check: "layout",
+      check: issue.rule.startsWith("link.") ? "link" : "layout",
       rule: issue.rule,
       message: MESSAGES[issue.rule] as string,
       target: issue.target,
