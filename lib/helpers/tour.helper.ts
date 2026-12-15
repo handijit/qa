@@ -90,6 +90,47 @@ const checkInspection = (
       log.add({ screen: inShell ? SHELL : screen, ...issue });
     }
   }
+  checkBalance(context, place, inspection);
+};
+
+// The owner's rule (15 Dec 2026, "is bakiye debt?"): a customer's or a party's balance reads
+// "X TL borçlu", "X TL alacaklı" or "—", never a bare "Bakiye" or a signed amount.
+const BALANCE_LABEL = /^bakiye\s*:?$/iu;
+const NEGATIVE_MONEY = /^[-−]\s*\d[\d.]*(?:,\d+)?\s*(?:TL|₺)$/u;
+
+/** "Bakiye" as a label or column, and a negative amount, outside the exempt screens (Kasa). */
+const checkBalance = (
+  context: RunContext,
+  place: Place,
+  inspection: PageInspection
+): void => {
+  const exempt = context.config.rules.balanceExempt.some((pattern) =>
+    typeof pattern === "string"
+      ? place.screen === pattern || place.screen.startsWith(`${pattern} › `)
+      : pattern.test(place.screen)
+  );
+  if (exempt) return;
+  for (const unit of inspection.texts.filter(({ inShell }) => !inShell)) {
+    const text = unit.text.trim();
+    if (BALANCE_LABEL.test(text)) {
+      context.log.add({
+        ...place,
+        check: "text",
+        rule: "text.balance-label",
+        message:
+          '"Bakiye" ne dediğini söylemiyor: tutar "X TL borçlu", "X TL alacaklı" ya da "—" yazılır (sütun "Kalan borç")',
+        target: unit.where,
+      });
+    } else if (NEGATIVE_MONEY.test(text)) {
+      context.log.add({
+        ...place,
+        check: "format",
+        rule: "format.negative-money",
+        message: `Eksi tutar "${text}": "X TL borçlu" ya da "X TL alacaklı" yazılır`,
+        target: unit.where,
+      });
+    }
+  }
 };
 
 /** Compares a screenshot with its baseline; writes the diff image when they differ. */

@@ -814,6 +814,59 @@ describe("runQa: the every-button sentinel", () => {
     expect(report.findings[0]?.target).toBe("Siparişe dön");
   });
 
+  // The owner, 15 Dec 2026 ("is bakiye debt?"): borçlu / alacaklı, never a bare Bakiye or a sign.
+  test("should find a bare Bakiye and a negative amount, except on the screens kept for a till", async () => {
+    const texts = (...values: string[]) => ({
+      inspection: {
+        texts: values.map((text) => ({ text, where: "td", inShell: false })),
+      },
+    });
+    const fake = new FakePage(
+      {
+        Müşteri: {
+          url: "app://x/#/m",
+          ...texts(
+            "Bakiye",
+            "−1.200,00 TL",
+            "1.200,00 TL borçlu",
+            "Kalan borç"
+          ),
+        },
+        "Kasa › Hareketler": {
+          url: "app://x/#/k",
+          ...texts("Bakiye:", "-50,00 TL"),
+        },
+        Banka: { url: "app://x/#/b", ...texts("Bakiye") },
+      },
+      "Müşteri"
+    );
+    const report = await run(fake, {
+      routes: ["Müşteri", "Kasa › Hareketler", "Banka"].map((name) => ({
+        name,
+        open: async () => {
+          fake.current = name;
+        },
+      })),
+      rules: { balanceExempt: ["Kasa", /^Banka$/u] },
+    });
+    expect(rules(report)).toEqual([
+      "Müşteri | text.balance-label",
+      "Müşteri | format.negative-money",
+    ]);
+    expect(report.findings.map((finding) => finding.severity)).toEqual([
+      "high",
+      "high",
+    ]);
+    const plain = await run(
+      new FakePage(
+        { Banka: { url: "app://x/#/b", ...texts("Bakiye") } },
+        "Banka"
+      ),
+      { routes: [{ name: "Banka", open: async () => undefined }] }
+    );
+    expect(rules(plain)).toEqual(["Banka | text.balance-label"]);
+  });
+
   // The flaky gate of 15 Dec 2026 (reference "Can Yıldız", oto-servis "Tedarikçi siparişleri"):
   // under load a list's data arrived after the reading, the rows were drawn anew, the tagged
   // node went with them and the click waited five seconds for nothing.

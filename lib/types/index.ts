@@ -222,6 +222,11 @@ type RuleSpec = {
    * Usta, Personel.
    */
   references?: string[];
+  /**
+   * Screens (a name, a route's name and its tabs and dialogs, or a pattern) where "Bakiye" and a
+   * signed amount may stand: a till's cash balance (Kasa). Default none.
+   */
+  balanceExempt?: (string | RegExp)[];
 };
 
 /** The every-button sentinel's settings. */

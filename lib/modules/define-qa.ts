@@ -37,6 +37,7 @@ const RULES = {
     "Usta",
     "Personel",
   ],
+  balanceExempt: [] as (string | RegExp)[],
 };
 
 // Action names that say what a control does, not where it goes.

@@ -32,6 +32,8 @@ const DEFAULTS: Record<string, Severity> = {
   task: "high",
   "layout.hidden-print": "high",
   "link.reference-text": "high",
+  "text.balance-label": "high",
+  "format.negative-money": "high",
   "layout.bare-content": "medium",
   "layout.touching-blocks": "medium",
   "layout.content-width": "medium",

@@ -7,6 +7,18 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-15
+
+The owner's rule (15 Dec 2026, "is bakiye debt?"): a customer's or a party's balance reads
+"X TL borçlu", "X TL alacaklı" or "—".
+
+### Added
+
+- `text.balance-label`: "Bakiye" standing alone as a label or column.
+- `format.negative-money`: an amount shown with a minus sign ("-1.200,00 TL").
+- `rules.balanceExempt`: the screens where both may stand (a till's cash balance, "Kasa"); a
+  route's name covers its tabs and dialogs. Both rules are high.
+
 ## [3.2.3] - 2026-12-15
 
 ### Fixed
