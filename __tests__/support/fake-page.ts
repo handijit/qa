@@ -6,6 +6,8 @@ import { encodePng } from "../../lib/helpers/png.helper";
 import countInput from "../../lib/probes/count-input";
 import inspectMenus from "../../lib/probes/inspect-menus";
 import inspectOrder from "../../lib/probes/inspect-order";
+import inspectTours from "../../lib/probes/inspect-tours";
+import type { TourEntry, TourState } from "../../lib/probes/inspect-tours";
 import type { OrderInspection } from "../../lib/probes/inspect-order";
 import inspectPage from "../../lib/probes/inspect-page";
 import type { PageInspection } from "../../lib/probes/inspect-page";
@@ -49,6 +51,8 @@ type FakeScreen = {
   tabsLate?: number;
   /** Controls that vanish for good once redrawn (the next reading does not list them). */
   vanishOnRedraw?: string[];
+  /** Guided tours this screen lists (3.4): each one's steps and the missing ones per step. */
+  tours?: Record<string, FakeTour>;
   /** The order probe's reading (default: nothing, no edges). */
   order?: OrderInspection;
   /** Menu buttons: each one's items; `print` a visible print button; `fail` a trigger that will not open. */
@@ -66,6 +70,16 @@ type FakeToggle = {
   /** The click that would put it back fails. */
   failBack?: boolean;
   clicks?: number;
+};
+
+/** A guided tour as the fake runs it: its title and, per step, the step's id and its missing. */
+type FakeTour = {
+  title: string;
+  steps: { id: string; missing?: string[] }[];
+  /** Its button cannot be clicked. */
+  isBroken?: boolean;
+  /** It never ends. */
+  isEndless?: boolean;
 };
 
 type Listener = (payload: unknown) => void;
@@ -91,6 +105,8 @@ class FakePage {
   readonly clicked: string[] = [];
   /** The menu button opened last. */
   openMenu = -1;
+  /** The tour running and its step. */
+  tour: { id: string; step: number } | null = null;
   /** Extra texts added by clicks, per screen. */
   readonly added = new Map<string, string[]>();
   /** Runs for functions the fake does not know (the default theme setter). */
@@ -219,6 +235,23 @@ class FakePage {
       return inspection as R;
     }
     if ((fn as unknown) === settlePage) return true as R;
+    if ((fn as unknown) === inspectTours) {
+      const tours = this.screen().tours ?? {};
+      if (arg === "list")
+        return Object.entries(tours).map(([id, tour]): TourEntry => ({
+          id,
+          title: tour.title,
+        })) as R;
+      if (this.tour === null) return null as R;
+      const steps = (tours[this.tour.id] as FakeTour).steps;
+      const step = steps[Math.min(this.tour.step, steps.length - 1)];
+      return {
+        step: step?.id ?? "",
+        missing: steps
+          .slice(0, this.tour.step + 1)
+          .flatMap((each) => each.missing ?? []),
+      } satisfies TourState as R;
+    }
     if ((fn as unknown) === inspectOrder)
       return (this.screen().order ?? { issues: [], edges: null }) as R;
     if ((fn as unknown) === inspectMenus) {
@@ -264,6 +297,7 @@ class FakePage {
       this.pressed.push(key);
       const back = this.screen().escapeTo;
       if (key === "Escape") this.openMenu = -1;
+      if (key === "Escape") this.tour = null;
       if (key === "Escape" && back !== undefined) this.current = back;
     },
   };
@@ -297,6 +331,7 @@ class FakePage {
     },
     click: async () => {
       this.guard();
+      if (this.clickTour(selector)) return;
       const label = this.labelAt(selector);
       const left =
         label === undefined ? 0 : (this.screen().redraw?.[label] ?? 0);
@@ -314,6 +349,25 @@ class FakePage {
       return label !== undefined && this.gone.has(label) ? 0 : 1;
     },
   });
+
+  /** A guided tour's button or its forward button (3.4). */
+  private clickTour(selector: string): boolean {
+    const start = /^\[data-qa-tour="([^"]+)"\]$/.exec(selector);
+    if (start !== null) {
+      const tour = this.screen().tours?.[start[1] as string] as FakeTour;
+      if (tour.isBroken === true) throw new Error("not visible");
+      this.tour =
+        tour.steps.length === 0 ? null : { id: start[1] as string, step: 0 };
+      return true;
+    }
+    if (selector !== "[data-ui-tour] [data-tour-forward]") return false;
+    const running = this.tour as { id: string; step: number };
+    const tour = this.screen().tours?.[running.id] as FakeTour;
+    if (tour.isEndless === true) return true;
+    running.step += 1;
+    if (running.step >= tour.steps.length) this.tour = null;
+    return true;
+  }
 
   /** The label of a control tag, if the selector is one. */
   private labelAt(selector: string): string | undefined {

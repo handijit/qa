@@ -141,6 +141,7 @@ const defineQa = (definition: QaDefinition): QaConfig => {
     app: { setTheme, setViewport, ...app },
     routes,
     tasks: definition.tasks ?? [],
+    tours: definition.tours ?? null,
     terms: definition.terms ?? [...DEFAULT_TERMS],
     allow: definition.allow ?? [...DEFAULT_ALLOW],
     formats: definition.formats ?? [...DEFAULT_FORMATS],

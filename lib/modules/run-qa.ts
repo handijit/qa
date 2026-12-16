@@ -10,6 +10,7 @@ import { sessionOf } from "../helpers/session.helper";
 import { isAtLeast, SEVERITIES } from "../helpers/severity.helper";
 import { runTasks } from "../helpers/tasks.helper";
 import { runTour } from "../helpers/tour.helper";
+import { runTours } from "../helpers/tours.helper";
 import type {
   CheckGroup,
   QaConfig,
@@ -26,7 +27,7 @@ import renderMarkdown from "./render-markdown";
 type RunOptions = {
   /** The output folder: `shots/`, `diffs/`, `report.json`, `report.md`, `index.html`. */
   out: string;
-  /** The phases to run. Default all: tour, buttons, tasks. */
+  /** The phases to run. Default all: tour, buttons, tasks, tours (the guided tours, 3.4). */
   checks?: CheckGroup[];
 };
 
@@ -40,7 +41,7 @@ type RunOptions = {
 const runQa = async (
   page: QaPage,
   config: QaConfig,
-  { out, checks = ["tour", "buttons", "tasks"] }: RunOptions
+  { out, checks = ["tour", "buttons", "tasks", "tours"] }: RunOptions
 ): Promise<QaReport> => {
   const startedAt = new Date().toISOString();
   await mkdir(out, { recursive: true });
@@ -66,6 +67,7 @@ const runQa = async (
     if (checks.includes("buttons")) await runButtons(context, toured);
   }
   const tasks = checks.includes("tasks") ? await runTasks(context) : [];
+  if (checks.includes("tours")) await runTours(context);
 
   const findings = context.log.list();
   const summary = Object.fromEntries(

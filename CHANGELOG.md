@@ -7,6 +7,17 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.4.0] - 2026-12-16
+
+### Added
+
+- **The guided tours** (the owner, 16 Dec 2026; TASARIM §11 "Rehber turları"). `tours: { open }`
+  says how to open the tours' list (app-kit's Yardım, `data-qa-tour`); the new `tours` phase
+  (in `runQa`'s default checks) runs every tour from a fresh start to its end, reading ui 4.7's
+  marks (`data-ui-tour`, `data-tour-missing`, `data-tour-forward`). `tour.step-missing`: a step
+  whose target was missing or hidden (the tour passed over it); `tour.empty`, `tour.failed` and
+  `tour.endless` (60 steps) for a tour that opens nothing, cannot be run or never ends. All high.
+
 ## [3.3.3] - 2026-12-16
 
 ### Fixed

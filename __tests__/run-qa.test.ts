@@ -22,7 +22,7 @@ beforeEach(() => {
 const run = (
   fake: FakePage,
   definition: Partial<QaDefinition> = {},
-  checks?: ("tour" | "buttons" | "tasks")[]
+  checks?: ("tour" | "buttons" | "tasks" | "tours")[]
 ): Promise<QaReport> =>
   runQa(
     asPage(fake),
@@ -892,6 +892,75 @@ describe("runQa: the every-button sentinel", () => {
     );
     expect(rules(report)).toEqual(["Hesap | button.no-effect"]);
     expect(report.findings[0]?.target).toBe("Boş");
+  });
+
+  // 3.4 (TASARIM §11 "Rehber turları"): every tour run to its end; a missing step is a finding.
+  test("should run every guided tour and report a missing step, an empty, a broken and an endless one", async () => {
+    const fake = new FakePage(
+      {
+        Yardım: {
+          url: "app://x/#/help",
+          tours: {
+            general: {
+              title: "Programı tanıyın",
+              steps: [
+                { id: "menu" },
+                { id: "orders", missing: ["stock"] },
+                { id: "end" },
+              ],
+            },
+            clean: { title: "Sipariş aç", steps: [{ id: "one" }] },
+            empty: { title: "Boş", steps: [] },
+            broken: { title: "Bozuk", steps: [{ id: "x" }], isBroken: true },
+            endless: {
+              title: "Sonsuz",
+              steps: [{ id: "loop" }],
+              isEndless: true,
+            },
+          },
+        },
+      },
+      "Yardım"
+    );
+    const report = await run(
+      fake,
+      {
+        routes: [],
+        tours: {
+          open: async () => {
+            fake.current = "Yardım";
+          },
+        },
+      },
+      ["tours"]
+    );
+    expect(rules(report)).toEqual([
+      "Rehber turu › Programı tanıyın | tour.step-missing",
+      "Rehber turu › Boş | tour.empty",
+      "Rehber turu › Bozuk | tour.failed",
+      "Rehber turu › Sonsuz | tour.endless",
+    ]);
+    expect(report.findings[0]?.target).toBe("stock");
+  });
+
+  test("should report a tour list that cannot be opened, and run no tours without a list", async () => {
+    const fake = new FakePage({ Bugün: { url: "app://x/#/b" } }, "Bugün");
+    const report = await run(
+      fake,
+      {
+        tours: {
+          open: async () => {
+            throw new Error("Yardım yok\nayrıntı");
+          },
+        },
+      },
+      ["tours"]
+    );
+    expect(rules(report)).toEqual(["Rehber turları | tour.unreachable"]);
+    expect(report.findings[0]?.message).toBe(
+      "Turların listesi açılamadı: Yardım yok"
+    );
+    expect(rules(await run(fake, {}, ["tours"]))).toEqual([]);
   });
 
   // The flaky gate of 15 Dec 2026 (reference "Can Yıldız", oto-servis "Tedarikçi siparişleri"):

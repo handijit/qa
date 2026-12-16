@@ -274,6 +274,11 @@ type QaDefinition = {
   routes?: RouteSpec[];
   /** The scripted tasks. */
   tasks?: TaskSpec[];
+  /**
+   * 3.4 (TASARIM §11 "Rehber turları"): how to open the list of guided tours (app-kit's Yardım,
+   * `data-qa-tour`); every tour is then run to its end. Default none.
+   */
+  tours?: { open: ScreenOpener };
   /** Forbidden words; default the TASARIM.md section 9 list. */
   terms?: TermRule[];
   /** Words and phrases never reported as forbidden (e.g. "Kredi kartı"). */
@@ -313,6 +318,7 @@ type QaConfig = {
   app: Required<Pick<AppSpec, "setTheme" | "setViewport">> & AppSpec;
   routes: RouteSpec[];
   tasks: TaskSpec[];
+  tours: { open: ScreenOpener } | null;
   terms: TermRule[];
   allow: (string | RegExp)[];
   formats: FormatRule[];
@@ -329,7 +335,7 @@ type QaConfig = {
 };
 
 /** A checks subset to run. */
-type CheckGroup = "tour" | "buttons" | "tasks";
+type CheckGroup = "tour" | "buttons" | "tasks" | "tours";
 
 /** One screenshot of the tour. */
 type Shot = {
