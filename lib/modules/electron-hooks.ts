@@ -16,8 +16,11 @@ type ElectronMain = {
     }[];
   };
   nativeTheme: { themeSource: string };
-  /** Electron's `dialog`: the native file and message boxes a click may open from main. */
-  dialog: Record<string, unknown>;
+  /**
+   * Electron's `dialog`: the native file and message boxes a click may open from main. `object`,
+   * not a record: Electron's own `Dialog` has no index signature (3.3.3).
+   */
+  dialog: object;
 };
 
 /** The part of Playwright's `ElectronApplication` the hooks use. */
@@ -50,15 +53,16 @@ const countNativeDialogs = (electron: ElectronMain): number => {
       showOpenDialog: { canceled: true, filePaths: [] },
       showMessageBox: { response: 0, checkboxChecked: false },
     };
+    const dialog = electron.dialog as Record<string, unknown>;
     for (const [name, answer] of Object.entries(cancelled)) {
       const count = (): void => {
         host.__hdQaNative = (host.__hdQaNative as number) + 1;
       };
-      electron.dialog[name] = async () => {
+      dialog[name] = async () => {
         count();
         return answer;
       };
-      electron.dialog[`${name}Sync`] = () => {
+      dialog[`${name}Sync`] = () => {
         count();
         return name === "showMessageBox" ? 0 : undefined;
       };

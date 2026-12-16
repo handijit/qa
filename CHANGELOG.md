@@ -7,6 +7,15 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.3.3] - 2026-12-16
+
+### Fixed
+
+- **3.3.2 broke `electronHooks(app)`'s type for a program**: `ElectronMain.dialog` was a record,
+  and Electron's `Dialog` has no index signature, so Playwright's `ElectronApplication` was no
+  longer a `QaElectronApp`. It is `object` now (the package has no Electron types to check it
+  against; the template's and the reference's typecheck do).
+
 ## [3.3.2] - 2026-12-16
 
 ### Fixed
