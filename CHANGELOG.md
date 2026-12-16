@@ -7,6 +7,15 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.4.2] - 2026-12-16
+
+### Fixed
+
+- **A dirty form's dialog never closed.** Closing dialogs pressed Escape; a form with changes
+  asks "Değişiklikler kaydedilmesin mi?" and Escape there keeps editing (rightly, for a person),
+  so the dialog stayed and broke the screens after it. The closer answers that question by its
+  confirm (`rules.discardDialog`, default ui 4.7.1's `[data-testid="ui-form-discard"]`).
+
 ## [3.4.1] - 2026-12-16
 
 ### Fixed

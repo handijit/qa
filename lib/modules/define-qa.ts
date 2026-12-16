@@ -38,6 +38,7 @@ const RULES = {
     "Personel",
   ],
   balanceExempt: [] as (string | RegExp)[],
+  discardDialog: '[data-testid="ui-form-discard"]',
 };
 
 // Action names that say what a control does, not where it goes.

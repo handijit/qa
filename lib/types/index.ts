@@ -232,6 +232,11 @@ type RuleSpec = {
    * signed amount may stand: a till's cash balance (Kasa). Default none.
    */
   balanceExempt?: (string | RegExp)[];
+  /**
+   * 3.4.2: the "discard changes?" question of a dirty form (ui's `FORM_DISCARD_TEST_ID`); closing
+   * dialogs answers it by its primary button. Default `[data-testid="ui-form-discard"]`.
+   */
+  discardDialog?: string;
 };
 
 /** The every-button sentinel's settings. */

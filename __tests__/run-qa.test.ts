@@ -963,6 +963,37 @@ describe("runQa: the every-button sentinel", () => {
     expect(rules(await run(fake, {}, ["tours"]))).toEqual([]);
   });
 
+  // 3.4.2, from oto-servis: a dirty form's discard question kept its dialog open against Escape.
+  test("should answer a dirty form's discard question by its confirm when closing dialogs", async () => {
+    const fake = new FakePage(
+      {
+        Liste: {
+          url: "app://x/#/l",
+          controls: { "Kalem ekle": { go: "Soru" } },
+        },
+        Soru: { url: "app://x/#/l", escapeTo: "Liste", asksDiscard: true },
+        Diğer: { url: "app://x/#/d" },
+      },
+      "Liste"
+    );
+    const report = await run(
+      fake,
+      {
+        routes: ["Soru", "Diğer"].map((name) => ({
+          name,
+          open: async () => {
+            fake.current = name;
+          },
+        })),
+      },
+      ["tour"]
+    );
+    // Closing Soru before Diğer answered its question once, with no Escape spent on it.
+    expect(fake.clicked).toEqual(["discard"]);
+    expect(fake.pressed).toEqual([]);
+    expect(rules(report)).toEqual([]);
+  });
+
   // The flaky gate of 15 Dec 2026 (reference "Can Yıldız", oto-servis "Tedarikçi siparişleri"):
   // under load a list's data arrived after the reading, the rows were drawn anew, the tagged
   // node went with them and the click waited five seconds for nothing.

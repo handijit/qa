@@ -7,6 +7,7 @@ import countInput from "../../lib/probes/count-input";
 import inspectMenus from "../../lib/probes/inspect-menus";
 import inspectOrder from "../../lib/probes/inspect-order";
 import inspectTours from "../../lib/probes/inspect-tours";
+import isShown from "../../lib/probes/is-shown";
 import type { TourEntry, TourState } from "../../lib/probes/inspect-tours";
 import type { OrderInspection } from "../../lib/probes/inspect-order";
 import inspectPage from "../../lib/probes/inspect-page";
@@ -51,6 +52,8 @@ type FakeScreen = {
   tabsLate?: number;
   /** Controls that vanish for good once redrawn (the next reading does not list them). */
   vanishOnRedraw?: string[];
+  /** A dirty form's discard question is open: Escape keeps it, its confirm goes to `escapeTo`. */
+  asksDiscard?: boolean;
   /** Guided tours this screen lists (3.4): each one's steps and the missing ones per step. */
   tours?: Record<string, FakeTour>;
   /** The order probe's reading (default: nothing, no edges). */
@@ -235,6 +238,8 @@ class FakePage {
       return inspection as R;
     }
     if ((fn as unknown) === settlePage) return true as R;
+    if ((fn as unknown) === isShown)
+      return (this.screen().asksDiscard ?? false) as R;
     if ((fn as unknown) === inspectTours) {
       const tours = this.screen().tours ?? {};
       if (arg === "list")
@@ -298,7 +303,12 @@ class FakePage {
       const back = this.screen().escapeTo;
       if (key === "Escape") this.openMenu = -1;
       if (key === "Escape") this.tour = null;
-      if (key === "Escape" && back !== undefined) this.current = back;
+      if (
+        key === "Escape" &&
+        back !== undefined &&
+        this.screen().asksDiscard !== true
+      )
+        this.current = back;
     },
   };
 
@@ -331,6 +341,11 @@ class FakePage {
     },
     click: async () => {
       this.guard();
+      if (selector.includes("ui-form-discard")) {
+        this.clicked.push("discard");
+        this.current = this.screen().escapeTo as string;
+        return;
+      }
       if (this.clickTour(selector)) return;
       const label = this.labelAt(selector);
       const left =

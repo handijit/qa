@@ -1,5 +1,6 @@
 import inspectPage from "../probes/inspect-page";
 import type { PageInspection } from "../probes/inspect-page";
+import isShown from "../probes/is-shown";
 import settlePage from "../probes/settle-page";
 import type {
   DialogSpec,
@@ -112,9 +113,18 @@ const dismissDialogs = async (
   page: QaPage,
   config: QaConfig
 ): Promise<void> => {
+  const discard = config.rules.discardDialog;
   for (let tries = 0; tries < ESCAPES; tries += 1) {
     if (!(await inspect(page, config)).hasDialog) return;
-    await page.keyboard.press("Escape");
+    // A dirty form asks "Değişiklikler kaydedilmesin mi?"; Escape there keeps editing (as it
+    // should for a person), so the closer answers it by its confirm (3.4.2).
+    if (await page.evaluate(isShown, discard)) {
+      await page
+        .locator(`${discard} [class*="ui-button--primary"]`)
+        .click(CLICK);
+    } else {
+      await page.keyboard.press("Escape");
+    }
     await settle(page);
   }
 };
