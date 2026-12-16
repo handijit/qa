@@ -13,7 +13,13 @@ const inspectTours = (mode: "list" | "state"): TourEntry[] | TourState => {
     return Array.from(document.querySelectorAll("[data-qa-tour]")).map(
       (element) => ({
         id: element.getAttribute("data-qa-tour") as string,
-        title: String(element.textContent).replace(/\s+/g, " ").trim(),
+        // app-kit names the tour apart from its summary (`data-qa-tour-title`, 4.4.1).
+        title: (
+          element.getAttribute("data-qa-tour-title") ??
+          String(element.textContent)
+        )
+          .replace(/\s+/g, " ")
+          .trim(),
       })
     );
   }

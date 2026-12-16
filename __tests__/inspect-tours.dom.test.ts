@@ -11,10 +11,12 @@ describe("inspectTours (3.4)", () => {
     document.body.innerHTML = `
       <button data-qa-tour="general"> Programı
         tanıyın </button>
-      <button data-qa-tour="intake"></button>`;
+      <button data-qa-tour="intake"></button>
+      <button data-qa-tour="named" data-qa-tour-title="Araç kabul">Araç kabul Dört adım.</button>`;
     expect(inspectTours("list")).toEqual([
       { id: "general", title: "Programı tanıyın" },
       { id: "intake", title: "" },
+      { id: "named", title: "Araç kabul" },
     ]);
   });
 

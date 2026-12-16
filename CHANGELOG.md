@@ -7,6 +7,13 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.4.1] - 2026-12-16
+
+### Fixed
+
+- The tours' list is opened with every dialog closed first (the help panel left open covered its
+  own way in, and the click waited 30 s); a tour is named by `data-qa-tour-title` when given.
+
 ## [3.4.0] - 2026-12-16
 
 ### Added

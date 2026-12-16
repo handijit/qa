@@ -1,7 +1,7 @@
 import inspectTours from "../probes/inspect-tours";
 import type { TourEntry, TourState } from "../probes/inspect-tours";
 import type { RunContext } from "../types/run-context";
-import { openWith, settle } from "./screen.helper";
+import { dismissDialogs, openWith, settle } from "./screen.helper";
 
 const CLICK = { timeout: 5000 };
 /** A tour longer than this is taken as one that never ends. */
@@ -18,6 +18,8 @@ const runTours = async (context: RunContext): Promise<void> => {
   if (spec === null) return;
   const open = async (): Promise<void> => {
     await config.app.reset?.(page);
+    // The help panel (or a tour) still open covers the way to it.
+    await dismissDialogs(page, config);
     await openWith(page, config, spec.open, context.baseUrl);
   };
   let tours: TourEntry[];
