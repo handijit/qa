@@ -156,7 +156,10 @@ const clickScreen = async (
       let target = before.controls.find(({ key }) => key === control.key);
       if (target === undefined) continue;
       let known = textMessages(context, before.texts);
-      let effects = session.effects;
+      // Effects outside the DOM: the page's (popup, download, dialog) and main's (3.3.2).
+      const effectsNow = async (): Promise<number> =>
+        session.effects + ((await config.app.nativeEffects?.(page)) ?? 0);
+      let effects = await effectsNow();
       let failure: Error | null = null;
       for (let attempt = 0; attempt < CLICK_TRIES; attempt += 1) {
         if (attempt > 0) {
@@ -173,7 +176,7 @@ const clickScreen = async (
         await settle(page);
         session.drain();
         known = textMessages(context, before.texts);
-        effects = session.effects;
+        effects = await effectsNow();
         await page.evaluate(watchMutations, "arm");
         try {
           await locator.click(CLICK);
@@ -244,7 +247,7 @@ const clickScreen = async (
         changes === 0 &&
         placeOf(landed) === placeOf(before) &&
         after !== null &&
-        session.effects === effects &&
+        (await effectsNow()) === effects &&
         !toggled
       ) {
         log.add({

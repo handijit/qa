@@ -7,6 +7,17 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.3.2] - 2026-12-16
+
+### Fixed
+
+- **A button that opens a native box had "no effect".** "Excel'e aktar" opens main's save dialog;
+  the sentinel heard only the page. `electronHooks` gives `nativeEffects`: main's
+  `dialog.showSaveDialog`, `showOpenDialog` and `showMessageBox` (and their `Sync` forms) are
+  counted and answered as cancelled at once (a native box would block the run, as an `alert`
+  would), and a click that raises the count has an effect. `AppSpec.nativeEffects` takes any
+  such count.
+
 ## [3.3.1] - 2026-12-15
 
 ### Fixed

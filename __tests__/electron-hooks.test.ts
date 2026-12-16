@@ -21,6 +21,7 @@ const fakeElectron = () => {
   const electron: ElectronMain = {
     BrowserWindow: { getAllWindows: () => [maximized, normal] },
     nativeTheme: { themeSource: "system" },
+    dialog: {},
   };
   const app: QaElectronApp = {
     evaluate: async (fn, arg) => fn(electron, arg),
@@ -55,5 +56,35 @@ describe("electronHooks", () => {
     );
     expect(electron.nativeTheme.themeSource).toBe("dark");
     expect(emulateMedia).toHaveBeenCalledWith({ colorScheme: "dark" });
+  });
+
+  // 3.3.2: "Excel'e aktar" opens main's save dialog; its effect is counted, the box answered.
+  test("should count main's native dialogs, answer them as cancelled, and wrap them once", async () => {
+    const { app, electron } = fakeElectron();
+    const page = {} as QaPage;
+    const hooks = electronHooks(app);
+    try {
+      expect(await hooks.nativeEffects(page)).toBe(0);
+      const dialog = electron.dialog as Record<
+        string,
+        (...args: unknown[]) => unknown
+      >;
+      const save = dialog.showSaveDialog;
+      expect(await save?.({})).toEqual({ canceled: true, filePath: "" });
+      expect(await dialog.showOpenDialog?.({})).toEqual({
+        canceled: true,
+        filePaths: [],
+      });
+      expect(await dialog.showMessageBox?.({})).toEqual({
+        response: 0,
+        checkboxChecked: false,
+      });
+      expect(dialog.showMessageBoxSync?.({})).toBe(0);
+      expect(dialog.showSaveDialogSync?.({})).toBeUndefined();
+      expect(await hooks.nativeEffects(page)).toBe(5);
+      expect(dialog.showSaveDialog).toBe(save);
+    } finally {
+      delete (globalThis as { __hdQaNative?: number }).__hdQaNative;
+    }
   });
 });

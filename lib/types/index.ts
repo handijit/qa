@@ -194,6 +194,11 @@ type AppSpec = {
   setViewport?: ViewportSetter;
   /** Brings the sandbox back to its start state; runs before every sentinel click and task. */
   reset?: (page: QaPage) => Promise<void>;
+  /**
+   * The count of effects outside the page so far (a desktop program's native save, open or
+   * message box from main): a click that raises it has an effect. `electronHooks` gives it.
+   */
+  nativeEffects?: (page: QaPage) => Promise<number>;
 };
 
 /** Selectors and limits of the menu and primary-button rules (TASARIM.md sections 2 and 8). */

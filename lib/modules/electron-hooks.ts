@@ -16,6 +16,8 @@ type ElectronMain = {
     }[];
   };
   nativeTheme: { themeSource: string };
+  /** Electron's `dialog`: the native file and message boxes a click may open from main. */
+  dialog: Record<string, unknown>;
 };
 
 /** The part of Playwright's `ElectronApplication` the hooks use. */
@@ -27,7 +29,43 @@ type QaElectronApp = {
 };
 
 /** Hooks for `defineQa({ app })` that drive an Electron program from its main process. */
-type ElectronHooks = { setTheme: ThemeSetter; setViewport: ViewportSetter };
+type ElectronHooks = {
+  setTheme: ThemeSetter;
+  setViewport: ViewportSetter;
+  nativeEffects: (page: QaPage) => Promise<number>;
+};
+
+/**
+ * Counts main's native dialogs (3.3.2): the first call wraps `dialog`'s save, open and message
+ * boxes so that each call is counted and answered as cancelled at once (a native box would block
+ * the run, as a page's `alert` would), and every call returns the count so far. A button whose
+ * effect is a save dialog ("Excel'e aktar") has an effect.
+ */
+const countNativeDialogs = (electron: ElectronMain): number => {
+  const host = globalThis as { __hdQaNative?: number };
+  if (host.__hdQaNative === undefined) {
+    host.__hdQaNative = 0;
+    const cancelled: Record<string, unknown> = {
+      showSaveDialog: { canceled: true, filePath: "" },
+      showOpenDialog: { canceled: true, filePaths: [] },
+      showMessageBox: { response: 0, checkboxChecked: false },
+    };
+    for (const [name, answer] of Object.entries(cancelled)) {
+      const count = (): void => {
+        host.__hdQaNative = (host.__hdQaNative as number) + 1;
+      };
+      electron.dialog[name] = async () => {
+        count();
+        return answer;
+      };
+      electron.dialog[`${name}Sync`] = () => {
+        count();
+        return name === "showMessageBox" ? 0 : undefined;
+      };
+    }
+  }
+  return host.__hdQaNative;
+};
 
 /**
  * The size and theme hooks of an Electron program: the window's content area is resized and
@@ -36,6 +74,8 @@ type ElectronHooks = { setTheme: ThemeSetter; setViewport: ViewportSetter };
  * `prefers-color-scheme` follows it too.
  */
 const electronHooks = (app: QaElectronApp): ElectronHooks => ({
+  nativeEffects: async (): Promise<number> =>
+    app.evaluate(countNativeDialogs, undefined),
   setViewport: async (page: QaPage, viewport: Viewport): Promise<void> => {
     await app.evaluate(({ BrowserWindow }, size) => {
       for (const window of BrowserWindow.getAllWindows()) {

@@ -154,7 +154,7 @@ first; one finding per problem with the other sizes and themes in `alsoIn`) and 
 - `assertQaPassed(report)` throws with the first 20 findings when `exitCode` is 1.
 - `renderMarkdown(report)` returns the Markdown report.
 - `scanText(units, options?)` runs the text and format rules on `{ text, where }[]`.
-- `electronHooks(electronApp)` returns `{ setViewport, setTheme }` for an Electron program.
+- `electronHooks(electronApp)` returns `{ setViewport, setTheme, nativeEffects }` for an Electron program; `nativeEffects` counts main's native save, open and message boxes (answered as cancelled) as a click's effect (3.3.2).
 
 ## Electron
 

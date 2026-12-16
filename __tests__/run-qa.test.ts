@@ -867,6 +867,33 @@ describe("runQa: the every-button sentinel", () => {
     expect(rules(plain)).toEqual(["Banka | text.balance-label"]);
   });
 
+  test("should count a native box from main as a click's effect (Excel'e aktar)", async () => {
+    const fake = new FakePage(
+      {
+        Hesap: {
+          url: "app://x/#/h",
+          controls: { "Excel'e aktar": "none", Boş: "none" },
+        },
+      },
+      "Hesap"
+    );
+    const report = await run(
+      fake,
+      {
+        app: {
+          name: "Fake",
+          surface: "desktop",
+          nativeEffects: async () =>
+            fake.clicked.filter((label) => label === "Excel'e aktar").length,
+        },
+        routes: [{ name: "Hesap", open: async () => undefined }],
+      },
+      ["buttons"]
+    );
+    expect(rules(report)).toEqual(["Hesap | button.no-effect"]);
+    expect(report.findings[0]?.target).toBe("Boş");
+  });
+
   // The flaky gate of 15 Dec 2026 (reference "Can Yıldız", oto-servis "Tedarikçi siparişleri"):
   // under load a list's data arrived after the reading, the rows were drawn anew, the tagged
   // node went with them and the click waited five seconds for nothing.
