@@ -7,6 +7,15 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.5.0] - 2026-12-16
+
+### Added
+
+- **Tour animations are checked.** Each guided-tour step's animation (ui's `TourMotion`,
+  `data-tour-motion`) is read as the tour runs: `tour.motion-still` when no loop runs (reduced
+  motion excepted), `tour.motion-alike` when two kinds draw the same markup. ui 4.7.2's loops all
+  looked alike to the owner; ui 4.7.3 fixes them at the source.
+
 ## [3.4.2] - 2026-12-16
 
 ### Fixed

@@ -1,5 +1,9 @@
 import inspectTours from "../probes/inspect-tours";
-import type { TourEntry, TourState } from "../probes/inspect-tours";
+import type {
+  TourEntry,
+  TourMotionState,
+  TourState,
+} from "../probes/inspect-tours";
 import type { RunContext } from "../types/run-context";
 import { dismissDialogs, openWith, settle } from "./screen.helper";
 
@@ -10,7 +14,8 @@ const MAX_STEPS = 60;
 /**
  * Runs every guided tour the help panel lists (3.4, TASARIM §11 "Rehber turları"): each from a
  * fresh start, forward to its end; a step whose target was missing or hidden, a tour that opens no
- * step, or one that does not end is a finding.
+ * step, or one that does not end is a finding. 3.5: a step's animation that does not move, or two
+ * kinds of animation drawn alike (ui 4.7.2 drew every pointer at the corner), is one too.
  */
 const runTours = async (context: RunContext): Promise<void> => {
   const { page, config, log } = context;
@@ -35,6 +40,38 @@ const runTours = async (context: RunContext): Promise<void> => {
     });
     return;
   }
+  /** Each animation kind's drawing, first seen where. */
+  const drawings = new Map<string, { variant: string; screen: string }>();
+  const variants = new Set<string>();
+  const checkMotion = (
+    screen: string,
+    motion: TourMotionState | null
+  ): void => {
+    if (motion === null) return;
+    if (!motion.isMoving) {
+      log.add({
+        screen,
+        check: "tour",
+        rule: "tour.motion-still",
+        message: "Adımın animasyonu oynamıyor",
+        target: motion.variant,
+      });
+    }
+    if (variants.has(motion.variant)) return;
+    variants.add(motion.variant);
+    const seen = drawings.get(motion.drawing);
+    if (seen === undefined) {
+      drawings.set(motion.drawing, { variant: motion.variant, screen });
+      return;
+    }
+    log.add({
+      screen,
+      check: "tour",
+      rule: "tour.motion-alike",
+      message: `"${motion.variant}" animasyonu "${seen.variant}" ile aynı çiziliyor (${seen.screen})`,
+      target: motion.variant,
+    });
+  };
   for (const tour of tours) {
     const screen = `Rehber turu › ${tour.title}`;
     const missing = new Set<string>();
@@ -57,6 +94,7 @@ const runTours = async (context: RunContext): Promise<void> => {
       }
       while (state !== null && steps < MAX_STEPS) {
         for (const id of state.missing) missing.add(id);
+        checkMotion(screen, state.motion);
         steps += 1;
         await page.locator("[data-ui-tour] [data-tour-forward]").click(CLICK);
         await settle(page);

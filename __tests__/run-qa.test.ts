@@ -943,6 +943,53 @@ describe("runQa: the every-button sentinel", () => {
     expect(report.findings[0]?.target).toBe("stock");
   });
 
+  // 3.5: a step's animation that stands still, or two kinds drawn alike, is a finding.
+  test("should report a still tour animation and two kinds drawn alike", async () => {
+    const click = { variant: "click", drawing: "<g/>", isMoving: true };
+    const fake = new FakePage(
+      {
+        Yardım: {
+          url: "app://x/#/help",
+          tours: {
+            one: {
+              title: "Bir",
+              steps: [
+                { id: "a", motion: click },
+                { id: "b", motion: { ...click, variant: "drag" } },
+                { id: "c", motion: { ...click, isMoving: false } },
+                {
+                  id: "d",
+                  motion: { variant: "type", drawing: "<i/>", isMoving: true },
+                },
+                { id: "e" },
+              ],
+            },
+          },
+        },
+      },
+      "Yardım"
+    );
+    const report = await run(
+      fake,
+      {
+        routes: [],
+        tours: {
+          open: async () => {
+            fake.current = "Yardım";
+          },
+        },
+      },
+      ["tours"]
+    );
+    expect(rules(report)).toEqual([
+      "Rehber turu › Bir | tour.motion-alike",
+      "Rehber turu › Bir | tour.motion-still",
+    ]);
+    expect(report.findings[0]?.message).toBe(
+      '"drag" animasyonu "click" ile aynı çiziliyor (Rehber turu › Bir)'
+    );
+  });
+
   test("should report a tour list that cannot be opened, and run no tours without a list", async () => {
     const fake = new FakePage({ Bugün: { url: "app://x/#/b" } }, "Bugün");
     const report = await run(

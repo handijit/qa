@@ -8,7 +8,11 @@ import inspectMenus from "../../lib/probes/inspect-menus";
 import inspectOrder from "../../lib/probes/inspect-order";
 import inspectTours from "../../lib/probes/inspect-tours";
 import isShown from "../../lib/probes/is-shown";
-import type { TourEntry, TourState } from "../../lib/probes/inspect-tours";
+import type {
+  TourEntry,
+  TourMotionState,
+  TourState,
+} from "../../lib/probes/inspect-tours";
 import type { OrderInspection } from "../../lib/probes/inspect-order";
 import inspectPage from "../../lib/probes/inspect-page";
 import type { PageInspection } from "../../lib/probes/inspect-page";
@@ -78,7 +82,7 @@ type FakeToggle = {
 /** A guided tour as the fake runs it: its title and, per step, the step's id and its missing. */
 type FakeTour = {
   title: string;
-  steps: { id: string; missing?: string[] }[];
+  steps: { id: string; missing?: string[]; motion?: TourMotionState }[];
   /** Its button cannot be clicked. */
   isBroken?: boolean;
   /** It never ends. */
@@ -255,6 +259,7 @@ class FakePage {
         missing: steps
           .slice(0, this.tour.step + 1)
           .flatMap((each) => each.missing ?? []),
+        motion: step?.motion ?? null,
       } satisfies TourState as R;
     }
     if ((fn as unknown) === inspectOrder)
