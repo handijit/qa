@@ -6,7 +6,8 @@ import { brotliCompressSync, gzipSync } from "node:zlib";
 const BUDGETS = {
   // 3.1: the order rules (R1–R4) and their probes (30.6 kB measured).
   // 3.3: balance, flaky-click and native-box checks (33.1 kB measured).
-  "build/index.mjs": 35_000,
+  // 3.5: the tour-animation checks (35.08 kB measured on Linux).
+  "build/index.mjs": 36_500,
 };
 const OUTPUTS = [
   ...Object.keys(BUDGETS),
