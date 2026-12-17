@@ -7,6 +7,14 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.6.1] - 2026-12-17
+
+### Fixed
+
+- `layout.card-padding` measured a band's own text above and below: a table card's footer line
+  ("Prim, Ayın primini hesapla ile onaylanınca …", 16 / 24 px under a line) is the card's band,
+  as its children were already; it is measured beside only.
+
 ## [3.6.0] - 2026-12-17
 
 ### Added

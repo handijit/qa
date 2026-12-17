@@ -487,8 +487,9 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
     if (isFramed && isBand(item, inner)) continue;
     let banded = false;
     let scrolled = false;
+    // The band may be the text's own box (a table card's footer line, 3.6.1).
     for (
-      let node = item.parentElement;
+      let node: Element | null = item;
       node !== null && node !== card;
       node = node.parentElement
     ) {

@@ -511,6 +511,15 @@ describe("inspectOrder: inside a card (R2, R3, 3.6)", () => {
       </main>
     `);
     expect(issues).toEqual([]);
+    // A band that is its own text (TableCard's footer: 16 / 24 px, a line above) is a band too.
+    expect(
+      inspect(`
+        <main style="${GROUND}" data-box="260 72 1020 728">
+          <div style="${ROUND}" data-box="284 100 600 300">
+            <div style="border-top: 1px solid rgb(222, 227, 237); padding: 16px 24px" data-box="285 340 598 59">Prim, onaylanınca hesaba geçer.</div>
+          </div>
+        </main>`).issues
+    ).toEqual([]);
     // Beside, a band's content keeps the padding too.
     expect(
       inspect(`
