@@ -1069,6 +1069,44 @@ describe("runQa: the every-button sentinel", () => {
     });
   });
 
+  // The flaky gate of 17 Dec 2026 (oto-servis "Stok hareketleri 97", "Osman Kurt", "İleri"):
+  // the sentinel tagged the control, then hovered and waited for the screen to settle; a screen
+  // still drawing under load redrew in that wait and left the tag on a hidden node, which the
+  // click waited five seconds for. The tag is now taken after the settle, and a node hidden
+  // while the click waits is read again; one drawn and unclickable is still the finding.
+  test("should tag a control after the screen settles, not on a node it hides meanwhile", async () => {
+    const fake = new FakePage(
+      {
+        "Mal kabul": {
+          url: "app://x/#/stok/mal-kabul",
+          controls: {
+            "Stok hareketleri 97": "mutate",
+            "Osman Kurt": "mutate",
+            Kapalı: "fail-click",
+            "Eski satır": "mutate",
+          },
+          hideOnSettle: { "Stok hareketleri 97": 1, "Osman Kurt": 2 },
+          // A row the list dropped while it settled is not judged.
+          vanishOnSettle: ["Eski satır"],
+        },
+      },
+      "Mal kabul"
+    );
+    const report = await run(
+      fake,
+      { routes: [{ name: "Mal kabul", open: async () => undefined }] },
+      ["buttons"]
+    );
+    expect(fake.clicked).toEqual([
+      "Stok hareketleri 97",
+      "Osman Kurt",
+      // Drawn and unclickable: one try, the finding.
+      "Kapalı",
+    ]);
+    expect(rules(report)).toEqual(["Mal kabul | button.failed"]);
+    expect(report.findings[0]).toMatchObject({ target: "Kapalı" });
+  });
+
   test("should open a tab drawn anew after its reading on its new node, and fail on one that stays away", async () => {
     const fake = new FakePage(
       {

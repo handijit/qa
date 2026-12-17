@@ -16,6 +16,10 @@ const MESSAGES: Record<string, string> = {
     "Başka bir kaydın adı düz metin: tıklanınca o kaydın sayfası açılmalı (R5)",
   "layout.clipped-placeholder":
     "Alanın yer tutucusu kesik: kullanıcı ipucunu tam okuyamıyor",
+  "layout.card-padding":
+    "Kartın içeriği kenara değiyor: yazı ve düğmeler kartın iç boşluğu kadar içeride durmalı",
+  "layout.card-heading":
+    "Kartta sayfa boyunda başlık: kart başlığı 18 px'tir (title-4)",
 };
 
 /** The page's edges per size, per screen: R1 compares them once the tour is done. */
@@ -35,6 +39,9 @@ const checkOrder = async (
     shell: config.buttons.shell,
     rhythm: config.rules.rhythm,
     references: config.rules.references,
+    cardPadding: config.rules.cardPadding,
+    cardHeading: config.rules.cardHeading,
+    cardRadius: config.rules.cardRadius,
   });
   for (const issue of order.issues) {
     context.log.add({

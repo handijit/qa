@@ -8,6 +8,9 @@ const OPTIONS: OrderOptions = {
   shell: "nav",
   rhythm: "16px",
   references: ["Müşteri", "Plaka"],
+  cardPadding: "20px 24px",
+  cardHeading: "18px",
+  cardRadius: "14px",
 };
 
 // jsdom has no layout: an element reads its box from `data-box="left top width height"`
@@ -371,5 +374,179 @@ describe("inspectOrder: the page's edges (R1)", () => {
       left: 260,
       right: 1280,
     });
+  });
+});
+
+describe("inspectOrder: inside a card (R2, R3, 3.6)", () => {
+  // A card as ui's Card draws it: a frame with the card's corner.
+  const ROUND = `${CARD}; border-radius: 14px`;
+
+  test("should find text and a control against the card's border, the closest named", () => {
+    // The Eklentiler card of subscription 2.3.0: no padding, the title and button at the edge.
+    const { issues } = inspect(`
+      <main style="${GROUND}" data-box="260 72 1020 728">
+        <ul data-box="284 160 980 200">
+          <li data-box="284 160 300 200">
+            <div style="${ROUND}" data-box="284 160 300 200">
+              <h2 data-box="285 161 200 30">Muhasebe aktarımı</h2>
+              <p data-box="285 195 298 20">2.000,00 TL · tek seferlik</p>
+              <button type="button" style="background-color: rgb(235, 238, 245)" data-box="285 325 298 34">Talep et ve öde</button>
+            </div>
+          </li>
+        </ul>
+      </main>
+    `);
+    expect(issues).toEqual([
+      {
+        rule: "layout.card-padding",
+        target:
+          'h2 "Muhasebe aktarımı" | p "2.000,00 TL · tek seferlik" | button "Talep et ve öde"',
+        detail: "3 öğe; en yakını sol 0px < 20px",
+      },
+      // jsdom's default h2 is 24 px, as a browser's: a page size, not a card title.
+      {
+        rule: "layout.card-heading",
+        target: 'h2 "Muhasebe aktarımı"',
+        detail: "24px > 18px",
+      },
+    ]);
+  });
+
+  test("should pass content that keeps the padding, measuring padded text at its content", () => {
+    const { issues } = inspect(`
+      <main style="${GROUND}" data-box="260 72 1020 728">
+        <div style="${ROUND}" data-box="284 160 300 200">
+          <h2 style="font-size: 18px" data-box="309 181 250 24">Muhasebe aktarımı</h2>
+          <p style="padding: 0 24px" data-box="285 215 298 20">Kendi boşluğu olan satır</p>
+          <button type="button" style="background-color: rgb(235, 238, 245)" data-box="309 305 120 34">Talep et</button>
+        </div>
+      </main>
+    `);
+    expect(issues).toEqual([]);
+  });
+
+  test("should leave a table, a framed block's own text and a frame without the card's corner", () => {
+    const { issues } = inspect(`
+      <main style="${GROUND}" data-box="260 72 1020 728">
+        <div style="${ROUND}" data-box="284 100 900 300">
+          <table data-box="285 101 898 200"><tbody><tr><td data-box="285 101 100 40">Kalem</td></tr></tbody></table>
+          <div style="background-color: rgb(230, 240, 255); border-radius: 10px" data-box="309 300 400 60">
+            <span data-box="312 330 300 20">Bilgi kenarda ama kendi kutusunda</span>
+          </div>
+        </div>
+        <div style="${CARD}" data-box="284 420 900 100"><p data-box="285 421 100 20">Köşesiz çerçeve</p></div>
+      </main>
+    `);
+    expect(issues).toEqual([]);
+  });
+
+  test("should skip what is scrolled out of the card and take the padding as the page resolves it", () => {
+    const html = `
+      <main style="${GROUND}" data-box="260 72 1020 728">
+        <div style="${ROUND}" data-box="284 100 300 200">
+          <p data-box="300 120 200 20">Dar boşluk</p>
+          <p data-box="290 150 200 20">Daha dar</p>
+          <p data-box="309 290 200 40">Kaydırılmış</p>
+        </div>
+      </main>`;
+    expect(inspect(html).issues).toEqual([
+      {
+        rule: "layout.card-padding",
+        target: 'p "Dar boşluk" | p "Daha dar"',
+        detail: "2 öğe; en yakını sol 5px < 20px",
+      },
+    ]);
+    expect(inspect(html, { cardPadding: "4px" }).issues).toEqual([]);
+    // A lane cut by its sideways-scrolling board is placed by the board, not by the card.
+    document.body.innerHTML = "";
+    const board = `
+      <main style="${GROUND}" data-box="260 72 1020 728">
+        <div style="${ROUND}" data-box="284 100 300 200">
+          <div id="board" style="overflow-x: auto" data-box="305 121 258 150">
+            <section style="background-color: rgb(238, 241, 246)" data-box="400 121 182 150">Onay bekliyor</section>
+          </div>
+        </div>
+      </main>`;
+    Object.defineProperty(HTMLElement.prototype, "scrollWidth", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.id === "board" ? 500 : 0;
+      },
+    });
+    expect(inspect(board).issues).toEqual([]);
+    // Up and down too: a list scrolling in the card.
+    Object.defineProperty(HTMLElement.prototype, "scrollHeight", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.id === "board" ? 500 : 0;
+      },
+    });
+    expect(
+      inspect(board.replace("overflow-x: auto", "overflow-y: auto"), {}).issues
+    ).toEqual([]);
+    // Tokens the page does not resolve measure nothing.
+    expect(
+      inspect(html.replace("Dar boşluk</p>", "Dar boşluk</p><h2>Başlık</h2>"), {
+        cardPadding: "var(--none)",
+        cardHeading: "var(--none)",
+        cardRadius: "var(--none)",
+      }).issues
+    ).toEqual([]);
+  });
+
+  test("should measure a band's content beside only, and leave a tinted lane and a band itself", () => {
+    const { issues } = inspect(`
+      <main style="${GROUND}" data-box="260 72 1020 728">
+        <div style="${ROUND}" data-box="284 100 600 300">
+          <div style="background-color: rgb(238, 241, 246); border-radius: 14px; padding: 12px" data-box="305 121 200 200">
+            <div role="button" style="${CARD}" data-box="316 132 176 60">IE000035</div>
+          </div>
+          <footer style="border-top: 1px solid rgb(222, 227, 237)" data-box="285 360 598 39">
+            <span data-box="305 372 200 16">4 kişi</span>
+          </footer>
+          <footer style="background-color: rgb(238, 241, 246)" data-box="285 330 598 30">
+            <button type="button" style="background-color: rgb(29, 78, 216)" data-box="800 333 60 24">Kaydet</button>
+          </footer>
+        </div>
+      </main>
+    `);
+    expect(issues).toEqual([]);
+    // Beside, a band's content keeps the padding too.
+    expect(
+      inspect(`
+        <main style="${GROUND}" data-box="260 72 1020 728">
+          <div style="${ROUND}" data-box="284 100 600 300">
+            <footer style="border-top: 1px solid rgb(222, 227, 237)" data-box="285 360 598 39">
+              <span data-box="293 372 200 16">4 kişi</span>
+            </footer>
+          </div>
+        </main>`).issues
+    ).toEqual([
+      {
+        rule: "layout.card-padding",
+        target: 'span "4 kişi"',
+        detail: "1 öğe; en yakını sol 8px < 20px",
+      },
+    ]);
+  });
+
+  test("should find a page-sized heading in a card and leave the record's level-1 title", () => {
+    const { issues } = inspect(`
+      <main style="${GROUND}" data-box="260 72 1020 728">
+        <div style="${ROUND}" data-box="284 100 600 200">
+          <h1 style="font-size: 28px" data-box="309 121 300 36">34 ABC 123</h1>
+          <h2 style="font-size: 24px" data-box="309 170 300 30">Muhasebe aktarımı</h2>
+          <h3 style="font-size: 18px" data-box="309 210 300 24">Sağlayıcı anahtarları</h3>
+          <div role="heading" aria-level="2" style="font-size: 32px" data-box="309 240 300 36">Bugün</div>
+        </div>
+      </main>
+    `);
+    expect(issues).toEqual([
+      {
+        rule: "layout.card-heading",
+        target: 'h2 "Muhasebe aktarımı" | div[role=heading] "Bugün"',
+        detail: "32px > 18px",
+      },
+    ]);
   });
 });

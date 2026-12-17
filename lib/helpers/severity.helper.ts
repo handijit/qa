@@ -45,6 +45,8 @@ const DEFAULTS: Record<string, Severity> = {
   "layout.content-width": "medium",
   "layout.single-tab": "medium",
   "layout.clipped-placeholder": "medium",
+  "layout.card-padding": "medium",
+  "layout.card-heading": "medium",
   "overflow.page": "medium",
   "overflow.clipped-text": "medium",
   "overflow.ellipsis-no-tooltip": "medium",

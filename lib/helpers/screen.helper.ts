@@ -85,8 +85,13 @@ const clickLabelled = async (
   try {
     await locator.click(CLICK);
   } catch (error) {
-    // Drawn anew after the reading (its counts arrived late): read again and click the new node.
-    if ((await locator.count()) > 0 || !retry) throw error;
+    // Drawn anew or hidden after the reading (its counts arrived late): read again and click
+    // the new node. One still drawn and unclickable is the failure.
+    if (
+      !retry ||
+      (await page.evaluate(isShown, `[${attribute}="${item.index}"]`))
+    )
+      throw error;
     await settle(page);
     await clickLabelled(page, config, list, label, false);
     return;

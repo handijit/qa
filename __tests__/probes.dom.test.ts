@@ -40,6 +40,27 @@ describe("settlePage", () => {
     expect(Date.now() - started).toBeGreaterThanOrEqual(90);
   });
 
+  test("should wait while a drawn part of the page says it is loading (3.6)", async () => {
+    stubFrames();
+    const busy = document.createElement("div");
+    busy.setAttribute("aria-busy", "true");
+    document.body.append(busy);
+    // jsdom draws nothing: the mark is drawn while it has a box.
+    vi.spyOn(busy, "getClientRects").mockReturnValue([{}] as never);
+    const started = Date.now();
+    // The data arrives without a DOM change before it: only the busy mark tells.
+    setTimeout(() => busy.setAttribute("aria-busy", "false"), 150);
+    await expect(settlePage({ quietMs: 40, maxMs: 2000 })).resolves.toBe(true);
+    expect(Date.now() - started).toBeGreaterThanOrEqual(150);
+    // A busy mark that is not drawn (a hidden pane) does not hold the page.
+    const hidden = document.createElement("div");
+    hidden.setAttribute("aria-busy", "true");
+    document.body.append(hidden);
+    const quick = Date.now();
+    await expect(settlePage({ quietMs: 40, maxMs: 2000 })).resolves.toBe(true);
+    expect(Date.now() - quick).toBeLessThan(150);
+  });
+
   test("should resolve false at the longest wait on a page that never stops", async () => {
     stubFrames();
     const timer = setInterval(() => document.body.append("x"), 5);

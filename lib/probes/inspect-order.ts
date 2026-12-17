@@ -3,7 +3,8 @@
 //
 // The owner's order rules (TASARIM.md section 6, 15 Dec 2026): everything sits in a container
 // (R2), blocks never touch (R3), and every page fills the content pane alike (R1, read here as
-// the edges the tour compares between screens).
+// the edges the tour compares between screens). Inside a card, content keeps the card's padding
+// and a heading is a card title (3.6).
 
 /** What the order rules need to know about the product's markup. */
 type OrderOptions = {
@@ -15,13 +16,22 @@ type OrderOptions = {
   rhythm: string;
   /** Labels of a read-only value that names another record ("Müşteri", "Plaka"): R5. */
   references: string[];
+  /**
+   * A card's inner padding (R2, R3): a CSS `padding` value the page resolves; its top is the
+   * least room above and below, its left the least room beside ("var(--app-card-padding)").
+   */
+  cardPadding: string;
+  /** The largest heading a card may hold, a CSS length ("var(--hd-type-title-4-size)"). */
+  cardHeading: string;
+  /** The corner that makes a frame a card, a CSS length ("var(--hd-radius-md)"). */
+  cardRadius: string;
 };
 
 /** An order problem the probe saw. */
 type OrderIssue = {
   /**
-   * "layout.bare-content", "layout.touching-blocks", "layout.single-tab" or
-   * "layout.clipped-placeholder".
+   * "layout.bare-content", "layout.touching-blocks", "layout.single-tab",
+   * "layout.clipped-placeholder", "layout.card-padding" or "layout.card-heading".
    */
   rule: string;
   target: string;
@@ -375,6 +385,191 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
       rule: "link.reference-text",
       target: describe(value),
       detail: label,
+    });
+  }
+
+  // 7. Inside a card (R2, R3): text and controls keep the card's padding from its frame (TASARIM
+  // §6: 20–24 px, so the least of the token's two values), and a card's heading is a card title
+  // (18 px), not a page-sized one (3.6). A card is a block with a line all round and the card's
+  // corner (a kanban lane, a tinted block, is not). A framed thing inside it (an alert, a field, a
+  // badge) keeps its own room: its text is measured by it, its frame by the card. A band across
+  // the whole card (a sticky footer, the list's count line under its table) keeps its own height:
+  // what is in it is measured beside, not above and below.
+  const probe = document.createElement("div");
+  probe.style.cssText = `position:absolute;visibility:hidden;padding:${options.cardPadding};font-size:${options.cardHeading};border-radius:${options.cardRadius}`;
+  pane.append(probe);
+  const probed = getComputedStyle(probe);
+  const pad = Math.min(
+    parseFloat(probed.paddingTop) || 0,
+    parseFloat(probed.paddingLeft) || 0
+  );
+  // A size the page cannot resolve is NaN: no heading is larger than it.
+  const headingMax = parseFloat(probed.fontSize);
+  const cardCorner = parseFloat(probed.borderTopLeftRadius) || 0;
+  probe.remove();
+  // Asked of frames that are not controls, outside tables.
+  const isCard = (element: Element): boolean => {
+    const style = getComputedStyle(element);
+    const lined = (["top", "right", "bottom", "left"] as const).every(
+      (side) =>
+        parseFloat(style.getPropertyValue(`border-${side}-width`)) >= 1 &&
+        style.getPropertyValue(`border-${side}-style`) !== "none" &&
+        !isClear(style.getPropertyValue(`border-${side}-color`))
+    );
+    return (
+      lined &&
+      !style.display.startsWith("inline") &&
+      cardCorner > 0 &&
+      (parseFloat(style.borderTopLeftRadius) || 0) >= cardCorner - 0.5
+    );
+  };
+  /** The nearest frame around `element` inside the pane: a card, another frame, or none. */
+  const frameOf = (element: Element): Element | null => {
+    for (
+      let node = element.parentElement;
+      node !== null && node !== pane && pane.contains(node);
+      node = node.parentElement
+    ) {
+      if (!isControl(node) && hasFrame(node)) return node;
+    }
+    return null;
+  };
+  const px = (style: CSSStyleDeclaration, name: string): number =>
+    parseFloat(style.getPropertyValue(name)) || 0;
+  const innerOf = (card: Element): Box => {
+    const frame = card.getBoundingClientRect();
+    const edge = getComputedStyle(card);
+    return {
+      left: frame.left + px(edge, "border-left-width"),
+      right: frame.right - px(edge, "border-right-width"),
+      top: frame.top + px(edge, "border-top-width"),
+      bottom: frame.bottom - px(edge, "border-bottom-width"),
+    };
+  };
+  /** A block across the card's whole width, set apart by a line or its own ground. */
+  const isBand = (element: Element, inner: Box): boolean => {
+    const rect = element.getBoundingClientRect();
+    if (rect.left > inner.left + 0.5 || rect.right < inner.right - 0.5)
+      return false;
+    const style = getComputedStyle(element);
+    const lined = (side: string): boolean =>
+      parseFloat(style.getPropertyValue(`border-${side}-width`)) >= 1 &&
+      style.getPropertyValue(`border-${side}-style`) !== "none";
+    return lined("top") || lined("bottom") || hasFrame(element);
+  };
+  const tight: {
+    item: Element;
+    room: number;
+    least: number;
+    side: string;
+  }[] = [];
+  const tall: { item: Element; size: number }[] = [];
+  for (const item of inside) {
+    if (item.closest(`${ATOMIC}, [role="tab"]`) !== null) continue;
+    const isText = ownText(item) !== "";
+    const isFramed = !isControl(item) && hasFrame(item) && !isCard(item);
+    if (!isText && !isControl(item) && !isFramed) continue;
+    if (
+      !isControl(item) &&
+      (item.parentElement as Element).closest(CONTROL) !== null
+    )
+      continue;
+    let card = frameOf(item);
+    // What stands in a framed band (a sticky footer) belongs to the card around the band.
+    if (card !== null && !isCard(card)) {
+      const outer = frameOf(card);
+      if (outer !== null && isCard(outer) && isBand(card, innerOf(outer)))
+        card = outer;
+    }
+    if (card === null || !isCard(card)) continue;
+    const inner = innerOf(card);
+    // A band itself is the card's own structure.
+    if (isFramed && isBand(item, inner)) continue;
+    let banded = false;
+    let scrolled = false;
+    for (
+      let node = item.parentElement;
+      node !== null && node !== card;
+      node = node.parentElement
+    ) {
+      if (isBand(node, inner)) banded = true;
+      // In a box that scrolls (a board's lanes sideways): cut by it, not placed by the card.
+      const flow = getComputedStyle(node);
+      if (
+        (/auto|scroll|hidden/u.test(flow.overflowX) &&
+          node.scrollWidth > node.clientWidth + 1) ||
+        (/auto|scroll|hidden/u.test(flow.overflowY) &&
+          node.scrollHeight > node.clientHeight + 1)
+      )
+        scrolled = true;
+    }
+    if (scrolled) continue;
+    // Text that sits in its own padded box is measured at its content, a control or a frame at
+    // its outer edge.
+    const rect = item.getBoundingClientRect();
+    const own = getComputedStyle(item);
+    const inset = isText && !isControl(item) && !isFramed;
+    const box = {
+      left: rect.left + (inset ? px(own, "padding-left") : 0),
+      right: rect.right - (inset ? px(own, "padding-right") : 0),
+      top: rect.top + (inset ? px(own, "padding-top") : 0),
+      bottom: rect.bottom - (inset ? px(own, "padding-bottom") : 0),
+    };
+    // Scrolled out of the card: not drawn where it is measured.
+    if (
+      box.left < inner.left - 0.5 ||
+      box.right > inner.right + 0.5 ||
+      box.top < inner.top - 0.5 ||
+      box.bottom > inner.bottom + 0.5
+    )
+      continue;
+    const sides = [
+      [box.left - inner.left, pad, "sol"],
+      [inner.right - box.right, pad, "sağ"],
+      ...(banded
+        ? []
+        : ([
+            [box.top - inner.top, pad, "üst"],
+            [inner.bottom - box.bottom, pad, "alt"],
+          ] as const)),
+    ] as const;
+    const short = sides
+      .filter(([room, least]) => room < least - 0.5)
+      .sort((a, b) => a[0] - a[1] - (b[0] - b[1]))[0];
+    if (short !== undefined)
+      tight.push({ item, room: short[0], least: short[1], side: short[2] });
+  }
+  if (tight.length > 0) {
+    const worst = tight.reduce((a, b) =>
+      a.room - a.least <= b.room - b.least ? a : b
+    );
+    issues.push({
+      rule: "layout.card-padding",
+      target: tight
+        .slice(0, 3)
+        .map(({ item }) => describe(item))
+        .join(" | "),
+      detail: `${tight.length} öğe; en yakını ${worst.side} ${Math.round(Math.max(0, worst.room))}px < ${Math.round(worst.least)}px`,
+    });
+  }
+  for (const heading of inside.filter(
+    (element) =>
+      element.matches('h2, h3, h4, h5, h6, [role="heading"]') &&
+      element.getAttribute("aria-level") !== "1"
+  )) {
+    const card = frameOf(heading);
+    if (card === null || !isCard(card)) continue;
+    const size = parseFloat(getComputedStyle(heading).fontSize);
+    if (size > headingMax + 0.5) tall.push({ item: heading, size });
+  }
+  if (tall.length > 0) {
+    issues.push({
+      rule: "layout.card-heading",
+      target: tall
+        .slice(0, 3)
+        .map(({ item }) => describe(item))
+        .join(" | "),
+      detail: `${Math.round(Math.max(...tall.map(({ size }) => size)))}px > ${Math.round(headingMax)}px`,
     });
   }
 

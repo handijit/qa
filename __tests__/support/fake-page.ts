@@ -52,6 +52,14 @@ type FakeScreen = {
    * many times the tagged node goes away (its click times out, nothing matches the tag).
    */
   redraw?: Record<string, number>;
+  /**
+   * Controls whose tagged node the screen hides and draws again elsewhere while it settles (a
+   * list still loading under load), by label: how many times. The old node stays in the
+   * document, hidden: its click times out while the tag still matches (3.6).
+   */
+  hideOnSettle?: Record<string, number>;
+  /** Controls the screen drops for good while it settles (a row that left the list). */
+  vanishOnSettle?: string[];
   /** Readings before the screen's tabs are drawn (its data arrives late). */
   tabsLate?: number;
   /** Controls that vanish for good once redrawn (the next reading does not list them). */
@@ -145,8 +153,9 @@ class FakePage {
     // A redrawn control that vanished for good is not there.
     const labels = Object.keys(screen.controls ?? {}).filter(
       (label) =>
-        !(screen.vanishOnRedraw ?? []).includes(label) ||
-        (screen.redraw?.[label] ?? 0) > 0
+        !this.vanished.has(label) &&
+        (!(screen.vanishOnRedraw ?? []).includes(label) ||
+          (screen.redraw?.[label] ?? 0) > 0)
     );
     const shell = new Set([...(screen.shell ?? []), ...this.menu]);
     const texts = (this.added.get(this.current) ?? []).map((text) => ({
@@ -231,6 +240,7 @@ class FakePage {
     if ((fn as unknown) === inspectPage) {
       // A reading tags the controls afresh.
       this.gone.clear();
+      this.hidden.clear();
       const screen = this.screen();
       if ((screen.tabsLate ?? 0) > 0) {
         screen.tabsLate = (screen.tabsLate as number) - 1;
@@ -241,9 +251,26 @@ class FakePage {
       this.taggedTabs = inspection.tabs.map(({ label }) => label);
       return inspection as R;
     }
-    if ((fn as unknown) === settlePage) return true as R;
-    if ((fn as unknown) === isShown)
+    if ((fn as unknown) === settlePage) {
+      // The screen redraws while it settles: the tags taken before go stale.
+      if (
+        this.hovered !== undefined &&
+        (this.screen().vanishOnSettle ?? []).includes(this.hovered)
+      )
+        this.vanished.add(this.hovered);
+      for (const [label, left] of Object.entries(
+        this.screen().hideOnSettle ?? {}
+      )) {
+        if (left > 0 && this.tagged.includes(label)) this.hidden.add(label);
+      }
+      return true as R;
+    }
+    if ((fn as unknown) === isShown) {
+      const label = this.labelAt(String(arg));
+      if (label !== undefined)
+        return (!this.gone.has(label) && !this.hidden.has(label)) as R;
       return (this.screen().asksDiscard ?? false) as R;
+    }
     if ((fn as unknown) === inspectTours) {
       const tours = this.screen().tours ?? {};
       if (arg === "list")
@@ -335,6 +362,12 @@ class FakePage {
 
   /** Labels whose tagged node went away (see `redraw`). */
   readonly gone = new Set<string>();
+  /** The control the last hover was on. */
+  hovered: string | undefined = undefined;
+  /** Labels the screen dropped while it settled (see `vanishOnSettle`). */
+  readonly vanished = new Set<string>();
+  /** Labels whose tagged node is still there but hidden (see `hideOnSettle`). */
+  readonly hidden = new Set<string>();
   /** The control labels as the last reading tagged them. */
   tagged: string[] = [];
   taggedTabs: string[] = [];
@@ -342,6 +375,7 @@ class FakePage {
   locator = (selector: string): QaLocator => ({
     hover: async () => {
       this.guard();
+      this.hovered = this.labelAt(selector);
       if (this.hoverFails) throw new Error("hover timeout");
     },
     click: async () => {
@@ -355,6 +389,13 @@ class FakePage {
       const label = this.labelAt(selector);
       const left =
         label === undefined ? 0 : (this.screen().redraw?.[label] ?? 0);
+      if (label !== undefined && this.hidden.has(label)) {
+        const hides = this.screen().hideOnSettle as Record<string, number>;
+        hides[label] = (hides[label] as number) - 1;
+        throw new Error(
+          `locator.click: Timeout 5000ms exceeded.\nwaiting for ${selector}\n  - element is not visible`
+        );
+      }
       if (label !== undefined && left > 0) {
         (this.screen().redraw as Record<string, number>)[label] = left - 1;
         this.gone.add(label);

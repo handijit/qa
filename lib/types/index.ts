@@ -222,6 +222,19 @@ type RuleSpec = {
    */
   rhythm?: string;
   /**
+   * A card's inner padding (R2, R3): a CSS `padding` the page resolves. Text, a control or a
+   * frame closer to its card's border is `layout.card-padding`. Default
+   * `var(--app-card-padding, var(--hd-space-5, 20px) var(--hd-space-6, 24px))`.
+   */
+  cardPadding?: string;
+  /**
+   * The largest heading inside a card, a CSS length (TASARIM §6: a card title is 18 px); a larger
+   * one is `layout.card-heading`. Default `var(--hd-type-title-4-size, 1.125rem)`.
+   */
+  cardHeading?: string;
+  /** The corner that makes a framed block a card. Default `var(--hd-radius-md, 14px)`. */
+  cardRadius?: string;
+  /**
    * Labels of a read-only value that names another record (R5): its value must be a link.
    * Default Müşteri, Tedarikçi, Araç, Plaka, Cihaz, Belge, Fatura, İş emri, Sipariş, Tahsilat,
    * Usta, Personel.

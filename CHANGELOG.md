@@ -7,6 +7,41 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.6.0] - 2026-12-17
+
+### Added
+
+- **Content inside a card keeps the card's padding (`layout.card-padding`, R2, R3).** The
+  Eklentiler cards of subscription 2.3.0 had their name, text, price and button on the card's
+  border, and nothing flagged it: `layout.bare-content` only asks whether content stands on the
+  page's ground (it stood in a card), and `layout.touching-blocks` only measures blocks against
+  each other, never against the card around them. Now text, a control or a framed block closer to
+  its card's border than the card padding (`rules.cardPadding`, default app-kit's
+  `--app-card-padding`; the least of its two values, as TASARIM's "20–24") is a finding, the
+  side named. A card is a block with a line all round and the card's corner (`rules.cardRadius`,
+  `--hd-radius-md`); a tinted lane is not. A band across the card (a sticky footer, the list's
+  count line) is the card's own: what is in it is measured beside only. A table and what a
+  scrolling box cuts are left out.
+- **A card's heading is a card title (`layout.card-heading`).** A heading below level 1 inside a
+  card larger than `rules.cardHeading` (default `--hd-type-title-4-size`, 18 px): the Eklentiler
+  card names were the browser's 24 px `h2`.
+
+### Fixed
+
+- **The every-button sentinel failed at random under load ("Tıklanamadı: locator.click: Timeout
+  5000ms exceeded" on "Stok hareketleri 97", "Osman Kurt", "İleri").** It tagged a control, then
+  hovered it and waited for the screen to settle, and clicked the tag: a screen still drawing
+  (its list or counts arriving late from main) redrew in that wait and left the tag on a node it
+  had dropped or hidden, and the click waited its whole timeout. 3.2.2 retried only a node that
+  had gone; a hidden one still in the document was reported. The tag is now taken after the hover
+  and the settle, right before the click, and a node that went away or is no longer drawn when the
+  click fails is read and clicked again; a control that is drawn and cannot be clicked is still
+  the finding. Menu and tab clicks use the same test.
+- **A loading screen counted as settled ("Sekmelerde Tümü yok").** The settle waited for the DOM
+  to be still; a screen waiting for its data changes nothing, so under load it was read before
+  its tabs and rows came. A drawn `aria-busy="true"` (app-kit's loading skeleton) now holds the
+  settle, up to its longest wait.
+
 ## [3.5.0] - 2026-12-16
 
 ### Added

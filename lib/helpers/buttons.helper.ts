@@ -1,5 +1,6 @@
 import scanText from "../modules/scan-text";
 import type { ControlInfo, PageInspection } from "../probes/inspect-page";
+import isShown from "../probes/is-shown";
 import watchMutations from "../probes/watch-mutations";
 import type { RunContext } from "../types/run-context";
 import { recordProblems } from "./problems.helper";
@@ -149,9 +150,10 @@ const clickScreen = async (
     const cause = `"${control.label}" tıklanınca`;
     try {
       if (index > 0) await reopen(page, config, screen, context.baseUrl);
-      // The control is found by its key and tagged afresh for each try: a screen that draws it
-      // anew between the reading and the click (a list whose data arrives late, under load)
-      // drops the tag with the old node, and the click would wait for nothing (3.2.2).
+      // The control is found by its key and tagged right before each click, after the hover
+      // and the settle: a screen still drawing (a list or its counts arriving late, under load)
+      // redraws while it settles, and a tag taken before that may sit on a node the app has
+      // dropped or hidden; the click then waits its whole timeout on it (3.2.2, 3.6).
       let before = await inspect(page, config);
       let target = before.controls.find(({ key }) => key === control.key);
       if (target === undefined) continue;
@@ -161,35 +163,52 @@ const clickScreen = async (
         session.effects + ((await config.app.nativeEffects?.(page)) ?? 0);
       let effects = await effectsNow();
       let failure: Error | null = null;
+      let isGone = false;
       for (let attempt = 0; attempt < CLICK_TRIES; attempt += 1) {
         if (attempt > 0) {
           await settle(page);
           before = await inspect(page, config);
-          const again = before.controls.find(({ key }) => key === control.key);
-          if (again === undefined) break;
-          target = again;
         }
-        const locator = page.locator(
-          `[data-qa-control="${before.controls.indexOf(target)}"]`
-        );
-        await locator.hover(HOVER).catch(() => undefined);
+        const hovered = before.controls.find(({ key }) => key === control.key);
+        if (hovered === undefined) {
+          isGone = true;
+          break;
+        }
+        await page
+          .locator(`[data-qa-control="${before.controls.indexOf(hovered)}"]`)
+          .hover(HOVER)
+          .catch(() => undefined);
         await settle(page);
+        before = await inspect(page, config);
+        const fresh = before.controls.find(({ key }) => key === control.key);
+        if (fresh === undefined) {
+          isGone = true;
+          break;
+        }
+        target = fresh;
+        const selector = `[data-qa-control="${before.controls.indexOf(target)}"]`;
         session.drain();
         known = textMessages(context, before.texts);
         effects = await effectsNow();
         await page.evaluate(watchMutations, "arm");
         try {
-          await locator.click(CLICK);
+          await page.locator(selector).click(CLICK);
           failure = null;
           break;
         } catch (error) {
           failure = error as Error;
-          // Only a control that went away with its node is tried again; one that is there and
-          // cannot be clicked (covered, never enabled) is the finding.
-          if (CLOSED.test(failure.message) || (await locator.count()) > 0)
+          // Only a control whose node went away or was hidden while the click waited is read
+          // and tried again; one that is there, drawn, and cannot be clicked (covered, never
+          // enabled) is the finding.
+          if (
+            CLOSED.test(failure.message) ||
+            (await page.evaluate(isShown, selector))
+          )
             break;
         }
       }
+      // Drawn away for good (a row that left the list): nothing to judge.
+      if (isGone && failure === null) continue;
       if (failure !== null) {
         log.add({
           ...place,

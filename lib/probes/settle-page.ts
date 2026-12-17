@@ -27,10 +27,18 @@ const settlePage = ({ quietMs, maxMs }: SettleOptions): Promise<boolean> =>
     document.addEventListener("scroll", onScroll, true);
     const frame = (): Promise<void> =>
       new Promise((done) => requestAnimationFrame(() => done()));
+    // 3.6: a screen that says it is loading (`aria-busy`, app-kit's skeleton while its data comes
+    // from main) is not settled: no DOM changes while it waits, but its content is still to come.
+    // Under load the wait outlasted the quiet time, so the tabs and rows were read before they
+    // were drawn ("Sekmelerde Tümü yok"). Only a drawn busy mark counts.
+    const isBusy = (): boolean =>
+      Array.from(document.querySelectorAll('[aria-busy="true"]')).some(
+        (element) => element.getClientRects().length > 0
+      );
     const check = (): void => {
       const now = Date.now();
       const timedOut = now - started >= maxMs;
-      if (now - last < quietMs && !timedOut) {
+      if ((now - last < quietMs || isBusy()) && !timedOut) {
         setTimeout(check, Math.min(50, quietMs));
         return;
       }

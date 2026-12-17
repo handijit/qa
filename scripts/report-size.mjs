@@ -7,7 +7,8 @@ const BUDGETS = {
   // 3.1: the order rules (R1–R4) and their probes (30.6 kB measured).
   // 3.3: balance, flaky-click and native-box checks (33.1 kB measured).
   // 3.5: the tour-animation checks (35.08 kB measured on Linux).
-  "build/index.mjs": 36_500,
+  // 3.6: the card padding and heading rules, the settle-then-tag click (37.77 kB measured).
+  "build/index.mjs": 39_000,
 };
 const OUTPUTS = [
   ...Object.keys(BUDGETS),

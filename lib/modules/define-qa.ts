@@ -23,6 +23,11 @@ const RULES = {
   primary: '[class*="ui-button--primary"], [data-qa-primary]',
   content: 'main, [role="main"]',
   rhythm: "var(--hd-space-4, 16px)",
+  // A card's one padding (20 / 24, app-kit's token), its title's size and its corner (TASARIM §6).
+  cardPadding:
+    "var(--app-card-padding, var(--hd-space-5, 20px) var(--hd-space-6, 24px))",
+  cardHeading: "var(--hd-type-title-4-size, 1.125rem)",
+  cardRadius: "var(--hd-radius-md, 14px)",
   references: [
     "Müşteri",
     "Tedarikçi",
