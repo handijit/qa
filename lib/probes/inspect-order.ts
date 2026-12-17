@@ -31,7 +31,8 @@ type OrderOptions = {
 type OrderIssue = {
   /**
    * "layout.bare-content", "layout.touching-blocks", "layout.single-tab",
-   * "layout.clipped-placeholder", "layout.card-padding" or "layout.card-heading".
+   * "layout.clipped-placeholder", "layout.card-padding", "layout.card-heading" or
+   * "layout.card-actions".
    */
   rule: string;
   target: string;
@@ -562,6 +563,29 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
     if (card === null || !isCard(card)) continue;
     const size = parseFloat(getComputedStyle(heading).fontSize);
     if (size > headingMax + 0.5) tall.push({ item: heading, size });
+  }
+  // Cards side by side in one row, as tall as each other (a grid of add-ons, of plans): their
+  // action rows (a last block of controls only) line up at the foot, not where each card's text
+  // ends (3.7).
+  const rows = new Map<string, { card: Element; foot: number }[]>();
+  for (const card of inside.filter(isCard)) {
+    const last = Array.from(card.children).filter(isShown).at(-1);
+    if (last === undefined || !isControlOnly(last)) continue;
+    const frame = card.getBoundingClientRect();
+    const key = `${Math.round(frame.top)}:${Math.round(frame.bottom)}`;
+    rows.set(key, [
+      ...(rows.get(key) ?? []),
+      { card, foot: last.getBoundingClientRect().bottom },
+    ]);
+  }
+  for (const row of rows.values()) {
+    const feet = row.map(({ foot }) => foot);
+    if (row.length < 2 || Math.max(...feet) - Math.min(...feet) <= 1) continue;
+    issues.push({
+      rule: "layout.card-actions",
+      target: row.map(({ card }) => describe(card)).join(" | "),
+      detail: `${Math.round(Math.max(...feet) - Math.min(...feet))}px`,
+    });
   }
   if (tall.length > 0) {
     issues.push({

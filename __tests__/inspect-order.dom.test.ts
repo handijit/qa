@@ -539,6 +539,35 @@ describe("inspectOrder: inside a card (R2, R3, 3.6)", () => {
     ]);
   });
 
+  test("should find side-by-side cards whose action rows do not line up at the foot (3.7)", () => {
+    const row = (foot: number) => `
+      <main style="${GROUND}" data-box="260 72 1020 728">
+        <ul data-box="284 100 900 260">
+          <li data-box="284 100 290 260"><div style="${ROUND}" data-box="284 100 290 260">
+            <p data-box="309 121 240 60">Muhasebe aktarımı, uzun açıklama</p>
+            <div data-box="309 315 240 24"><button type="button" style="background-color: rgb(235, 238, 245)" data-box="309 315 120 24">Talep et ve öde</button></div>
+          </div></li>
+          <li data-box="600 100 290 260"><div style="${ROUND}" data-box="600 100 290 260">
+            <p data-box="625 121 240 20">SMS bildirimi</p>
+            <div data-box="625 ${foot - 24} 240 24"><button type="button" style="background-color: rgb(235, 238, 245)" data-box="625 ${foot - 24} 80 24">Satın al</button></div>
+          </div></li>
+          <li data-box="900 100 280 200"><div style="${ROUND}" data-box="900 100 280 200">
+            <p data-box="925 121 200 20">Başka satırda</p>
+            <div data-box="925 255 200 24"><button type="button" style="background-color: rgb(235, 238, 245)" data-box="925 255 80 24">Aç</button></div>
+          </div></li>
+        </ul>
+      </main>`;
+    expect(inspect(row(339)).issues).toEqual([]);
+    expect(inspect(row(169)).issues).toEqual([
+      {
+        rule: "layout.card-actions",
+        target:
+          'div "Muhasebe aktarımı, uzun açıklama Talep e" | div "SMS bildirimi Satın al"',
+        detail: "170px",
+      },
+    ]);
+  });
+
   test("should find a page-sized heading in a card and leave the record's level-1 title", () => {
     const { issues } = inspect(`
       <main style="${GROUND}" data-box="260 72 1020 728">

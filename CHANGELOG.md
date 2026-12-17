@@ -7,6 +7,16 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.7.0] - 2026-12-17
+
+### Added
+
+- **Side-by-side cards keep their actions on one line (`layout.card-actions`).** Cards in one row
+  of equal height (a grid of add-ons or plans) whose last block is controls only must end that
+  block at the same height: an action row that floats under each card's text instead of sitting
+  at the foot is a finding, with the spread in pixels. subscription 2.3.1's Eklentiler cards pin it
+  (`margin-top: auto`); without it the row spreads 44 px.
+
 ## [3.6.1] - 2026-12-17
 
 ### Fixed

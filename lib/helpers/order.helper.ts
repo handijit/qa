@@ -18,6 +18,8 @@ const MESSAGES: Record<string, string> = {
     "Alanın yer tutucusu kesik: kullanıcı ipucunu tam okuyamıyor",
   "layout.card-padding":
     "Kartın içeriği kenara değiyor: yazı ve düğmeler kartın iç boşluğu kadar içeride durmalı",
+  "layout.card-actions":
+    "Yan yana kartların düğmeleri hizasız: eylem satırı kartın dibinde durmalı",
   "layout.card-heading":
     "Kartta sayfa boyunda başlık: kart başlığı 18 px'tir (title-4)",
 };
