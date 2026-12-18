@@ -4,6 +4,8 @@ import { writeFileSync } from "node:fs";
 
 import { encodePng } from "../../lib/helpers/png.helper";
 import countInput from "../../lib/probes/count-input";
+import inspectFields from "../../lib/probes/inspect-fields";
+import type { FieldsInspection } from "../../lib/probes/inspect-fields";
 import inspectForm from "../../lib/probes/inspect-form";
 import type { FormProbe, FormReading } from "../../lib/probes/inspect-form";
 import inspectMenus from "../../lib/probes/inspect-menus";
@@ -78,6 +80,8 @@ type FakeScreen = {
   menus?: { items: string[][]; print?: boolean; fail?: number };
   /** 3.8: the navigation probe's reading (default: Back on screen, no arrow, no dialog). */
   nav?: Partial<NavInspection>;
+  /** 3.9: the fields probe's reading (default: Turkish, no date field, nothing ungrouped). */
+  fields?: Partial<FieldsInspection>;
   /** 3.8: where Back goes (default the screen before, the history); "fail" cannot be clicked. */
   back?: string;
   /**
@@ -321,6 +325,13 @@ class FakePage {
       } as R;
     }
     if ((fn as unknown) === countInput) return undefined as R;
+    if ((fn as unknown) === inspectFields)
+      return {
+        language: "tr-TR",
+        dateFields: 0,
+        ungrouped: [],
+        ...this.screen().fields,
+      } satisfies FieldsInspection as R;
     if ((fn as unknown) === inspectNav)
       return {
         back: { disabled: false },

@@ -40,6 +40,7 @@ const DEFAULTS: Record<string, Severity> = {
   "link.reference-text": "high",
   "text.balance-label": "high",
   "format.negative-money": "high",
+  "format.date-locale": "high",
   "nav.back-missing": "high",
   "nav.back-history": "high",
   "nav.crumb-arrow": "high",

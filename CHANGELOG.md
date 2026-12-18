@@ -7,6 +7,19 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.9.0] - 2026-12-19
+
+### Added
+
+- **Dates and numbers (TASARIM §9, owner, 18 Dec 2026).** On every screen, size and theme:
+  `format.date-locale` (high): a date or time field while the page's language is not Turkish
+  ("mm/dd/yyyy" on an English computer); `format.ungrouped-number` (medium): a one-line field whose
+  value or placeholder is a bare quantity of four digits or more ("48250" for "48.250"). A field
+  labelled as a code, number, year, phone, plate, IBAN, VKN or TCKN, one starting with 0, and one
+  marked `data-qa-code` is written as it is.
+- `qaLaunchEnv()` and `QA_LAUNCH_ARGS`: a launched program runs in Turkish and Istanbul's time in
+  every theme and on every computer (`_electron.launch({ env: qaLaunchEnv(), args: [...QA_LAUNCH_ARGS, …] })`).
+
 ## [3.8.2] - 2026-12-18
 
 ### Fixed

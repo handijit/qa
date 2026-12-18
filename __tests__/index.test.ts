@@ -10,6 +10,8 @@ const EXPECTED_EXPORTS = [
   "DEFAULT_VIEWPORTS",
   "defineQa",
   "electronHooks",
+  "QA_LAUNCH_ARGS",
+  "qaLaunchEnv",
   "renderMarkdown",
   "runQa",
   "scanText",

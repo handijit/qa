@@ -9,7 +9,8 @@ const BUDGETS = {
   // 3.5: the tour-animation checks (35.08 kB measured on Linux).
   // 3.6: the card padding and heading rules, the settle-then-tag click (37.77 kB measured).
   // 3.8: Back, the crumb and Enter, their two probes (40.25 kB measured).
-  "build/index.mjs": 41_500,
+  // 3.9: the date and number rules, the launch environment (41.87 kB measured).
+  "build/index.mjs": 43_000,
 };
 const OUTPUTS = [
   ...Object.keys(BUDGETS),

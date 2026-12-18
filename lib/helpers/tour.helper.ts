@@ -13,6 +13,7 @@ import {
   checkScreenNav,
   hasEnterField,
 } from "./nav.helper";
+import { checkFields } from "./fields.helper";
 import { checkOrder, checkPrint, checkWidths } from "./order.helper";
 import type { Widths } from "./order.helper";
 import { recordProblems } from "./problems.helper";
@@ -239,6 +240,11 @@ const tourScreen = async (
         { screen: screen.name, viewport: sizeOf(viewport), theme },
         widths
       );
+      await checkFields(context, {
+        screen: screen.name,
+        viewport: sizeOf(viewport),
+        theme,
+      });
       await compareShot(context, shot, screen.name);
       record.shots.push(shot);
     }

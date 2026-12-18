@@ -50,6 +50,8 @@ import type {
   ViewportSetter,
 } from "./types";
 
+import { QA_LAUNCH_ARGS, qaLaunchEnv } from "./helpers/fields.helper";
+
 export {
   assertQaPassed,
   DEFAULT_ALLOW,
@@ -58,6 +60,8 @@ export {
   DEFAULT_VIEWPORTS,
   defineQa,
   electronHooks,
+  QA_LAUNCH_ARGS,
+  qaLaunchEnv,
   renderMarkdown,
   runQa,
   scanText,

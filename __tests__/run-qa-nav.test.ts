@@ -216,3 +216,56 @@ describe("runQa: Back, the crumb and Enter (3.8, S1 and S2)", () => {
     expect(fake.pressed).not.toContain("Enter");
   });
 });
+
+describe("runQa: dates and numbers (3.9)", () => {
+  test("a date field not in Turkish and an ungrouped quantity are findings", async () => {
+    const fake = new FakePage(
+      {
+        Bugün: {
+          url: "app://x/#/",
+          fields: {
+            language: "en-US",
+            dateFields: 1,
+            ungrouped: [{ label: "Kilometre", text: "48250" }],
+          },
+        },
+        Müşteriler: {
+          url: "app://x/#/m",
+          fields: { dateFields: 1, ungrouped: [{ label: "", text: "1234" }] },
+        },
+      },
+      "Bugün",
+      ["Bugün", "Müşteriler"]
+    );
+    const report = await run(fake, { routes: MENU });
+    expect(
+      report.findings
+        .filter((finding) => finding.rule.startsWith("format."))
+        .map(
+          (finding) => `${finding.screen} | ${finding.rule} | ${finding.target}`
+        )
+    ).toEqual([
+      "Bugün | format.date-locale | en-US",
+      "Bugün | format.ungrouped-number | Kilometre",
+      "Müşteriler | format.ungrouped-number | 1234",
+    ]);
+  });
+
+  test("qaLaunchEnv: Turkish and Istanbul's time, never ELECTRON_RUN_AS_NODE", async () => {
+    const { qaLaunchEnv, QA_LAUNCH_ARGS } = await import("../lib/index");
+    expect(
+      qaLaunchEnv(
+        { PATH: "/bin", ELECTRON_RUN_AS_NODE: "1", NONE: undefined },
+        { X: "1" }
+      )
+    ).toEqual({
+      PATH: "/bin",
+      TZ: "Europe/Istanbul",
+      LANG: "tr_TR.UTF-8",
+      LC_ALL: "tr_TR.UTF-8",
+      X: "1",
+    });
+    expect(qaLaunchEnv().TZ).toBe("Europe/Istanbul");
+    expect(QA_LAUNCH_ARGS).toEqual(["--lang=tr-TR"]);
+  });
+});
