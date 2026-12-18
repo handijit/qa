@@ -96,18 +96,17 @@ const checkBackHistory = async (
 /**
  * S2 on a dialog screen, while its dialog is open: Enter in its first one-line field does
  * something (saves, or shows the errors); when the dialog stays with errors, the focus is on the
- * first invalid field. Returns whether Enter was pressed (the screen is then reopened).
+ * first invalid field. Runs after the tour (3.8.2): Enter may save.
  */
 const checkEnter = async (
   context: RunContext,
   screen: ScreenRef
-): Promise<boolean> => {
+): Promise<void> => {
   const { page } = context;
-  if (screen.dialog === undefined) return false;
   const marked = (await page.evaluate(inspectForm, {
     action: "mark",
   })) as FormReading;
-  if (marked.field === null) return false;
+  if (marked.field === null) return;
   await page.locator("[data-qa-enter]").click({ timeout: 5000 });
   await page.evaluate(watchMutations, "arm");
   await page.keyboard.press("Enter");
@@ -124,7 +123,7 @@ const checkEnter = async (
       message: `"${marked.field}" alanında Enter hiçbir şey yapmadı: tek satırlık alanda Enter formun ana eylemini çalıştırır`,
       target: marked.field,
     });
-    return true;
+    return;
   }
   if (after.isOpen && after.hasInvalid && !after.isFocusOnFirstInvalid) {
     context.log.add({
@@ -136,7 +135,18 @@ const checkEnter = async (
       target: marked.field,
     });
   }
-  return true;
 };
 
-export { checkBackHistory, checkEnter, checkScreenNav };
+/** Whether the open dialog of a dialog screen has a one-line field for the Enter check. */
+const hasEnterField = async (
+  context: RunContext,
+  screen: ScreenRef
+): Promise<boolean> => {
+  if (screen.dialog === undefined) return false;
+  const marked = (await context.page.evaluate(inspectForm, {
+    action: "mark",
+  })) as FormReading;
+  return marked.field !== null;
+};
+
+export { checkBackHistory, checkEnter, checkScreenNav, hasEnterField };

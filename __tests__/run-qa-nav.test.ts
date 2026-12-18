@@ -167,4 +167,52 @@ describe("runQa: Back, the crumb and Enter (3.8, S1 and S2)", () => {
     ]);
     expect(fake.pressed).toContain("Enter");
   });
+
+  test("3.8.2: Enter runs after the tour; a dialog gone by then or without a field is skipped", async () => {
+    let opens = 0;
+    const fake: FakePage = new FakePage(
+      {
+        Bugün: { url: "app://x/#/" },
+        Var: { url: "app://x/#/1", escapeTo: "Bugün", form: { field: "Ad" } },
+        Yok: { url: "app://x/#/2", escapeTo: "Bugün", form: { field: null } },
+      },
+      "Bugün",
+      ["Bugün"]
+    );
+    const report = await run(fake, {
+      routes: [
+        {
+          name: "A",
+          open: { menu: "Bugün" },
+          dialogs: [
+            {
+              name: "Yeni",
+              open: async () => {
+                opens += 1;
+                fake.current = opens === 1 ? "Var" : "Yok";
+              },
+            },
+          ],
+        },
+        {
+          name: "B",
+          open: { menu: "Bugün" },
+          dialogs: [
+            {
+              name: "Gider",
+              open: async () => {
+                opens += 1;
+                if (opens > 3) throw new Error("gone");
+                fake.current = "Var";
+              },
+            },
+          ],
+        },
+      ],
+    });
+    expect(report.findings.filter((f) => f.rule.startsWith("form."))).toEqual(
+      []
+    );
+    expect(fake.pressed).not.toContain("Enter");
+  });
 });

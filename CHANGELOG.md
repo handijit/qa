@@ -7,6 +7,15 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.8.2] - 2026-12-18
+
+### Fixed
+
+- The Enter check ran in the middle of the tour; Enter saved (a collection) and the next opening of
+  the same dialog failed, which stopped the whole run. Dialogs with a one-line field are noted
+  during the tour and checked after it, like the sentinel; a dialog an earlier Enter took away is
+  skipped.
+
 ## [3.8.1] - 2026-12-18
 
 ### Fixed

@@ -7,7 +7,12 @@ import type { PageInspection } from "../probes/inspect-page";
 import type { Place, ScreenRecord, Shot, Theme, Viewport } from "../types";
 import type { RunContext } from "../types/run-context";
 import { decodePng, diffImages, encodePng } from "./png.helper";
-import { checkBackHistory, checkEnter, checkScreenNav } from "./nav.helper";
+import {
+  checkBackHistory,
+  checkEnter,
+  checkScreenNav,
+  hasEnterField,
+} from "./nav.helper";
 import { checkOrder, checkPrint, checkWidths } from "./order.helper";
 import type { Widths } from "./order.helper";
 import { recordProblems } from "./problems.helper";
@@ -183,7 +188,8 @@ const tourScreen = async (
   screen: ScreenRef,
   files: Set<string>,
   shoot: boolean,
-  widths: Widths
+  widths: Widths,
+  enterScreens: ScreenRef[] = []
 ): Promise<PageInspection | null> => {
   const { page, config } = context;
   try {
@@ -241,8 +247,7 @@ const tourScreen = async (
   await config.app.setTheme(page, config.themes[0] as Theme);
   await settle(page);
   await checkScreenNav(context, screen.name);
-  if (await checkEnter(context, screen))
-    await reopen(page, config, screen, context.baseUrl);
+  if (await hasEnterField(context, screen)) enterScreens.push(screen);
   await checkPrint(context, screen.name);
   recordProblems(context, { screen: screen.name });
   context.screens.push(record);
@@ -299,10 +304,18 @@ const runTour = async (
   const found: string[] = [];
   const files = new Set<string>();
   const widths: Widths = new Map();
+  const enterScreens: ScreenRef[] = [];
   let discovered = 0;
   for (let index = 0; index < screens.length; index += 1) {
     const screen = screens[index] as ScreenRef;
-    const inspection = await tourScreen(context, screen, files, shoot, widths);
+    const inspection = await tourScreen(
+      context,
+      screen,
+      files,
+      shoot,
+      widths,
+      enterScreens
+    );
     if (inspection !== null) {
       toured.push(screen);
       visited.add(inspection.url);
@@ -320,7 +333,18 @@ const runTour = async (
     }
   }
   checkWidths(context, widths);
-  if (shoot) await checkBackHistory(context, toured);
+  if (shoot) {
+    // 3.8.2: Enter may save, so its check runs after every screen was read, like the sentinel.
+    for (const screen of enterScreens) {
+      try {
+        await reopen(page, config, screen, context.baseUrl);
+        await checkEnter(context, screen);
+      } catch {
+        // A dialog an earlier Enter took away (its record was settled) has nothing to check.
+      }
+    }
+    await checkBackHistory(context, toured);
+  }
   return toured;
 };
 
