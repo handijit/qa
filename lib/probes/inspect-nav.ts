@@ -20,9 +20,9 @@ type NavInspection = {
   hasDialog: boolean;
 };
 
-const ARROW = /[←‹«⟵⇐]/u;
-
 const inspectNav = ({ back, crumb }: NavOptions): NavInspection => {
+  // Inside the body: Playwright sends only the function into the page.
+  const ARROW = /[←‹«⟵⇐]/u;
   const isShown = (element: Element): boolean => {
     const rect = element.getBoundingClientRect();
     if (rect.width < 1 || rect.height < 1) return false;

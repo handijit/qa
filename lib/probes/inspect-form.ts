@@ -21,20 +21,20 @@ type FormReading = {
   isFocusOnFirstInvalid: boolean;
 };
 
-const NOT_TEXT = [
-  "button",
-  "checkbox",
-  "color",
-  "file",
-  "hidden",
-  "image",
-  "radio",
-  "range",
-  "reset",
-  "submit",
-];
-
 const inspectForm = (probe: FormProbe): FormReading => {
+  // Inside the body: Playwright sends only the function into the page.
+  const NOT_TEXT = [
+    "button",
+    "checkbox",
+    "color",
+    "file",
+    "hidden",
+    "image",
+    "radio",
+    "range",
+    "reset",
+    "submit",
+  ];
   const dialog = (): Element | null =>
     document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]');
   const result: FormReading = {

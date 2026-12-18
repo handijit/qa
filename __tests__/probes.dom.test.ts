@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import countInput from "../lib/probes/count-input";
+import inspectForm from "../lib/probes/inspect-form";
+import inspectNav from "../lib/probes/inspect-nav";
 import settlePage from "../lib/probes/settle-page";
 import watchMutations from "../lib/probes/watch-mutations";
 
@@ -149,5 +151,22 @@ describe("probes from their own source", () => {
     )() as typeof watchMutations;
     expect(watch("arm")).toBe(0);
     expect(watch("read")).toBe(0);
+  });
+
+  test("3.8.1: the nav and form probes run from their own source (3.8.0 read a constant outside)", () => {
+    const nav = new Function(
+      `return (${inspectNav.toString()})`
+    )() as typeof inspectNav;
+    document.body.innerHTML =
+      '<nav data-qa-crumb><a>← Liste</a></nav><dialog open><input aria-label="Ad" /></dialog>';
+    expect(() =>
+      nav({ back: "[data-qa-back]", crumb: "[data-qa-crumb]" })
+    ).not.toThrow();
+    const form = new Function(
+      `return (${inspectForm.toString()})`
+    )() as typeof inspectForm;
+    expect(() => form({ action: "mark" })).not.toThrow();
+    expect(() => form({ action: "read" })).not.toThrow();
+    document.body.innerHTML = "";
   });
 });

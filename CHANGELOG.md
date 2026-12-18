@@ -7,6 +7,14 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.8.1] - 2026-12-18
+
+### Fixed
+
+- `inspectNav` and `inspectForm` read a constant from outside their body; Playwright sends only the
+  function into the page, so the tour stopped with "NOT_TEXT is not defined". Both are
+  self-contained now; a test rebuilds them from their source and runs them.
+
 ## [3.8.0] - 2026-12-18
 
 ### Added
