@@ -44,6 +44,8 @@ const RULES = {
   ],
   balanceExempt: [] as (string | RegExp)[],
   discardDialog: '[data-testid="ui-form-discard"]',
+  back: "[data-qa-back]",
+  crumb: '.hd-shell-bar__crumb, [data-qa-crumb], nav[aria-label="Sayfa yolu"]',
 };
 
 // Action names that say what a control does, not where it goes.

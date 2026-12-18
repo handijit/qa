@@ -1,0 +1,170 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { beforeEach, describe, expect, test } from "vitest";
+
+import defineQa from "../lib/modules/define-qa";
+import runQa from "../lib/modules/run-qa";
+import type { QaDefinition, QaReport } from "../lib/types";
+import { asPage, FakePage } from "./support/fake-page";
+
+let out: string;
+beforeEach(() => {
+  out = mkdtempSync(join(tmpdir(), "qa-nav-"));
+});
+
+const run = (
+  fake: FakePage,
+  definition: Partial<QaDefinition> = {},
+  surface: "desktop" | "web" = "desktop"
+): Promise<QaReport> =>
+  runQa(
+    asPage(fake),
+    defineQa({
+      app: { name: "Fake", surface },
+      viewports: [{ width: 1280, height: 800 }],
+      themes: ["light"],
+      discover: { links: false },
+      ...definition,
+    }),
+    { out, checks: ["tour"] }
+  );
+
+const rules = (report: QaReport): string[] =>
+  report.findings.map((finding) => `${finding.screen} | ${finding.rule}`);
+
+const MENU = [
+  { name: "Bugün", open: { menu: "Bugün" } },
+  { name: "Müşteriler", open: { menu: "Müşteriler" } },
+];
+
+describe("runQa: Back, the crumb and Enter (3.8, S1 and S2)", () => {
+  test("a program with Back on every screen, walking the history, passes", async () => {
+    const fake = new FakePage(
+      { Bugün: { url: "app://x/#/" }, Müşteriler: { url: "app://x/#/m" } },
+      "Bugün",
+      ["Bugün", "Müşteriler"]
+    );
+    expect(rules(await run(fake, { routes: MENU }))).toEqual([]);
+  });
+
+  test("a missing Back, an arrow in the crumb and a Back to a fixed page are findings", async () => {
+    const fake = new FakePage(
+      {
+        Bugün: { url: "app://x/#/", nav: { back: null } },
+        Müşteriler: {
+          url: "app://x/#/m",
+          nav: { crumbArrow: "← Bugün" },
+          back: "Ayarlar",
+        },
+        Ayarlar: { url: "app://x/#/a" },
+      },
+      "Bugün",
+      ["Bugün", "Müşteriler"]
+    );
+    expect(rules(await run(fake, { routes: MENU })).sort()).toEqual([
+      "Bugün | nav.back-missing",
+      "Müşteriler | nav.back-history",
+      "Müşteriler | nav.crumb-arrow",
+    ]);
+  });
+
+  test("a Back that cannot be clicked is a finding; a web page is not checked", async () => {
+    const screens = {
+      Bugün: { url: "app://x/#/", nav: { back: null } },
+      Müşteriler: { url: "app://x/#/m", back: "fail" },
+    };
+    const fake = new FakePage(screens, "Bugün", ["Bugün", "Müşteriler"]);
+    expect(rules(await run(fake, { routes: MENU }))).toContain(
+      "Müşteriler | nav.back-history"
+    );
+    const web = new FakePage(screens, "Bugün", ["Bugün", "Müşteriler"]);
+    expect(rules(await run(web, { routes: MENU }, "web"))).toEqual([]);
+  });
+
+  test("Back is not looked for behind a dialog, and screens of one heading are not compared", async () => {
+    const fake = new FakePage(
+      {
+        Bugün: {
+          url: "app://x/#/",
+          heading: "Ana",
+          nav: { back: null, hasDialog: true },
+        },
+        Müşteriler: { url: "app://x/#/m", heading: "Ana", back: "Bugün" },
+      },
+      "Bugün",
+      ["Bugün", "Müşteriler"]
+    );
+    expect(rules(await run(fake, { routes: MENU }))).toEqual([]);
+  });
+
+  test("Enter in a dialog's field: nothing happening and the focus left behind are findings", async () => {
+    const dialogRoute = (name: string, target: string) => ({
+      name,
+      open: { menu: "Bugün" },
+      dialogs: [
+        {
+          name: "Yeni",
+          open: async () => {
+            fake.current = target;
+          },
+        },
+      ],
+    });
+    const fake: FakePage = new FakePage(
+      {
+        Bugün: { url: "app://x/#/" },
+        Ölü: { url: "app://x/#/1", escapeTo: "Bugün", form: { field: "Ad" } },
+        Odak: {
+          url: "app://x/#/2",
+          escapeTo: "Bugün",
+          form: {
+            field: "Ad",
+            enter: { mutate: true },
+            reading: { hasInvalid: true },
+          },
+        },
+        Kayıt: {
+          url: "app://x/#/3",
+          escapeTo: "Bugün",
+          form: {
+            field: "Ad",
+            enter: { go: "Bugün" },
+            reading: { isOpen: false },
+          },
+        },
+        Doğru: {
+          url: "app://x/#/4",
+          escapeTo: "Bugün",
+          form: {
+            field: "Ad",
+            enter: { mutate: true },
+            reading: { hasInvalid: true, isFocusOnFirstInvalid: true },
+          },
+        },
+        Alansız: {
+          url: "app://x/#/5",
+          escapeTo: "Bugün",
+          form: { field: null },
+        },
+      },
+      "Bugün",
+      ["Bugün"]
+    );
+    const report = await run(fake, {
+      routes: [
+        dialogRoute("A", "Ölü"),
+        dialogRoute("B", "Odak"),
+        dialogRoute("C", "Kayıt"),
+        dialogRoute("D", "Doğru"),
+        dialogRoute("E", "Alansız"),
+      ],
+    });
+    expect(rules(report).filter((rule) => rule.includes("form."))).toEqual([
+      "A › Yeni | form.enter-no-action",
+      "B › Yeni | form.enter-focus",
+    ]);
+    expect(fake.pressed).toContain("Enter");
+  });
+});

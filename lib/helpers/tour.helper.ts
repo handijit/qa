@@ -7,6 +7,7 @@ import type { PageInspection } from "../probes/inspect-page";
 import type { Place, ScreenRecord, Shot, Theme, Viewport } from "../types";
 import type { RunContext } from "../types/run-context";
 import { decodePng, diffImages, encodePng } from "./png.helper";
+import { checkBackHistory, checkEnter, checkScreenNav } from "./nav.helper";
 import { checkOrder, checkPrint, checkWidths } from "./order.helper";
 import type { Widths } from "./order.helper";
 import { recordProblems } from "./problems.helper";
@@ -239,6 +240,9 @@ const tourScreen = async (
   await config.app.setViewport(page, config.viewports[0] as Viewport);
   await config.app.setTheme(page, config.themes[0] as Theme);
   await settle(page);
+  await checkScreenNav(context, screen.name);
+  if (await checkEnter(context, screen))
+    await reopen(page, config, screen, context.baseUrl);
   await checkPrint(context, screen.name);
   recordProblems(context, { screen: screen.name });
   context.screens.push(record);
@@ -316,6 +320,7 @@ const runTour = async (
     }
   }
   checkWidths(context, widths);
+  if (shoot) await checkBackHistory(context, toured);
   return toured;
 };
 

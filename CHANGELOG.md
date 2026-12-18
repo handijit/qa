@@ -7,6 +7,18 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.8.0] - 2026-12-18
+
+### Added
+
+- **Back and Enter (owner, 18 Dec 2026, S1 and S2; TASARIM §2 and §5).** On a desktop program:
+  `nav.back-missing` (a screen without Back, `rules.back`, default `[data-qa-back]`, app-kit 6),
+  `nav.back-history` (once per run: a menu screen, then another, Back must bring the first back:
+  the history, not a fixed page), `nav.crumb-arrow` (an icon or an arrow in the crumb,
+  `rules.crumb`). On a dialog screen: Enter in its first one-line field must do something
+  (`form.enter-no-action`), and a save it refused must leave the focus on the first invalid field
+  (`form.enter-focus`). All high. Check families `nav` and `form`.
+
 ## [3.7.0] - 2026-12-17
 
 ### Added

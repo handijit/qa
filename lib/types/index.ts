@@ -16,7 +16,9 @@ type CheckId =
   | "primary"
   | "error"
   | "diff"
-  | "link";
+  | "link"
+  | "nav"
+  | "form";
 
 /** A colour scheme the screens are checked in. */
 type Theme = "light" | "dark";
@@ -245,6 +247,13 @@ type RuleSpec = {
    * signed amount may stand: a till's cash balance (Kasa). Default none.
    */
   balanceExempt?: (string | RegExp)[];
+  /**
+   * 3.8: Back of a desktop program's screen (TASARIM §2, S1): on every screen, walking the
+   * history. Default `[data-qa-back]` (app-kit 6).
+   */
+  back?: string;
+  /** 3.8: a crumb trail, which carries no arrow. Default app-kit's and ui's crumbs. */
+  crumb?: string;
   /**
    * 3.4.2: the "discard changes?" question of a dirty form (ui's `FORM_DISCARD_TEST_ID`); closing
    * dialogs answers it by its primary button. Default `[data-testid="ui-form-discard"]`.

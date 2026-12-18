@@ -4,7 +4,11 @@ import { writeFileSync } from "node:fs";
 
 import { encodePng } from "../../lib/helpers/png.helper";
 import countInput from "../../lib/probes/count-input";
+import inspectForm from "../../lib/probes/inspect-form";
+import type { FormProbe, FormReading } from "../../lib/probes/inspect-form";
 import inspectMenus from "../../lib/probes/inspect-menus";
+import inspectNav from "../../lib/probes/inspect-nav";
+import type { NavInspection } from "../../lib/probes/inspect-nav";
 import inspectOrder from "../../lib/probes/inspect-order";
 import inspectTours from "../../lib/probes/inspect-tours";
 import isShown from "../../lib/probes/is-shown";
@@ -72,6 +76,19 @@ type FakeScreen = {
   order?: OrderInspection;
   /** Menu buttons: each one's items; `print` a visible print button; `fail` a trigger that will not open. */
   menus?: { items: string[][]; print?: boolean; fail?: number };
+  /** 3.8: the navigation probe's reading (default: Back on screen, no arrow, no dialog). */
+  nav?: Partial<NavInspection>;
+  /** 3.8: where Back goes (default the screen before, the history); "fail" cannot be clicked. */
+  back?: string;
+  /**
+   * 3.8: the dialog's first one-line field and what Enter in it does: `mutate` changes the page,
+   * `go` opens another screen; `reading` is the form probe's reading after it.
+   */
+  form?: {
+    field: string | null;
+    enter?: { mutate?: boolean; go?: string };
+    reading?: Partial<FormReading>;
+  };
 };
 
 type FakeToggle = {
@@ -120,6 +137,10 @@ class FakePage {
   readonly clicked: string[] = [];
   /** The menu button opened last. */
   openMenu = -1;
+  /** 3.8: the screen before the last menu click, where Back returns. */
+  previous: string | null = null;
+  /** 3.8: the screen whose dialog field the form probe marked. */
+  formScreen = "";
   /** The tour running and its step. */
   tour: { id: string; step: number } | null = null;
   /** Extra texts added by clicks, per screen. */
@@ -300,6 +321,32 @@ class FakePage {
       } as R;
     }
     if ((fn as unknown) === countInput) return undefined as R;
+    if ((fn as unknown) === inspectNav)
+      return {
+        back: { disabled: false },
+        crumbArrow: null,
+        hasDialog: false,
+        ...this.screen().nav,
+      } satisfies NavInspection as R;
+    if ((fn as unknown) === inspectForm) {
+      // The reading is the marked dialog's, also after Enter moved to another screen.
+      if ((arg as FormProbe).action === "mark") this.formScreen = this.current;
+      const form = this.screens[this.formScreen]?.form;
+      if ((arg as FormProbe).action === "mark")
+        return {
+          field: form?.field ?? null,
+          isOpen: false,
+          hasInvalid: false,
+          isFocusOnFirstInvalid: false,
+        } satisfies FormReading as R;
+      return {
+        field: null,
+        isOpen: true,
+        hasInvalid: false,
+        isFocusOnFirstInvalid: false,
+        ...form?.reading,
+      } satisfies FormReading as R;
+    }
     if ((fn as unknown) === watchMutations) {
       if (arg === "arm") {
         this.mutations = 0;
@@ -332,6 +379,11 @@ class FakePage {
   keyboard = {
     press: async (key: string): Promise<void> => {
       this.pressed.push(key);
+      const enter = this.screen().form?.enter;
+      if (key === "Enter" && enter !== undefined) {
+        if (enter.mutate === true) this.mutations += 1;
+        if (enter.go !== undefined) this.current = enter.go;
+      }
       const back = this.screen().escapeTo;
       if (key === "Escape") this.openMenu = -1;
       if (key === "Escape") this.tour = null;
@@ -386,6 +438,13 @@ class FakePage {
         return;
       }
       if (this.clickTour(selector)) return;
+      if (selector === "[data-qa-enter]") return;
+      if (selector.startsWith("[data-qa-back]")) {
+        const to = this.screen().back ?? this.previous;
+        if (to === "fail") throw new Error("Timeout 5000ms exceeded.");
+        if (to !== null) this.current = to;
+        return;
+      }
       const label = this.labelAt(selector);
       const left =
         label === undefined ? 0 : (this.screen().redraw?.[label] ?? 0);
@@ -464,6 +523,7 @@ class FakePage {
       this.clicked.push(label);
       const target = Object.keys(this.screens).find((key) => key === label);
       if (target === undefined) throw new Error(`no screen ${label}`);
+      this.previous = this.current;
       this.current = target;
       return;
     }
