@@ -7,6 +7,14 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.9.1] - 2026-12-19
+
+### Changed
+
+- Doc comments, the fixture app and the tests use a license screen ("Lisans", "Anahtar gir") as
+  their example instead of a subscription and add-on cards (the license-key model, D43). No rule
+  changes.
+
 ## [3.9.0] - 2026-12-19
 
 ### Added

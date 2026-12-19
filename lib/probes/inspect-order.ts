@@ -564,7 +564,7 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
     const size = parseFloat(getComputedStyle(heading).fontSize);
     if (size > headingMax + 0.5) tall.push({ item: heading, size });
   }
-  // Cards side by side in one row, as tall as each other (a grid of add-ons, of plans): their
+  // Cards side by side in one row, as tall as each other (a grid of options): their
   // action rows (a last block of controls only) line up at the foot, not where each card's text
   // ends (3.7).
   const rows = new Map<string, { card: Element; foot: number }[]>();

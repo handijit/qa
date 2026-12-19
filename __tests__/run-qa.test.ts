@@ -608,15 +608,15 @@ describe("runQa: the every-button sentinel", () => {
         Bugün: {
           url: "app://x/#/bugun",
           controls: {
-            "Abone ol": { go: "Ayarlar" },
-            Abonelik: { go: "Abonelik" },
+            "Anahtar gir": { go: "Ayarlar" },
+            Lisans: { go: "Lisans" },
             "Bekleyen 3": { go: "Bekleyenler" },
             "Stoka geç": { go: "Stok vurgulu" },
             "Kasaya geç": { go: "Stok vurgulu" },
           },
         },
         Ayarlar: { url: "app://x/#/ayarlar" },
-        Abonelik: { url: "app://x/#/abonelik", heading: "" },
+        Lisans: { url: "app://x/#/lisans", heading: "" },
         Bekleyenler: { url: "app://x/#/bekleyen", heading: "Bekleyen işler" },
         // Only the menu's highlight moves; the address and heading stay.
         "Stok vurgulu": {
@@ -633,7 +633,7 @@ describe("runQa: the every-button sentinel", () => {
         routes: [
           { name: "Bugün", open: async () => void (fake.current = "Bugün") },
         ],
-        targets: { "Abone ol": "Abonelik" },
+        targets: { "Anahtar gir": "Lisans" },
         buttons: { shell: "none" },
       },
       ["buttons"]
@@ -643,8 +643,8 @@ describe("runQa: the every-button sentinel", () => {
         ({ rule, target, message }) => `${rule} ${target ?? ""}: ${message}`
       )
     ).toEqual([
-      'button.wrong-target Abone ol: Gittiği ekran "Abonelik" değil',
-      'button.wrong-target Abonelik: Gittiği ekran "Abonelik" değil',
+      'button.wrong-target Anahtar gir: Gittiği ekran "Lisans" değil',
+      'button.wrong-target Lisans: Gittiği ekran "Lisans" değil',
       'button.wrong-target Kasaya geç: Gittiği ekran "Kasaya geç" değil',
     ]);
   });
@@ -655,7 +655,7 @@ describe("runQa: the every-button sentinel", () => {
         Bugün: {
           url: "app://x/#/bugun",
           controls: {
-            "Abone ol": { go: "Ayarlar › Abonelik" },
+            "Anahtar gir": { go: "Ayarlar › Lisans" },
             "Destek al": { go: "Ayarlar › Firma" },
             "Açık 0 Listeyi gör →": { go: "Kayıtlar › Açık" },
             "Kapalı 4 Listeyi gör →": { go: "Kayıtlar › Açık" },
@@ -671,10 +671,10 @@ describe("runQa: the every-button sentinel", () => {
         },
         // Another address, the same heading: the click opened nothing.
         "Bugün düzenle": { url: "app://x/#/bugun?d=1", heading: "Bugün" },
-        "Ayarlar › Abonelik": {
-          url: "app://x/#/ayarlar/abonelik",
+        "Ayarlar › Lisans": {
+          url: "app://x/#/ayarlar/lisans",
           heading: "Ayarlar",
-          inspection: { activeNav: "Ayarlar", marked: ["Ayarlar", "Abonelik"] },
+          inspection: { activeNav: "Ayarlar", marked: ["Ayarlar", "Lisans"] },
         },
         "Ayarlar › Firma": {
           url: "app://x/#/ayarlar",
@@ -696,7 +696,7 @@ describe("runQa: the every-button sentinel", () => {
         routes: [
           { name: "Bugün", open: async () => void (fake.current = "Bugün") },
         ],
-        targets: { "Abone ol": "Abonelik" },
+        targets: { "Anahtar gir": "Lisans" },
         genericVerbs: ["Aç", "Düzenle"],
         buttons: { shell: "none" },
       },

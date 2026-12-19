@@ -55,7 +55,7 @@ const words = (value: string): string => {
 
 /**
  * The screen carries the expected name: its heading, its current menu item, a section marked
- * current or a selected tab is that name, or one holds the other ("Yeni iş emri" lands on "İş emri"; "Abone ol" on "Ayarlar" does not).
+ * current or a selected tab is that name, or one holds the other ("Yeni iş emri" lands on "İş emri"; "Anahtar gir" on "Ayarlar" does not).
  */
 // "Müşteriye git", "Siparişe dön": the go-verb names the place by its dative ("müşteriye"); the
 // place is the noun without it ("müşteri", which "Müşteriler" holds) (3.2.3).

@@ -104,7 +104,7 @@
         return node;
       };
       const SCREENS = {
-        // A long list scrolls inside its pane. "Abone ol" opens Ayarlar on its Abonelik section
+        // A long list scrolls inside its pane. "Anahtar gir" opens Ayarlar on its Lisans section
         // (declared in `targets`), the tile and "Tümü" the list on that tab, the row's generic
         // "Aç" its record: all land right.
         // "Destek al" opens Ayarlar on Firma: planted, it names no screen it lands on.
@@ -115,7 +115,7 @@
             .querySelector("h1")
             .after(
               button("Raporlara git", go("#/raporlar")),
-              button("Abone ol", go("#/ayarlar/abonelik")),
+              button("Anahtar gir", go("#/ayarlar/lisans")),
               button("Destek al", go("#/ayarlar"))
             );
         },
@@ -125,7 +125,7 @@
             '<h1>Raporlar</h1><label>Dosya <input type="file" class="vh" style="top: 1400px" data-qa-native /></label>';
         },
         "#/ayarlar": () => settings("Firma"),
-        "#/ayarlar/abonelik": () => settings("Abonelik"),
+        "#/ayarlar/lisans": () => settings("Lisans"),
         "#/kayitlar/tumu": () => records("Tümü"),
         "#/kayit/1": () => {
           screen.innerHTML =
@@ -149,7 +149,7 @@
       const settings = (open) => {
         screen.innerHTML = `<h1>Ayarlar</h1><ul class="sections">${[
           "Firma",
-          "Abonelik",
+          "Lisans",
         ]
           .map(
             (name) =>

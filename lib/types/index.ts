@@ -328,7 +328,7 @@ type QaDefinition = {
   severity?: Record<string, Severity>;
   /**
    * Where a navigating control should land, by its label, when the label is not the screen's
-   * name (e.g. `{ "Abone ol": "Abonelik" }`). Others must land on a screen named like them.
+   * name (e.g. `{ "Anahtar gir": "Lisans" }`). Others must land on a screen named like them.
    */
   targets?: Record<string, string>;
   /**

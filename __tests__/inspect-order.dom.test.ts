@@ -382,15 +382,15 @@ describe("inspectOrder: inside a card (R2, R3, 3.6)", () => {
   const ROUND = `${CARD}; border-radius: 14px`;
 
   test("should find text and a control against the card's border, the closest named", () => {
-    // The Eklentiler card of subscription 2.3.0: no padding, the title and button at the edge.
+    // A card with no padding: the title and button at the edge.
     const { issues } = inspect(`
       <main style="${GROUND}" data-box="260 72 1020 728">
         <ul data-box="284 160 980 200">
           <li data-box="284 160 300 200">
             <div style="${ROUND}" data-box="284 160 300 200">
-              <h2 data-box="285 161 200 30">Muhasebe aktarımı</h2>
-              <p data-box="285 195 298 20">2.000,00 TL · tek seferlik</p>
-              <button type="button" style="background-color: rgb(235, 238, 245)" data-box="285 325 298 34">Talep et ve öde</button>
+              <h2 data-box="285 161 200 30">Yedekleme</h2>
+              <p data-box="285 195 298 20">Son yedek: 19.12.2026</p>
+              <button type="button" style="background-color: rgb(235, 238, 245)" data-box="285 325 298 34">Şimdi yedekle</button>
             </div>
           </li>
         </ul>
@@ -400,13 +400,13 @@ describe("inspectOrder: inside a card (R2, R3, 3.6)", () => {
       {
         rule: "layout.card-padding",
         target:
-          'h2 "Muhasebe aktarımı" | p "2.000,00 TL · tek seferlik" | button "Talep et ve öde"',
+          'h2 "Yedekleme" | p "Son yedek: 19.12.2026" | button "Şimdi yedekle"',
         detail: "3 öğe; en yakını sol 0px < 20px",
       },
       // jsdom's default h2 is 24 px, as a browser's: a page size, not a card title.
       {
         rule: "layout.card-heading",
-        target: 'h2 "Muhasebe aktarımı"',
+        target: 'h2 "Yedekleme"',
         detail: "24px > 18px",
       },
     ]);
@@ -416,9 +416,9 @@ describe("inspectOrder: inside a card (R2, R3, 3.6)", () => {
     const { issues } = inspect(`
       <main style="${GROUND}" data-box="260 72 1020 728">
         <div style="${ROUND}" data-box="284 160 300 200">
-          <h2 style="font-size: 18px" data-box="309 181 250 24">Muhasebe aktarımı</h2>
+          <h2 style="font-size: 18px" data-box="309 181 250 24">Yedekleme</h2>
           <p style="padding: 0 24px" data-box="285 215 298 20">Kendi boşluğu olan satır</p>
-          <button type="button" style="background-color: rgb(235, 238, 245)" data-box="309 305 120 34">Talep et</button>
+          <button type="button" style="background-color: rgb(235, 238, 245)" data-box="309 305 120 34">Yedekle</button>
         </div>
       </main>
     `);
@@ -544,12 +544,12 @@ describe("inspectOrder: inside a card (R2, R3, 3.6)", () => {
       <main style="${GROUND}" data-box="260 72 1020 728">
         <ul data-box="284 100 900 260">
           <li data-box="284 100 290 260"><div style="${ROUND}" data-box="284 100 290 260">
-            <p data-box="309 121 240 60">Muhasebe aktarımı, uzun açıklama</p>
-            <div data-box="309 315 240 24"><button type="button" style="background-color: rgb(235, 238, 245)" data-box="309 315 120 24">Talep et ve öde</button></div>
+            <p data-box="309 121 240 60">Yedekleme, uzun açıklama</p>
+            <div data-box="309 315 240 24"><button type="button" style="background-color: rgb(235, 238, 245)" data-box="309 315 120 24">Şimdi yedekle</button></div>
           </div></li>
           <li data-box="600 100 290 260"><div style="${ROUND}" data-box="600 100 290 260">
-            <p data-box="625 121 240 20">SMS bildirimi</p>
-            <div data-box="625 ${foot - 24} 240 24"><button type="button" style="background-color: rgb(235, 238, 245)" data-box="625 ${foot - 24} 80 24">Satın al</button></div>
+            <p data-box="625 121 240 20">Yazıcı</p>
+            <div data-box="625 ${foot - 24} 240 24"><button type="button" style="background-color: rgb(235, 238, 245)" data-box="625 ${foot - 24} 80 24">Ayarla</button></div>
           </div></li>
           <li data-box="900 100 280 200"><div style="${ROUND}" data-box="900 100 280 200">
             <p data-box="925 121 200 20">Başka satırda</p>
@@ -562,7 +562,7 @@ describe("inspectOrder: inside a card (R2, R3, 3.6)", () => {
       {
         rule: "layout.card-actions",
         target:
-          'div "Muhasebe aktarımı, uzun açıklama Talep e" | div "SMS bildirimi Satın al"',
+          'div "Yedekleme, uzun açıklama Şimdi yedekle" | div "Yazıcı Ayarla"',
         detail: "170px",
       },
     ]);
@@ -573,8 +573,8 @@ describe("inspectOrder: inside a card (R2, R3, 3.6)", () => {
       <main style="${GROUND}" data-box="260 72 1020 728">
         <div style="${ROUND}" data-box="284 100 600 200">
           <h1 style="font-size: 28px" data-box="309 121 300 36">34 ABC 123</h1>
-          <h2 style="font-size: 24px" data-box="309 170 300 30">Muhasebe aktarımı</h2>
-          <h3 style="font-size: 18px" data-box="309 210 300 24">Sağlayıcı anahtarları</h3>
+          <h2 style="font-size: 24px" data-box="309 170 300 30">Yedekleme</h2>
+          <h3 style="font-size: 18px" data-box="309 210 300 24">Yazıcı ayarları</h3>
           <div role="heading" aria-level="2" style="font-size: 32px" data-box="309 240 300 36">Bugün</div>
         </div>
       </main>
@@ -582,7 +582,7 @@ describe("inspectOrder: inside a card (R2, R3, 3.6)", () => {
     expect(issues).toEqual([
       {
         rule: "layout.card-heading",
-        target: 'h2 "Muhasebe aktarımı" | div[role=heading] "Bugün"',
+        target: 'h2 "Yedekleme" | div[role=heading] "Bugün"',
         detail: "32px > 18px",
       },
     ]);

@@ -126,8 +126,8 @@ const desktopReport = await runQa(
     app: { name: "QA desktop fixture", surface: "desktop" },
     viewports: [{ width: 1280, height: 800 }],
     rules: { content: "[data-qa-order-pane]" },
-    targets: { "Abone ol": "Abonelik" },
-    // "Raporlara git" lands on "Raporlar" by its name, "Abone ol" on its declared section,
+    targets: { "Anahtar gir": "Lisans" },
+    // "Raporlara git" lands on "Raporlar" by its name, "Anahtar gir" on its declared section,
     // the tile on its tab; "Destek al" names nothing it lands on and must be reported.
   }),
   { out: DESKTOP_OUT }
