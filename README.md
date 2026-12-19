@@ -92,7 +92,8 @@ test("QA gates", async ({ page }) => {
 ```
 
 `qa-report/` then holds `report.json`, `report.md`, `index.html` (the contact sheet),
-`shots/` and, with a baseline, `diffs/`. Upload it as a CI artifact.
+`shots/` and, with a baseline, `diffs/`. Each run empties `shots/` and `diffs/` first, so they hold
+that run's images only (keep a baseline in a folder of its own). Upload it as a CI artifact.
 
 ## What is checked
 

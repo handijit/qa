@@ -1,4 +1,11 @@
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -538,6 +545,20 @@ describe("runQa: the tour", () => {
         .subarray(1, 4)
         .toString()
     ).toBe("PNG");
+  });
+
+  test("should leave no image of an earlier run's screen that is gone", async () => {
+    mkdirSync(join(out, "shots"));
+    mkdirSync(join(out, "diffs"));
+    writeFileSync(join(out, "shots/eski__1280x800__light.png"), TINY);
+    writeFileSync(join(out, "diffs/eski__1280x800__light.png"), TINY);
+    const fake = new FakePage({ Ana: { url: "app://a" } }, "Ana");
+    const open = async (): Promise<void> => undefined;
+    await run(fake, { routes: [{ name: "Yeni", open }] });
+    expect(readdirSync(join(out, "shots"))).toEqual([
+      "yeni__1280x800__light.png",
+    ]);
+    expect(existsSync(join(out, "diffs"))).toBe(false);
   });
 });
 

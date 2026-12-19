@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { runButtons } from "../helpers/buttons.helper";
@@ -25,7 +25,10 @@ import renderMarkdown from "./render-markdown";
 
 /** Options of `runQa`. */
 type RunOptions = {
-  /** The output folder: `shots/`, `diffs/`, `report.json`, `report.md`, `index.html`. */
+  /**
+   * The output folder: `shots/`, `diffs/`, `report.json`, `report.md`, `index.html`. The run
+   * empties `shots/` and `diffs/` first, so they hold this run's images only.
+   */
   out: string;
   /** The phases to run. Default all: tour, buttons, tasks, tours (the guided tours, 3.4). */
   checks?: CheckGroup[];
@@ -44,6 +47,12 @@ const runQa = async (
   { out, checks = ["tour", "buttons", "tasks", "tours"] }: RunOptions
 ): Promise<QaReport> => {
   const startedAt = new Date().toISOString();
+  // A screen that is gone (renamed or removed) must not leave an earlier run's image behind.
+  await Promise.all(
+    ["shots", "diffs"].map((folder) =>
+      rm(join(out, folder), { recursive: true, force: true })
+    )
+  );
   await mkdir(out, { recursive: true });
   const session = await sessionOf(page);
   const context: RunContext = {

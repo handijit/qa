@@ -7,6 +7,14 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.9.2] - 2026-12-19
+
+### Fixed
+
+- `runQa` empties `<out>/shots` and `<out>/diffs` before it starts: a screen that was renamed or
+  removed left its earlier images in the report folder (a program's old Abonelik shots stayed next
+  to its Lisans screen).
+
 ## [3.9.1] - 2026-12-19
 
 ### Changed
