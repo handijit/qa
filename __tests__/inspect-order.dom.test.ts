@@ -66,7 +66,7 @@ const GROUND = "background-color: rgb(244, 246, 251)";
 const CARD =
   "background-color: rgb(255, 255, 255); border: 1px solid rgb(222, 227, 237)";
 
-describe("inspectOrder: bare content (R2)", () => {
+describe("inspectOrder: bare content", () => {
   test("should find text and controls on the pane's ground, three named and all counted", () => {
     const { issues } = inspect(`
       <main style="${GROUND}">
@@ -145,7 +145,7 @@ describe("inspectOrder: bare content (R2)", () => {
   });
 });
 
-describe("inspectOrder: touching blocks (R3)", () => {
+describe("inspectOrder: touching blocks", () => {
   test("should find a toolbar on its table and totals on the table", () => {
     const { issues } = inspect(`
       <main>
@@ -325,7 +325,7 @@ describe("inspectOrder: tabs and placeholders", () => {
   });
 });
 
-describe("inspectOrder: every reference is a link (R5)", () => {
+describe("inspectOrder: every reference is a link", () => {
   test("should find a read-only value naming another record as plain text", () => {
     const value = (label: string, inner: string) =>
       `<div data-ui-read-only><span data-ui-read-only-label>${label}</span><span>${inner}</span></div>`;
@@ -348,7 +348,7 @@ describe("inspectOrder: every reference is a link (R5)", () => {
   });
 });
 
-describe("inspectOrder: a record's own identity (R5, 3.3.1)", () => {
+describe("inspectOrder: a record's own identity (3.3.1)", () => {
   test("should leave the record's own plate on its own page and flag another record's", () => {
     const value = (label: string, inner: string) =>
       `<div data-ui-read-only><span data-ui-read-only-label>${label}</span><span>${inner}</span></div>`;
@@ -371,7 +371,7 @@ describe("inspectOrder: a record's own identity (R5, 3.3.1)", () => {
   });
 });
 
-describe("inspectOrder: the page's edges (R1)", () => {
+describe("inspectOrder: the page's edges", () => {
   test("should read the edges of the page's stack under its single-child wrappers", () => {
     const { edges } = inspect(`
       <main data-box="260 72 1020 728">
@@ -408,7 +408,7 @@ describe("inspectOrder: the page's edges (R1)", () => {
   });
 });
 
-describe("inspectOrder: inside a card (R2, R3, 3.6)", () => {
+describe("inspectOrder: inside a card (3.6)", () => {
   // A card as ui's Card draws it: a frame with the card's corner.
   const ROUND = `${CARD}; border-radius: 14px`;
 

@@ -1,7 +1,7 @@
 // Runs inside the page under test; self-contained (see inspect-page.ts): every name it uses is
 // declared in its body.
 //
-// TASARIM §9 (owner, 18 Dec 2026): a date field is Turkish ("gg.aa.yyyy"), and a quantity of four
+// TASARIM §9: a date field is Turkish ("gg.aa.yyyy"), and a quantity of four
 // digits or more is grouped ("48.250", as "84.250 km" elsewhere); a code is written as it is.
 
 type UngroupedField = { label: string; text: string };

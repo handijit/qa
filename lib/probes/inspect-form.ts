@@ -1,6 +1,6 @@
 // Runs inside the page under test; self-contained (see inspect-page.ts).
 //
-// TASARIM §5 (owner, 18 Dec 2026, S2): Enter in a one-line field runs the form's main action; a
+// TASARIM §5: Enter in a one-line field runs the form's main action; a
 // refused save shows its errors and moves the focus to the first invalid field.
 
 type FormProbe =

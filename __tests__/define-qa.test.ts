@@ -13,7 +13,7 @@ describe("defineQa", () => {
     expect(config.viewports).toEqual(DEFAULT_VIEWPORTS.desktop);
     expect(config.themes).toEqual(["light", "dark"]);
     expect(config.terms).toEqual(DEFAULT_TERMS);
-    // No menu limit (owner, 15 Dec 2026): the config has no menu count.
+    // No menu limit (TASARIM §2): the config has no menu count.
     expect(config.rules).not.toHaveProperty("menuMax");
     expect(config.rules).not.toHaveProperty("menuExtras");
     expect(config.buttons.maxPerScreen).toBe(40);

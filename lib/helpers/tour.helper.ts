@@ -57,7 +57,7 @@ const checkInspection = (
     });
   }
 
-  // No menu limit (owner, 15 Dec 2026): a desktop sidebar's items scroll inside it, so the
+  // No menu limit (TASARIM §2): a desktop sidebar's items scroll inside it, so the
   // number of items is not a finding; the layout rules catch a window that scrolls instead.
   const bar = inspection.bottomBar.filter(
     ({ label }) => !/^daha fazla$/iu.test(label)
@@ -100,7 +100,7 @@ const checkInspection = (
   checkBalance(context, place, inspection);
 };
 
-// The owner's rule (15 Dec 2026, "is bakiye debt?"): a customer's or a party's balance reads
+// TASARIM §9 "Bakiye borç mu?": a customer's or a party's balance reads
 // "X TL borçlu", "X TL alacaklı" or "—", never a bare "Bakiye" or a signed amount.
 const BALANCE_LABEL = /^bakiye\s*:?$/iu;
 const NEGATIVE_MONEY = /^[-−]\s*\d[\d.]*(?:,\d+)?\s*(?:TL|₺)$/u;

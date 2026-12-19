@@ -217,7 +217,7 @@ describe("runQa: the tour", () => {
       "Raporlar | format.money",
     ]);
     expect(report.findings[0]?.check).toBe("layout");
-    // No menu limit (owner, 15 Dec 2026): ten work items are no finding.
+    // No menu limit (TASARIM §2): ten work items are no finding.
     expect(
       report.findings.some((finding) => finding.rule === "menu.count")
     ).toBe(false);
@@ -227,7 +227,7 @@ describe("runQa: the tour", () => {
     ).toBe("390x844");
   });
 
-  // The owner's order rules (TASARIM §6 R1–R4, 15 Dec 2026).
+  // The order rules of TASARIM §6.
   test("should record bare content, touching blocks, a single tab and a cut placeholder", async () => {
     const order = {
       issues: [
@@ -870,7 +870,7 @@ describe("runQa: the every-button sentinel", () => {
     expect(report.findings[0]?.target).toBe("Siparişe dön");
   });
 
-  // The owner, 15 Dec 2026 ("is bakiye debt?"): borçlu / alacaklı, never a bare Bakiye or a sign.
+  // TASARIM §9 "Bakiye borç mu?": borçlu / alacaklı, never a bare Bakiye or a sign.
   test("should find a bare Bakiye and a negative amount, except on the screens kept for a till", async () => {
     const texts = (...values: string[]) => ({
       inspection: {
@@ -1097,7 +1097,7 @@ describe("runQa: the every-button sentinel", () => {
     expect(rules(report)).toEqual([]);
   });
 
-  // The flaky gate of 15 Dec 2026 (reference "Can Yıldız", oto-servis "Tedarikçi siparişleri"):
+  // A flaky gate (reference "Can Yıldız", oto-servis "Tedarikçi siparişleri"):
   // under load a list's data arrived after the reading, the rows were drawn anew, the tagged
   // node went with them and the click waited five seconds for nothing.
   test("should click a control drawn anew after its reading on its new node, and report one that stays away", async () => {
@@ -1125,7 +1125,7 @@ describe("runQa: the every-button sentinel", () => {
     });
   });
 
-  // The flaky gate of 17 Dec 2026 (oto-servis "Stok hareketleri 97", "Osman Kurt", "İleri"):
+  // A flaky gate (oto-servis "Stok hareketleri 97", "Osman Kurt", "İleri"):
   // the sentinel tagged the control, then hovered and waited for the screen to settle; a screen
   // still drawing under load redrew in that wait and left the tag on a hidden node, which the
   // click waited five seconds for. The tag is now taken after the settle, and a node hidden

@@ -39,7 +39,7 @@ const MENU = [
   { name: "Müşteriler", open: { menu: "Müşteriler" } },
 ];
 
-describe("runQa: Back, the crumb and Enter (3.8, S1 and S2)", () => {
+describe("runQa: Back, the crumb and Enter (3.8, TASARIM §2 and §5)", () => {
   test("a program with Back on every screen, walking the history, passes", async () => {
     const fake = new FakePage(
       { Bugün: { url: "app://x/#/" }, Müşteriler: { url: "app://x/#/m" } },

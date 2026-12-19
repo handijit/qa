@@ -1,7 +1,7 @@
 // Runs inside the page under test (Playwright serialises it with `Function.prototype.toString`):
 // it must not reference anything outside its own body, and imports only types.
 //
-// R4 (owner, 15 Dec 2026): a printable record shows "Yazdır" as a visible button, never only in
+// TASARIM §6 "Aranan bulunur": a printable record shows "Yazdır" as a visible button, never only in
 // "Diğer işlemler". "triggers" tags the active view's menu buttons (`data-qa-more`) and says
 // whether a print button is in sight; "items" reads the open menu's items.
 

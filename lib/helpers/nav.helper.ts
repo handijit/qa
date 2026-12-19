@@ -7,7 +7,7 @@ import type { RunContext } from "../types/run-context";
 import { inspect, openWith, reopen, settle } from "./screen.helper";
 import type { ScreenRef } from "./screen.helper";
 
-// TASARIM §2 and §5 (owner, 18 Dec 2026, S1 and S2): a desktop program's screens each have Back,
+// TASARIM §2 and §5: a desktop program's screens each have Back,
 // which walks the history; a crumb carries no arrow; Enter in a dialog's one-line field runs its
 // main action, and a refused save focuses the first invalid field.
 
@@ -17,7 +17,7 @@ const readNav = (context: RunContext): Promise<NavInspection> =>
     crumb: context.config.rules.crumb,
   }) as Promise<NavInspection>;
 
-/** S1 on one screen: Back is there; the crumb has no arrow. Desktop programs only. */
+/** Back on one screen: Back is there; the crumb has no arrow. Desktop programs only. */
 const checkScreenNav = async (
   context: RunContext,
   screen: string
@@ -46,7 +46,7 @@ const checkScreenNav = async (
 };
 
 /**
- * S1 once per run: open a menu screen, then another, press Back: the first one is on screen again
+ * Back once per run: open a menu screen, then another, press Back: the first one is on screen again
  * (the history, not a fixed parent). Desktop programs with two menu screens of different headings.
  */
 const checkBackHistory = async (
@@ -94,7 +94,7 @@ const checkBackHistory = async (
 };
 
 /**
- * S2 on a dialog screen, while its dialog is open: Enter in its first one-line field does
+ * Enter on a dialog screen, while its dialog is open: Enter in its first one-line field does
  * something (saves, or shows the errors); when the dialog stays with errors, the focus is on the
  * first invalid field. Runs after the tour (3.8.2): Enter may save.
  */

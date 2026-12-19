@@ -4,7 +4,7 @@ import { brotliCompressSync, gzipSync } from "node:zlib";
 // The ES module is what Node loads in the consumer's Playwright run; it has a gzip budget,
 // generous against the unminified text and tight enough to catch a bundled dependency.
 const BUDGETS = {
-  // 3.1: the order rules (R1–R4) and their probes (30.6 kB measured).
+  // 3.1: the order rules (TASARIM §6) and their probes (30.6 kB measured).
   // 3.3: balance, flaky-click and native-box checks (33.1 kB measured).
   // 3.5: the tour-animation checks (35.08 kB measured on Linux).
   // 3.6: the card padding and heading rules, the settle-then-tag click (37.77 kB measured).

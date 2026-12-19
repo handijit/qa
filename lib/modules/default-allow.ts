@@ -7,7 +7,7 @@ const DEFAULT_ALLOW: readonly (string | RegExp)[] = [
   "Kredi kartıyla",
   "Banka kartı",
   "Banka kartıyla",
-  // The owner's cari decision (15 Dec 2026, UX.md item 8): a customer's account is "Hesap" (its
+  // The customer account rule (program-docs UX.md item 8): a customer's account is "Hesap" (its
   // tab, its statement, its state) and a way to pay is "Kart"; neither names the customer or a
   // product. Only these exact uses are free.
   /Hesap dökümü(?:nü|nün)?/u,

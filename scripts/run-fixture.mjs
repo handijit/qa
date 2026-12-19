@@ -133,7 +133,7 @@ const desktopReport = await runQa(
   { out: DESKTOP_OUT }
 );
 
-// The order rules (TASARIM §6 R1–R4): a clean record, one with every planted order defect, and
+// The order rules (TASARIM §6): a clean record, one with every planted order defect, and
 // a narrower page (fixtures/app/order.html).
 const ORDER_OUT = join(ROOT, "qa-report/fixture-order");
 const ORDER_EXPECTED = [

@@ -1,10 +1,9 @@
 // Runs inside the page under test (Playwright serialises it with `Function.prototype.toString`):
 // it must not reference anything outside its own body, and imports only types.
 //
-// The owner's order rules (TASARIM.md section 6, 15 Dec 2026): everything sits in a container
-// (R2), blocks never touch (R3), and every page fills the content pane alike (R1, read here as
-// the edges the tour compares between screens). Inside a card, content keeps the card's padding
-// and a heading is a card title (3.6).
+// The order rules of TASARIM.md section 6: everything sits in a container, blocks never touch,
+// and every page fills the content pane alike (read here as the edges the tour compares between
+// screens). Inside a card, content keeps the card's padding and a heading is a card title (3.6).
 
 /** What the order rules need to know about the product's markup. */
 type OrderOptions = {
@@ -14,10 +13,10 @@ type OrderOptions = {
   shell: string;
   /** The vertical rhythm between blocks: a CSS length the page resolves ("var(--hd-space-4)"). */
   rhythm: string;
-  /** Labels of a read-only value that names another record ("Müşteri", "Plaka"): R5. */
+  /** Labels of a read-only value that names another record ("Müşteri", "Plaka"). */
   references: string[];
   /**
-   * A card's inner padding (R2, R3): a CSS `padding` value the page resolves; its top is the
+   * A card's inner padding: a CSS `padding` value the page resolves; its top is the
    * least room above and below, its left the least room beside ("var(--app-card-padding)").
    */
   cardPadding: string;
@@ -177,7 +176,7 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
 
   const isControl = (element: Element): boolean => element.matches(CONTROL);
 
-  // 1. Bare content (R2): visible text or a control painted by the pane's ground. The page's
+  // 1. Bare content: visible text or a control painted by the pane's ground. The page's
   // heading block (its level-1 heading, one lead line, the page's own actions) and the tab list
   // may stand there.
   const BLOCKS = `${ATOMIC}, ${CONTROL}`;
@@ -227,7 +226,7 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
     });
   }
 
-  // 2. Touching blocks (R3): a card, table, toolbar, totals block or tab list right above
+  // 2. Touching blocks: a card, table, toolbar, totals block or tab list right above
   // another, closer than the rhythm. Measured between what is drawn (the frame, else the
   // content), so a padded wrapper is not a gap of zero.
   const isBlock = (element: Element): boolean =>
@@ -359,7 +358,7 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
     }
   }
 
-  // 5. A reference as plain text (R5): a read-only value labelled as another record (ui's
+  // 5. A reference as plain text: a read-only value labelled as another record (ui's
   // `ReadOnlyValue`) whose value is no link.
   const wanted = new Set(
     options.references.map((label) => label.toLocaleLowerCase("tr-TR"))
@@ -397,7 +396,7 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
     });
   }
 
-  // 7. Inside a card (R2, R3): text and controls keep the card's padding from its frame (TASARIM
+  // 7. Inside a card: text and controls keep the card's padding from its frame (TASARIM
   // §6: 20–24 px, so the least of the token's two values), and a card's heading is a card title
   // (18 px), not a page-sized one (3.6). A card is a block with a line all round and the card's
   // corner (a kanban lane, a tinted block, is not). A framed thing inside it (an alert, a field, a
@@ -606,7 +605,7 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
     });
   }
 
-  // 6. The page's edges (R1): down the pane's single-child wrappers to the page's stack; a card
+  // 6. The page's edges: down the pane's single-child wrappers to the page's stack; a card
   // is a block of the page, not a wrapper.
   let blocks = Array.from(pane.children).filter(isShown);
   while (blocks.length === 1 && !hasFrame(blocks[0] as Element)) {

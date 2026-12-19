@@ -1,6 +1,6 @@
 // Runs inside the page under test; self-contained (see inspect-page.ts).
 //
-// TASARIM §2 (owner, 18 Dec 2026, S1): every screen has a Back button that walks the history,
+// TASARIM §2: every screen has a Back button that walks the history,
 // disabled on its first screen, and a crumb is a link without an arrow.
 
 /** The selectors the probe reads. */

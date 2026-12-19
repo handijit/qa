@@ -217,16 +217,16 @@ type RuleSpec = {
   primary?: string;
   /**
    * The content pane, whose painted ground nothing but the page's heading block and tab list
-   * may stand on (R2). Default `main, [role="main"]`.
+   * may stand on (TASARIM §6 "Her şey kartta"). Default `main, [role="main"]`.
    */
   content?: string;
   /**
-   * The vertical rhythm between blocks (R3): a CSS length the page resolves. Default
+   * The vertical rhythm between blocks: a CSS length the page resolves. Default
    * `var(--hd-space-4, 16px)`.
    */
   rhythm?: string;
   /**
-   * A card's inner padding (R2, R3): a CSS `padding` the page resolves. Text, a control or a
+   * A card's inner padding: a CSS `padding` the page resolves. Text, a control or a
    * frame closer to its card's border is `layout.card-padding`. Default
    * `var(--app-card-padding, var(--hd-space-5, 20px) var(--hd-space-6, 24px))`.
    */
@@ -239,7 +239,7 @@ type RuleSpec = {
   /** The corner that makes a framed block a card. Default `var(--hd-radius-md, 14px)`. */
   cardRadius?: string;
   /**
-   * Labels of a read-only value that names another record (R5): its value must be a link.
+   * Labels of a read-only value that names another record: its value must be a link.
    * Default Müşteri, Tedarikçi, Araç, Plaka, Cihaz, Belge, Fatura, İş emri, Sipariş, Tahsilat,
    * Usta, Personel.
    */
@@ -250,7 +250,7 @@ type RuleSpec = {
    */
   balanceExempt?: (string | RegExp)[];
   /**
-   * 3.8: Back of a desktop program's screen (TASARIM §2, S1): on every screen, walking the
+   * 3.8: Back of a desktop program's screen (TASARIM §2): on every screen, walking the
    * history. Default `[data-qa-back]` (app-kit 6).
    */
   back?: string;

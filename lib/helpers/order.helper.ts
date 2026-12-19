@@ -13,7 +13,7 @@ const MESSAGES: Record<string, string> = {
   "layout.single-tab":
     "Tek sekmelik şerit: seçilecek bir şey yok, sekme gösterilmez",
   "link.reference-text":
-    "Başka bir kaydın adı düz metin: tıklanınca o kaydın sayfası açılmalı (R5)",
+    "Başka bir kaydın adı düz metin: tıklanınca o kaydın sayfası açılmalı (TASARIM §6)",
   "layout.clipped-placeholder":
     "Alanın yer tutucusu kesik: kullanıcı ipucunu tam okuyamıyor",
   "layout.card-padding":
@@ -24,12 +24,12 @@ const MESSAGES: Record<string, string> = {
     "Kartta sayfa boyunda başlık: kart başlığı 18 px'tir (title-4)",
 };
 
-/** The page's edges per size, per screen: R1 compares them once the tour is done. */
+/** The page's edges per size, per screen: the content-width check compares them once the tour is done. */
 type Widths = Map<string, Map<string, ContentEdges>>;
 
 const PRINT = /yazdır|\bpdf\b/iu;
 
-/** R2 and R3 on one inspection; records the page's edges for R1 (light only, one per size). */
+/** The card and rhythm checks on one inspection; records the page's edges for the width check (light only, one per size). */
 const checkOrder = async (
   context: RunContext,
   place: Place & { viewport: string; theme: Theme },
@@ -61,7 +61,7 @@ const checkOrder = async (
   widths.set(place.viewport, sizes);
 };
 
-/** R4: a menu that holds Yazdır or PDF while no Yazdır button is in sight. */
+/** Visible Yazdır: a menu that holds Yazdır or PDF while no Yazdır button is in sight. */
 const checkPrint = async (
   context: RunContext,
   screen: string
@@ -94,7 +94,7 @@ const checkPrint = async (
   }
 };
 
-/** R1: every screen's page has the same left and right edges as most screens at that size. */
+/** One content width: every screen's page has the same left and right edges as most screens at that size. */
 const checkWidths = (context: RunContext, widths: Widths): void => {
   for (const [viewport, screens] of widths) {
     const counts = new Map<string, number>();

@@ -23,7 +23,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("inspectNav (3.8, TASARIM §2, S1)", () => {
+describe("inspectNav (3.8, TASARIM §2)", () => {
   test("reads Back and whether it is disabled", () => {
     expect(inspectNav(OPTIONS).back).toBeNull();
     document.body.innerHTML =
@@ -52,7 +52,7 @@ describe("inspectNav (3.8, TASARIM §2, S1)", () => {
   });
 });
 
-describe("inspectForm (3.8, TASARIM §5, S2)", () => {
+describe("inspectForm (3.8, TASARIM §5)", () => {
   test("marks the dialog's first one-line field and reads the outcome", () => {
     expect(inspectForm({ action: "mark" }).field).toBeNull();
     document.body.innerHTML = `<dialog open>

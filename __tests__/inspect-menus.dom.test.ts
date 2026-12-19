@@ -17,7 +17,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("inspectMenus (R4)", () => {
+describe("inspectMenus (visible Yazdır)", () => {
   test("should tag the view's menu buttons and see no print button among the visible ones", () => {
     document.body.innerHTML = `
       <span data-qa-more="9">eski</span>

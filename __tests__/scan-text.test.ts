@@ -41,7 +41,7 @@ describe("scanText: forbidden terms", () => {
     expect(scan("Özel Kart", { allow: [/özel kart/iu] })).toEqual([]);
   });
 
-  // The owner's cari decision (15 Dec 2026): the account and the way to pay, not the customer.
+  // The customer account rule (program-docs UX.md item 8): the account and the way to pay, not the customer.
   test("should free a customer's account (Hesap) and a way to pay (Kart), and nothing more", () => {
     for (const text of [
       "Hesap",
