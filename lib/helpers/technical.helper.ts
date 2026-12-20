@@ -62,6 +62,9 @@ const TECHNICAL_RULES: readonly TechnicalRule[] = [
       ].join("|"),
       "gu"
     ),
+    // A unit of measure with a lower-case prefix is a word, not a camel-case code: a kombi's
+    // "24 kW", a battery's "mAh", a pressure's "kPa".
+    except: /^(?:kW|kWh|kVA|kVAr|kV|mA|mAh|mV|mW|kHz|kPa|hPa|dB|pH)$/u,
   },
   {
     rule: "text.report-code",

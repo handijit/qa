@@ -115,6 +115,16 @@ describe("scanText: technical traces", () => {
     ]);
   });
 
+  test("should leave a unit of measure with a lower-case prefix: kW, kWh, mA, kPa", () => {
+    expect(
+      scan(
+        "Kapasite (kW): 24 kW, 3.600 kWh, 2.000 mAh, 1,2 kPa, 50 kHz, 35 dB, 230 kV, 10 mA"
+      )
+    ).toEqual([]);
+    // A code that only looks like a unit is still one.
+    expect(scan("kWatt")).toEqual(['text.id-code: Teknik kod "kWatt"']);
+  });
+
   test("should leave domains, file names, numbers and plain Turkish", () => {
     expect(
       scan(

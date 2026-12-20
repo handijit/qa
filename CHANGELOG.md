@@ -7,6 +7,14 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.9.3] - 2026-12-20
+
+### Fixed
+
+- The technical-code rule reads a unit of measure with a lower-case prefix (`kW`, `kWh`, `kV`,
+  `kVA`, `mA`, `mAh`, `mV`, `mW`, `kHz`, `kPa`, `hPa`, `dB`, `pH`) as a word: a kombi's
+  "Kapasite (kW)" was reported as a camel-case code.
+
 ## [3.9.2] - 2026-12-19
 
 ### Fixed
