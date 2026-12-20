@@ -220,6 +220,11 @@ const tourScreen = async (
     await config.app.setViewport(page, viewport);
     for (const theme of config.themes) {
       await config.app.setTheme(page, theme);
+      // 3.9.5: the pointer off the page before the shot. A control left under it (the last
+      // click, or the computer's own cursor resting over the program's window) was photographed
+      // and measured in its hover state, so one screen gave other pictures and other findings
+      // from run to run (a switch's hover fill read as a frame nearer the card's edge).
+      await page.mouse.move(-1, -1);
       await settle(page);
       const shot: Shot = {
         viewport: sizeOf(viewport),

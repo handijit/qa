@@ -94,6 +94,41 @@ describe("runQa: the tour", () => {
     expect(fake.initScripts[0]).toMatch(/^\(\(/);
   });
 
+  test("should move the pointer off the page before every shot, so no control is taken hovered", async () => {
+    const fake = new FakePage(
+      {
+        Bugün: { url: "app://x/#/bugun" },
+        "İş emirleri": {
+          url: "app://x/#/is",
+          tabs: { Tümü: "İş emirleri / Tümü" },
+        },
+        "İş emirleri / Tümü": { url: "app://x/#/is?t=all" },
+      },
+      "Bugün",
+      ["Bugün", "İş emirleri"]
+    );
+    await run(
+      fake,
+      {
+        routes: [
+          { name: "Bugün", open: { menu: "Bugün" } },
+          {
+            name: "İş emirleri",
+            open: { menu: "İş emirleri" },
+            tabs: ["Tümü"],
+          },
+        ],
+        viewports: [DESKTOP, PHONE],
+        themes: ["light", "dark"],
+      },
+      ["tour"]
+    );
+    // The screens open by clicks on the menu and the tab, which leave the pointer over them.
+    expect(fake.pointer).not.toBe("nowhere");
+    expect(fake.pointerAtShots).toHaveLength(12);
+    expect(new Set(fake.pointerAtShots)).toEqual(new Set(["-1,-1"]));
+  });
+
   test("should set the first size and theme before reading the menu of a narrow window", async () => {
     const fake = new FakePage(
       { Bugün: { url: "app://b" }, Stok: { url: "app://s" } },

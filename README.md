@@ -175,7 +175,9 @@ const report = await runQa(page, qa, { out: "qa-report" });
 (a screen smaller than 1920 × 1080 caps the window, not the page), and sets
 `nativeTheme.themeSource` and the page's colour scheme, which a program built on
 `@handijitcom/electron` follows (Playwright otherwise forces a light scheme). A desktop
-program's screenshots are the window; a web page's are the whole page.
+program's screenshots are the window; a web page's are the whole page. Before every shot the
+pointer is moved off the page, so no control is photographed or measured in its hover state (the
+last click's, or the computer's own cursor resting over the window).
 
 ## Known limits
 

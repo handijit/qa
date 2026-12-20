@@ -7,6 +7,16 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.9.5] - 2026-12-20
+
+### Fixed
+
+- The tour moves the pointer off the page before every shot. A control left under it (the last
+  click, or the computer's own cursor resting over the program's window) was photographed and
+  measured in its hover state, so a screen gave other pictures and findings from run to run: a
+  switch's hover fill was read as a frame 14px from its card's edge (`layout.card-padding`).
+  `QaPage` names the `mouse.move` it uses; a Playwright `Page` has it.
+
 ## [3.9.4] - 2026-12-20
 
 ### Fixed

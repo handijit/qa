@@ -137,6 +137,10 @@ class FakePage {
   readonly sizes: Viewport[] = [];
   readonly schemes: string[] = [];
   readonly shots: string[] = [];
+  /** Where the pointer is: over the control clicked or hovered last, or a point moved to. */
+  pointer = "nowhere";
+  /** Where the pointer was at each shot. */
+  readonly pointerAtShots: string[] = [];
   readonly pressed: string[] = [];
   readonly clicked: string[] = [];
   /** The menu button opened last. */
@@ -372,6 +376,7 @@ class FakePage {
     this.guard();
     writeFileSync(path, TINY);
     this.shots.push(path);
+    this.pointerAtShots.push(this.pointer);
     return Buffer.from(TINY);
   };
 
@@ -385,6 +390,12 @@ class FakePage {
     colorScheme: string;
   }): Promise<void> => {
     this.schemes.push(colorScheme);
+  };
+
+  mouse = {
+    move: async (x: number, y: number): Promise<void> => {
+      this.pointer = `${String(x)},${String(y)}`;
+    },
   };
 
   keyboard = {
@@ -438,11 +449,13 @@ class FakePage {
   locator = (selector: string): QaLocator => ({
     hover: async () => {
       this.guard();
+      this.pointer = selector;
       this.hovered = this.labelAt(selector);
       if (this.hoverFails) throw new Error("hover timeout");
     },
     click: async () => {
       this.guard();
+      this.pointer = selector;
       if (selector.includes("ui-form-discard")) {
         this.clicked.push("discard");
         this.current = this.screen().escapeTo as string;

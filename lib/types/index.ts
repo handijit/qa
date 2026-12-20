@@ -92,6 +92,8 @@ type QaPage = {
   emulateMedia(options: { colorScheme: Theme }): Promise<unknown>;
   locator(selector: string): QaLocator;
   keyboard: { press(key: string): Promise<void> };
+  /** The pointer: the tour moves it off the page before every shot (3.9.5). */
+  mouse: { move(x: number, y: number): Promise<void> };
   exposeFunction(
     name: string,
     fn: (...args: never[]) => unknown
