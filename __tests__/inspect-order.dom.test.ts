@@ -197,6 +197,7 @@ describe("inspectOrder: touching blocks (R3)", () => {
           <section style="${CARD}" data-box="0 100 300 100"><p>Sol</p></section>
           <section style="${CARD}" data-box="320 100 300 100"><p>Sağ</p></section>
           <section style="${CARD}" data-box="320 150 300 100"><p>Üstte</p></section>
+          <section style="${CARD}" data-box="0 260 300 20"><p>Alt sol</p></section>
           <ul>
             <li style="${CARD}" data-box="0 300 300 40">A</li>
             <li style="${CARD}" data-box="0 344 300 40">B</li>
@@ -222,6 +223,36 @@ describe("inspectOrder: touching blocks (R3)", () => {
         rule: "layout.touching-blocks",
         target: 'section "A" ↔ section "B"',
         detail: "12px < 16px",
+      },
+    ]);
+  });
+
+  test("should leave a band stuck over the content it scrolls over alone", () => {
+    // The save bar stuck at the pane's foot covers the fields' padding: its gap to the last field
+    // is the scroll position's. Below the fields' box, the same bar is measured.
+    const html = (logo: string, bar: string, save: string) => `
+      <main>
+        <div style="${CARD}">
+          <div data-box="0 0 600 300">
+            <p data-box="24 20 400 20">Logo yalnız belgelerde görünür.</p>
+            <button type="button" data-box="${logo}">Logo yükle</button>
+          </div>
+          <footer style="position: sticky; ${CARD}" data-box="${bar}">
+            <button type="button" data-box="${save}">Kaydet</button>
+          </footer>
+        </div>
+      </main>`;
+    expect(
+      inspect(html("24 239 100 40", "0 280 600 60", "480 290 100 40")).issues
+    ).toEqual([]);
+    expect(
+      inspect(html("24 259 100 40", "0 300 600 60", "480 300 100 40")).issues
+    ).toEqual([
+      {
+        rule: "layout.touching-blocks",
+        target:
+          'div "Logo yalnız belgelerde görünür. Logo yük" ↔ footer "Kaydet"',
+        detail: "1px < 16px",
       },
     ]);
   });

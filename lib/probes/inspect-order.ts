@@ -295,11 +295,19 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
       const below = children[index] as Element;
       // Two controls stacked (a list of choices) are not blocks of the page.
       if (isControlOnly(above) && isControlOnly(below)) continue;
+      // Overlapping boxes are no blocks stacked with a gap: one placed over the other, or a band
+      // stuck over what it scrolls over (a card's sticky save bar), where the gap is the scroll
+      // position's, not the layout's.
+      if (
+        below.getBoundingClientRect().top <
+        above.getBoundingClientRect().bottom - 0.5
+      )
+        continue;
       // Both hold a block, so both have ink.
       const a = inkOf(above) as Box;
       const b = inkOf(below) as Box;
       const overlap = Math.min(a.right, b.right) - Math.max(a.left, b.left);
-      if (overlap <= 0 || b.top < a.bottom - 0.5) continue;
+      if (overlap <= 0) continue;
       const gap = b.top - a.bottom;
       if (gap < rhythm - 0.5) {
         issues.push({

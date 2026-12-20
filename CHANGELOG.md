@@ -7,6 +7,14 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.9.4] - 2026-12-20
+
+### Fixed
+
+- The touching-blocks rule leaves a band stuck over the content it scrolls over alone (a settings
+  card's sticky save bar): their boxes overlap, so the gap is the scroll position's, not the
+  layout's. A long Firma section at 1280×800 was reported as "Logo yükle ↔ Kaydet 1px".
+
 ## [3.9.3] - 2026-12-20
 
 ### Fixed

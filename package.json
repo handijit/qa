@@ -1,6 +1,6 @@
 {
   "name": "@handijitcom/qa",
-  "version": "3.9.3",
+  "version": "3.9.4",
   "description": "Han Dijit's acceptance gates as Playwright tools: a screen tour with screenshots and a contact sheet, overflow and clipping checks, an every-button sentinel, click-budget tasks, forbidden-term and format scans, menu and primary-button rules, and one JSON and Markdown report with a CI exit code.",
   "author": "Ahmet ilhan <ahmetilhan.dev@gmail.com>",
   "license": "MIT",
