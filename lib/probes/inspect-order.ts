@@ -269,7 +269,18 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
               right: Math.max(ink.right, box.right),
             };
     }
-    return ink;
+    if (
+      ink === null ||
+      !/auto|scroll|hidden|clip/u.test(getComputedStyle(element).overflowY)
+    )
+      return ink;
+    // A scroller draws nothing outside itself: what it scrolled away is not above its top.
+    const { top, bottom } = element.getBoundingClientRect();
+    return {
+      ...ink,
+      top: Math.max(ink.top, top),
+      bottom: Math.min(ink.bottom, bottom),
+    };
   };
 
   const parents = new Set(

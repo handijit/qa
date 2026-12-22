@@ -7,6 +7,14 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.9.6] - 2026-12-22
+
+### Fixed
+
+- `layout.touching-blocks` counted what a scroller had scrolled away as drawn above its top: a strip
+  over a settings page opened at its fourth card was 999px "too close". A scroller's content is
+  measured inside the scroller.
+
 ## [3.9.5] - 2026-12-20
 
 ### Fixed

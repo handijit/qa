@@ -257,6 +257,26 @@ describe("inspectOrder: touching blocks", () => {
     ]);
   });
 
+  test("should not count what a scroller scrolled away as above its top", () => {
+    // The settings page scrolled to its fourth card: the first is above the strip, not drawn.
+    const html = (top: number) => `
+      <main>
+        <section style="${CARD}" data-box="0 0 600 40"><p>Lisans iptal edildi.</p></section>
+        <div data-box="0 ${String(top)} 600 400">
+          <div style="overflow-y: auto" data-box="0 ${String(top)} 600 400">
+            <section style="${CARD}" data-box="0 -900 600 900"><p>Firma</p></section>
+            <section style="${CARD}" data-box="0 ${String(top)} 600 900"><p>Yedekleme</p><button type="button" data-box="20 80 100 40">Yedek al</button></section>
+          </div>
+        </div>
+      </main>`;
+    const gaps = (top: number) =>
+      inspect(html(top)).issues.flatMap(({ target, detail }) =>
+        target.startsWith('section "Lisans') ? [detail] : []
+      );
+    expect(gaps(56)).toEqual([]);
+    expect(gaps(46)).toEqual(["6px < 16px"]);
+  });
+
   test("should count a painted box as a frame only when it differs from what is behind it", () => {
     const { issues } = inspect(`
       <main>
