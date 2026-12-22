@@ -53,6 +53,7 @@ const RULES = {
 // Action names that say what a control does, not where it goes.
 const GENERIC_VERBS = [
   "Aç",
+  "Kaydı aç",
   "Düzenle",
   "Göster",
   "Görüntüle",

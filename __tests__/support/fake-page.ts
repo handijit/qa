@@ -469,6 +469,10 @@ class FakePage {
     return this;
   };
 
+  /** Notices an earlier screen left standing. */
+  leftNotices = 0;
+  /** The first of them goes by itself while it is pressed. */
+  noticeRunsOut = false;
   /** Labels whose tagged node went away (see `redraw`). */
   readonly gone = new Set<string>();
   /** The control the last hover was on. */
@@ -492,6 +496,15 @@ class FakePage {
     click: async () => {
       this.guard();
       this.pointer = selector;
+      if (selector.includes("toast__close")) {
+        this.leftNotices -= 1;
+        if (this.noticeRunsOut) {
+          this.noticeRunsOut = false;
+          throw new Error("locator.click: Timeout 5000ms exceeded.");
+        }
+        this.clicked.push("notice");
+        return;
+      }
       if (selector.includes("ui-form-discard")) {
         this.clicked.push("discard");
         this.current = this.screen().escapeTo as string;
@@ -525,6 +538,7 @@ class FakePage {
       this.click(selector);
     },
     count: async () => {
+      if (selector.includes("toast__close")) return this.leftNotices;
       const label = this.labelAt(selector);
       return label !== undefined && this.gone.has(label) ? 0 : 1;
     },

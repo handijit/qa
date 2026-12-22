@@ -1313,6 +1313,23 @@ describe("runQa: the every-button sentinel", () => {
     ]);
   });
 
+  // A gate of Ön Muhasebe: "Bildirimi kapat" of the screen before was pressed as the last control
+  // of a draft that its own "Faturayı kes" had just issued, and the draft was no longer there.
+  test("should close the notices an earlier screen left before it reads a screen's controls", async () => {
+    const fake = new FakePage(
+      { Taslak: { url: "app://x/#/t", controls: { Kes: "mutate" } } },
+      "Taslak"
+    );
+    fake.leftNotices = 3;
+    fake.noticeRunsOut = true;
+    await run(
+      fake,
+      { routes: [{ name: "Taslak", open: async () => undefined }] },
+      ["buttons"]
+    );
+    expect(fake.clicked).toEqual(["notice", "notice", "Kes"]);
+  });
+
   // A flaky gate (oto-servis "Stok hareketleri 97", "Osman Kurt", "İleri"):
   // the sentinel tagged the control, then hovered and waited for the screen to settle; a screen
   // still drawing under load redrew in that wait and left the tag on a hidden node, which the

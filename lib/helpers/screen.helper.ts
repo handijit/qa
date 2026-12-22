@@ -23,6 +23,10 @@ type ScreenRef = {
 const SETTLE = { quietMs: 250, maxMs: 4000 };
 const CLICK = { timeout: 5000 };
 const ESCAPES = 4;
+/** The button that closes a notice on the screen (ui's toast). */
+const NOTICE = '[class*="toast__close"] >> nth=0';
+/** More notices than one screen can leave. */
+const NOTICES = 10;
 
 /** Waits until the page is still (see the probe). */
 const settle = async (page: QaPage): Promise<void> => {
@@ -134,6 +138,18 @@ const dismissDialogs = async (
   }
 };
 
+/** Closes the notices an earlier step left; one whose time runs out meanwhile is closed too. */
+const closeNotices = async (page: QaPage): Promise<void> => {
+  for (let tries = 0; tries < NOTICES; tries += 1) {
+    if ((await page.locator(NOTICE).count()) === 0) return;
+    await page
+      .locator(NOTICE)
+      .click(CLICK)
+      .catch(() => undefined);
+    await settle(page);
+  }
+};
+
 /** Brings a screen up from any state: sandbox reset, dialogs closed, route, tab, dialog. */
 const reopen = async (
   page: QaPage,
@@ -184,6 +200,7 @@ const screenMismatch = (
 export type { ScreenRef };
 export {
   clickLabelled,
+  closeNotices,
   dismissDialogs,
   inspect,
   openWith,

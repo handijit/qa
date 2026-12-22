@@ -10,7 +10,13 @@ import type { RunContext } from "../types/run-context";
 import { IMPORT_FORMATS, writeImportFile } from "./import-file.helper";
 import type { ImportFormat } from "./import-file.helper";
 import { recordProblems } from "./problems.helper";
-import { dismissDialogs, inspect, openWith, settle } from "./screen.helper";
+import {
+  closeNotices,
+  dismissDialogs,
+  inspect,
+  openWith,
+  settle,
+} from "./screen.helper";
 
 const CLICK = { timeout: 5000 };
 /** How long a step, a list or an undo may take before it is taken as not coming. */
@@ -23,10 +29,6 @@ const WIZARD = '[data-testid="record-import"]';
 const FORWARD = `${WIZARD} .hd-wizard__footer > button`;
 const PICK = `${WIZARD} [data-qa-native]`;
 const UNDO = '[role="status"]:has-text("aktar") button:has-text("Geri al")';
-/** The button that closes a notice on the screen (ui's toast). */
-const NOTICE = '[class*="toast__close"] >> nth=0';
-/** More notices than an import can leave. */
-const NOTICES = 10;
 const SEARCH = 'main input[type="search"], main [role="searchbox"]';
 
 /** app-kit's question before what was entered is dropped, and its "leave" button. */
@@ -104,15 +106,6 @@ const leaveImport = async ({ page, config }: RunContext): Promise<void> => {
       await page.locator(LEAVE).click(CLICK);
   }
   await settle(page);
-};
-
-/** Closes the notices a stopped import left: its "Geri al" is not the next one's. */
-const closeNotices = async (page: QaPage): Promise<void> => {
-  for (let tries = 0; tries < NOTICES; tries += 1) {
-    if ((await page.locator(NOTICE).count()) === 0) return;
-    await page.locator(NOTICE).click(CLICK);
-    await settle(page);
-  }
 };
 
 /** One kind from one file: written, found in its list, known when given again, taken back and gone. */
@@ -265,6 +258,7 @@ const runImports = async (context: RunContext): Promise<void> => {
           );
           recordProblems(context, { screen });
           await leaveImport(context)
+            // Their "Geri al" is not the next import's.
             .then(() => closeNotices(page))
             .catch(() => undefined);
         }

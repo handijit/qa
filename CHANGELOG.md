@@ -7,6 +7,16 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.19.2] - 2026-12-23
+
+### Fixed
+
+- A notice the screen before left is closed before a screen's controls are read: its "Bildirimi
+  kapat" was pressed last, when a press before it had already changed the record the screen opens,
+  and was a false `button.failed`.
+- "Kaydı aç" (app-kit's board, domain-reminder's list) is a generic verb: landing on the record is
+  no `button.wrong-target`.
+
 ## [3.19.1] - 2026-12-22
 
 ### Fixed

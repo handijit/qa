@@ -4,7 +4,7 @@ import isShown from "../probes/is-shown";
 import watchMutations from "../probes/watch-mutations";
 import type { RunContext } from "../types/run-context";
 import { recordProblems } from "./problems.helper";
-import { inspect, reopen, settle } from "./screen.helper";
+import { closeNotices, inspect, reopen, settle } from "./screen.helper";
 import type { ScreenRef } from "./screen.helper";
 
 const HOVER = { timeout: 2000 };
@@ -130,6 +130,8 @@ const clickScreen = async (
   const { page, config, log, session } = context;
   const place = { screen: screen.name };
   try {
+    // The last screen's notice is not this one's control: it would be pressed after the others.
+    await closeNotices(page);
     await reopen(page, config, screen, context.baseUrl);
   } catch {
     // The tour has recorded the screen as unreachable.
