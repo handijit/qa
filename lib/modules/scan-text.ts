@@ -114,8 +114,9 @@ const scanText = (
 
   for (const { text, where, kind } of units) {
     if (kind === "money") {
-      // A marked amount is judged whole: without its currency the format rule cannot see it.
-      if (formats.length > 0 && !MONEY_UNIT.test(text)) {
+      // A marked amount is judged whole: without its currency the format rule cannot see it. A cell
+      // that holds no amount shows the empty mark.
+      if (formats.length > 0 && text !== "–" && !MONEY_UNIT.test(text)) {
         push({
           check: "format",
           rule: "format.money",

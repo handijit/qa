@@ -205,6 +205,7 @@ describe("scanText: money marked by ui", () => {
     const issues = scanText([
       { text: "1.068,00", where: "td", kind: "money" },
       { text: "1.068,00 TL", where: "td", kind: "money" },
+      { text: "–", where: "td", kind: "money" },
       { text: "₺5,00", where: "span", kind: "money" },
     ]);
     expect(issues.map(({ rule, message }) => `${rule}: ${message}`)).toEqual([

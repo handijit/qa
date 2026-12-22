@@ -7,6 +7,12 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.9.7] - 2026-12-22
+
+### Fixed
+
+- `format.money` took the empty mark "–" of a money column for an amount without its currency.
+
 ## [3.9.6] - 2026-12-22
 
 ### Fixed
