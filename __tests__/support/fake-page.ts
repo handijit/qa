@@ -122,6 +122,11 @@ type FakeTour = {
   isBroken?: boolean;
   /** It never ends. */
   isEndless?: boolean;
+  /**
+   * Its last step has no target: after the forward button the card before it stands for so many
+   * readings, then says the step is missing (ui waits for the step's screen first).
+   */
+  lastMissing?: { id: string; readings: number };
 };
 
 type Listener = (payload: unknown) => void;
@@ -156,7 +161,7 @@ class FakePage {
   /** 3.8: the screen whose dialog field the form probe marked. */
   formScreen = "";
   /** The tour running and its step. */
-  tour: { id: string; step: number } | null = null;
+  tour: { id: string; step: number; waited?: number } | null = null;
   /** Extra texts added by clicks, per screen. */
   readonly added = new Map<string, string[]>();
   /** Runs for functions the fake does not know (the default theme setter). */
@@ -317,11 +322,18 @@ class FakePage {
       if (this.tour === null) return null as R;
       const steps = (tours[this.tour.id] as FakeTour).steps;
       const step = steps[Math.min(this.tour.step, steps.length - 1)];
+      const late = (tours[this.tour.id] as FakeTour).lastMissing;
+      if (this.tour.waited !== undefined) this.tour.waited += 1;
+      const isSaid =
+        late !== undefined && (this.tour.waited ?? 0) > late.readings;
       return {
         step: step?.id ?? "",
-        missing: steps
-          .slice(0, this.tour.step + 1)
-          .flatMap((each) => each.missing ?? []),
+        missing: [
+          ...steps
+            .slice(0, this.tour.step + 1)
+            .flatMap((each) => each.missing ?? []),
+          ...(isSaid ? [late.id] : []),
+        ],
         motion: step?.motion ?? null,
       } satisfies TourState as R;
     }
@@ -515,8 +527,16 @@ class FakePage {
       return true;
     }
     if (selector !== "[data-ui-tour] [data-tour-forward]") return false;
-    const running = this.tour as { id: string; step: number };
+    const running = this.tour as { id: string; step: number; waited?: number };
     const tour = this.screen().tours?.[running.id] as FakeTour;
+    if (
+      tour.lastMissing !== undefined &&
+      running.waited === undefined &&
+      running.step === tour.steps.length - 1
+    ) {
+      running.waited = 0;
+      return true;
+    }
     if (tour.isEndless === true) return true;
     running.step += 1;
     if (running.step >= tour.steps.length) this.tour = null;

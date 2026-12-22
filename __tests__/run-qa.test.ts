@@ -1057,6 +1057,43 @@ describe("runQa: the every-button sentinel", () => {
       "Rehber turu › Sonsuz | tour.endless",
     ]);
     expect(report.findings[0]?.target).toBe("stock");
+    // The empty one and the endless one are waited for before they are found to be so.
+  }, 20_000);
+
+  // 3.12.2: ui waits for the last step's screen with the card before it still up; pressed again too
+  // early, the tour closed and the missing step was never read.
+  test("should wait for a step's screen and report the last step when it never comes", async () => {
+    const fake = new FakePage(
+      {
+        Yardım: {
+          url: "app://x/#/help",
+          tours: {
+            late: {
+              title: "Tahsil edin",
+              steps: [{ id: "list" }],
+              lastMissing: { id: "button", readings: 3 },
+            },
+          },
+        },
+      },
+      "Yardım"
+    );
+    const report = await run(
+      fake,
+      {
+        routes: [],
+        tours: {
+          open: async () => {
+            fake.current = "Yardım";
+          },
+        },
+      },
+      ["tours"]
+    );
+    expect(rules(report)).toEqual([
+      "Rehber turu › Tahsil edin | tour.step-missing",
+    ]);
+    expect(report.findings[0]?.target).toBe("button");
   });
 
   // 3.5: a step's animation that stands still, or two kinds drawn alike, is a finding.

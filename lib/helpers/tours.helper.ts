@@ -10,6 +10,31 @@ import { dismissDialogs, openWith, settle } from "./screen.helper";
 const CLICK = { timeout: 5000 };
 /** A tour longer than this is taken as one that never ends. */
 const MAX_STEPS = 60;
+/**
+ * A step's screen is on its way for up to three seconds (ui's `TOUR_TARGET_WAIT_MS`) while the
+ * card before it still stands: the tour is read again until it has moved, or has said that the
+ * step is missing.
+ */
+const MOVE_WAIT_MS = 4500;
+const MOVE_POLL_MS = 100;
+
+/** What tells a tour that has moved from one still standing. */
+const placeOf = (state: TourState): string =>
+  state === null ? "" : [state.step, ...state.missing].join(" ");
+
+/** The tour once it is no longer at `from`; where it is when the wait is over. */
+const readMoved = async (
+  { page }: Pick<RunContext, "page">,
+  from: TourState
+): Promise<TourState> => {
+  const until = Date.now() + MOVE_WAIT_MS;
+  for (;;) {
+    await settle(page);
+    const state = (await page.evaluate(inspectTours, "state")) as TourState;
+    if (placeOf(state) !== placeOf(from) || Date.now() >= until) return state;
+    await new Promise((resolve) => setTimeout(resolve, MOVE_POLL_MS));
+  }
+};
 
 /**
  * Runs every guided tour the help panel lists (3.4, TASARIM §11 "Rehber turları"): each from a
@@ -80,8 +105,7 @@ const runTours = async (context: RunContext): Promise<void> => {
     try {
       await open();
       await page.locator(`[data-qa-tour="${tour.id}"]`).click(CLICK);
-      await settle(page);
-      state = (await page.evaluate(inspectTours, "state")) as TourState;
+      state = await readMoved(context, null);
       if (state === null) {
         log.add({
           screen,
@@ -97,8 +121,10 @@ const runTours = async (context: RunContext): Promise<void> => {
         checkMotion(screen, state.motion);
         steps += 1;
         await page.locator("[data-ui-tour] [data-tour-forward]").click(CLICK);
-        await settle(page);
-        state = (await page.evaluate(inspectTours, "state")) as TourState;
+        const before: TourState = state;
+        state = await readMoved(context, before);
+        // The forward button leads nowhere: it would not on the next press either.
+        if (placeOf(state) === placeOf(before)) break;
       }
     } catch (error) {
       log.add({
@@ -115,7 +141,7 @@ const runTours = async (context: RunContext): Promise<void> => {
         screen,
         check: "tour",
         rule: "tour.endless",
-        message: `Tur ${MAX_STEPS} adımda bitmedi`,
+        message: `Tur bitmedi: ${String(steps)}. adımda kaldı`,
         target: tour.id,
       });
     }

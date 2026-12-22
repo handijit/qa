@@ -7,6 +7,15 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.12.2] - 2026-12-22
+
+### Fixed
+
+- `tours`: a missing step at the end of a tour is `tour.step-missing`. ui waits three seconds for a
+  step's screen with the card before it still up; the check pressed on, closed the tour and never
+  read that the step was missing. A tour whose forward button leads nowhere is `tour.endless` after
+  one wait, not after sixty presses.
+
 ## [3.12.1] - 2026-12-22
 
 ### Fixed
