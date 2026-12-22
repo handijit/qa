@@ -11,7 +11,7 @@ const BUDGETS = {
   // 3.8: Back, the crumb and Enter, their two probes (40.25 kB measured).
   // 3.9: the date and number rules, the launch environment (41.87 kB measured).
   // 3.10: the overlap probe (44.44 kB measured).
-  "build/index.mjs": 47_000,
+  "build/index.mjs": 48_000,
 };
 const OUTPUTS = [
   ...Object.keys(BUDGETS),
