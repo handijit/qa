@@ -171,6 +171,33 @@ describe("inspectOrder: touching blocks", () => {
     ]);
   });
 
+  test("should take the strip of the chosen rows' actions as a part of its table", () => {
+    const strip = (style: string, width = 600) =>
+      inspect(`
+        <main>
+          <div style="${CARD}; border-radius: 14px" data-box="0 0 600 300">
+            <div style="${style}" data-box="0 0 ${String(width)} 48">
+              <p data-box="12 8 100 32">2 seçildi</p>
+              <button type="button" data-box="450 8 138 32">Sil</button>
+            </div>
+            <i style="display: none"></i>
+            <table data-box="0 48 600 200"></table>
+          </div>
+        </main>
+      `).issues.map(({ rule }) => rule);
+    const own = "background-color: rgb(230, 240, 255)";
+    expect(strip(`${own}; border-bottom: 1px solid blue`)).toEqual([]);
+    // Without its ground, its rule or the table's width it is a toolbar stuck to the table.
+    for (const style of ["border-bottom: 1px solid blue", own])
+      expect(strip(style)).toEqual([
+        "layout.touching-blocks",
+        "layout.card-padding",
+      ]);
+    expect(strip(`${own}; border-bottom: 1px solid blue`, 500)).toEqual([
+      "layout.touching-blocks",
+    ]);
+  });
+
   test("should measure a padded wrapper by what it draws, not by its box", () => {
     const { issues } = inspect(`
       <main>

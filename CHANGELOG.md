@@ -7,6 +7,13 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.10.1] - 2026-12-22
+
+### Fixed
+
+- `layout.touching-blocks` and `layout.card-padding` took ui's bulk bar in a card for a toolbar stuck to
+  the table and too near the card's edge. The strip of the chosen rows' actions is a part of its table.
+
 ## [3.10.0] - 2026-12-22
 
 ### Added

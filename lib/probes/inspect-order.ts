@@ -176,6 +176,25 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
 
   const isControl = (element: Element): boolean => element.matches(CONTROL);
 
+  /**
+   * A table's own strip (the chosen rows' actions): right on the table, as wide, on a ground of its
+   * own with a rule below. It joins the table on purpose and its content keeps the cells' inset.
+   */
+  const isTableStrip = (element: Element): boolean => {
+    let below = element.nextElementSibling;
+    while (below !== null && !isShown(below)) below = below.nextElementSibling;
+    if (below === null || !below.matches("table") || !paints(element))
+      return false;
+    const style = getComputedStyle(element);
+    const strip = element.getBoundingClientRect();
+    const table = below.getBoundingClientRect();
+    return (
+      parseFloat(style.getPropertyValue("border-bottom-width")) >= 1 &&
+      Math.abs(strip.left - table.left) <= 1 &&
+      Math.abs(strip.right - table.right) <= 1
+    );
+  };
+
   // 1. Bare content: visible text or a control painted by the pane's ground. The page's
   // heading block (its level-1 heading, one lead line, the page's own actions) and the tab list
   // may stand there.
@@ -305,6 +324,7 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
       const below = children[index] as Element;
       // Two controls stacked (a list of choices) are not blocks of the page.
       if (isControlOnly(above) && isControlOnly(below)) continue;
+      if (isTableStrip(above)) continue;
       // Overlapping boxes are no blocks stacked with a gap: one placed over the other, or a band
       // stuck over what it scrolls over (a card's sticky save bar), where the gap is the scroll
       // position's, not the layout's.
@@ -506,6 +526,7 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
     if (isFramed && isBand(item, inner)) continue;
     let banded = false;
     let scrolled = false;
+    let isInStrip = false;
     // The band may be the text's own box (a table card's footer line, 3.6.1).
     for (
       let node: Element | null = item;
@@ -513,6 +534,7 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
       node = node.parentElement
     ) {
       if (isBand(node, inner)) banded = true;
+      if (isTableStrip(node)) isInStrip = true;
       // In a box that scrolls (a board's lanes sideways): cut by it, not placed by the card.
       const flow = getComputedStyle(node);
       if (
@@ -523,7 +545,7 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
       )
         scrolled = true;
     }
-    if (scrolled) continue;
+    if (scrolled || isInStrip) continue;
     // Text that sits in its own padded box is measured at its content, a control or a frame at
     // its outer edge.
     const rect = item.getBoundingClientRect();
