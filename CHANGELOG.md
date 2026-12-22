@@ -7,6 +7,17 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.18.0] - 2026-12-22
+
+### Added
+
+- The `typing` phase: what is typed the moment a dialog opens is kept, its first letter too. Every
+  field and searched list of every dialog in `routes` is, in turn, the first one typed in, while the
+  drawings of the dialog's own data are held back 150 ms, as on a busy computer. `form.lost-typing`
+  (high) names the field and what was left in it; `form.typing-failed` a dialog that could not be
+  tried. app-kit 8.4.1 to 8.7.0 lost the first letter in every record dialog; 8.7.1 passes. Runs by
+  default; `checks` leaves it out. A field that changes what is typed by its own rule is not told.
+
 ## [3.17.0] - 2026-12-22
 
 ### Added

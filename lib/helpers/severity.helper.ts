@@ -53,6 +53,8 @@ const DEFAULTS: Record<string, Severity> = {
   "settings.unknown-section": "high",
   "form.enter-no-action": "high",
   "form.enter-focus": "high",
+  "form.lost-typing": "high",
+  "form.typing-failed": "high",
   "layout.bare-content": "medium",
   "layout.touching-blocks": "medium",
   "layout.content-width": "medium",

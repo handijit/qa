@@ -429,7 +429,7 @@ type QaConfig = {
 };
 
 /** A checks subset to run. */
-type CheckGroup = "tour" | "buttons" | "tasks" | "tours" | "imports";
+type CheckGroup = "tour" | "buttons" | "tasks" | "tours" | "imports" | "typing";
 
 /** One screenshot of the tour. */
 type Shot = {

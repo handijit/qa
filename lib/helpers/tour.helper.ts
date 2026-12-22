@@ -367,4 +367,4 @@ const runTour = async (
   return toured;
 };
 
-export { runTour, SHELL };
+export { declaredScreens, runTour, SHELL };

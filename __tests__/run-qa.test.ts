@@ -1567,3 +1567,34 @@ describe("runQa: the page session", () => {
     expect(fake.listeners.get("pageerror")).toHaveLength(1);
   });
 });
+
+describe("runQa: typing as a dialog opens (3.18)", () => {
+  test("should try the declared dialogs", async () => {
+    const fake = new FakePage(
+      { Kişiler: { url: "app://x/#/kisiler" } },
+      "Kişiler",
+      ["Kişiler"]
+    );
+    const report = await run(
+      fake,
+      {
+        routes: [
+          {
+            name: "Kişiler",
+            open: { menu: "Kişiler" },
+            dialogs: [
+              {
+                name: "Yeni kişi",
+                open: async () => {
+                  throw new Error("Düğme yok");
+                },
+              },
+            ],
+          },
+        ],
+      },
+      ["typing"]
+    );
+    expect(rules(report)).toEqual(["Kişiler › Yeni kişi | form.typing-failed"]);
+  });
+});

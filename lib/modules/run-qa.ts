@@ -10,8 +10,9 @@ import { settle } from "../helpers/screen.helper";
 import { sessionOf } from "../helpers/session.helper";
 import { isAtLeast, SEVERITIES } from "../helpers/severity.helper";
 import { runTasks } from "../helpers/tasks.helper";
-import { runTour } from "../helpers/tour.helper";
+import { declaredScreens, runTour } from "../helpers/tour.helper";
 import { runTours } from "../helpers/tours.helper";
+import { runTyping } from "../helpers/typing.helper";
 import type {
   CheckGroup,
   QaConfig,
@@ -33,7 +34,7 @@ type RunOptions = {
   out: string;
   /**
    * The phases to run. Default all: tour, buttons, tasks, tours (the guided tours, 3.4), imports
-   * (every import from a file, 3.15).
+   * (every import from a file, 3.15), typing (what is typed as a dialog opens is kept, 3.18).
    */
   checks?: CheckGroup[];
 };
@@ -48,7 +49,10 @@ type RunOptions = {
 const runQa = async (
   page: QaPage,
   config: QaConfig,
-  { out, checks = ["tour", "buttons", "tasks", "tours", "imports"] }: RunOptions
+  {
+    out,
+    checks = ["tour", "buttons", "tasks", "tours", "typing", "imports"],
+  }: RunOptions
 ): Promise<QaReport> => {
   const startedAt = new Date().toISOString();
   // A screen that is gone (renamed or removed) must not leave an earlier run's image behind.
@@ -81,6 +85,8 @@ const runQa = async (
   }
   const tasks = checks.includes("tasks") ? await runTasks(context) : [];
   if (checks.includes("tours")) await runTours(context);
+  if (checks.includes("typing"))
+    await runTyping(context, declaredScreens(context));
   if (checks.includes("imports")) await runImports(context);
 
   const findings = context.log.list();
