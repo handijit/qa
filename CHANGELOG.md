@@ -7,6 +7,14 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.14.0] - 2026-12-22
+
+### Added
+
+- `error.load` (high): a screen, a list or a dialog that shows app-kit's failure state ("Bilgiler
+  okunamadı. Yeniden deneyin.", a refusal's own sentence) instead of its data. Such a screen looked
+  clean before: it has no error in the console and nothing overflows.
+
 ## [3.13.0] - 2026-12-22
 
 ### Added

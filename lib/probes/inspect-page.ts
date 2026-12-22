@@ -24,7 +24,7 @@ type InspectOptions = {
 type LayoutIssue = {
   /**
    * "layout.document-scroll", "overflow.page", "overflow.clipped-text",
-   * "overflow.ellipsis-no-tooltip", "overflow.offscreen-control".
+   * "overflow.ellipsis-no-tooltip", "overflow.offscreen-control", "error.load".
    */
   rule: string;
   /** The element. */
@@ -345,6 +345,16 @@ const inspectPage = (options: InspectOptions): PageInspection => {
       });
     }
   }
+
+  // 4. A screen or a list whose data did not load: app-kit's failure state stands in its place.
+  for (const failed of all.filter((element) =>
+    element.matches('.hd-pattern-state[role="alert"]')
+  ))
+    layout.push({
+      rule: "error.load",
+      target: describe(failed),
+      detail: clean(failed.querySelector("p")?.textContent),
+    });
 
   const tagList = (selector: string, attribute: string): LabelledItem[] => {
     const items: LabelledItem[] = [];

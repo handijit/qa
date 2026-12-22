@@ -473,6 +473,23 @@ describe("inspectPage: what the rules read", () => {
     expect(document.querySelectorAll("[data-qa-control]")).toHaveLength(5);
   });
 
+  test("should find a screen whose data did not load, not an alert that says something else", () => {
+    document.body.innerHTML = `
+      <div role="alert"><p>Penisilin alerjisi</p></div>
+      <div class="hd-pattern-state"><p>Kayıt yok</p></div>
+      <div class="hd-pattern-state" role="alert">
+        <p>Bu işlem bu programda yok.</p><button>Yeniden dene</button>
+      </div>
+    `;
+    expect(inspectPage(OPTIONS).layout).toEqual([
+      {
+        rule: "error.load",
+        target: expect.stringContaining("Bu işlem bu programda yok.") as string,
+        detail: "Bu işlem bu programda yok.",
+      },
+    ]);
+  });
+
   test("should mark the buttons of a notice, not those of an alert drawn in the page", () => {
     document.body.innerHTML = `
       <div role="alert"><button>Hepsine ver</button></div>

@@ -27,6 +27,7 @@ const DEFAULTS: Record<string, Severity> = {
   "tour.motion-still": "high",
   "tour.motion-alike": "high",
   "error.page": "high",
+  "error.load": "high",
   "error.console": "high",
   "button.no-effect": "high",
   "button.failed": "high",

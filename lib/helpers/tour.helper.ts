@@ -4,7 +4,14 @@ import { join } from "node:path";
 
 import scanText from "../modules/scan-text";
 import type { PageInspection } from "../probes/inspect-page";
-import type { Place, ScreenRecord, Shot, Theme, Viewport } from "../types";
+import type {
+  CheckId,
+  Place,
+  ScreenRecord,
+  Shot,
+  Theme,
+  Viewport,
+} from "../types";
 import type { RunContext } from "../types/run-context";
 import { decodePng, diffImages, encodePng } from "./png.helper";
 import {
@@ -31,6 +38,7 @@ const LAYOUT_MESSAGES: Record<string, string> = {
   "overflow.page": "Sayfa yatay kayıyor",
   "overflow.clipped-text": "Metin üç noktasız kesiliyor",
   "overflow.ellipsis-no-tooltip": "Kesik metnin tam hali ipucunda yok",
+  "error.load": "Sayfanın bilgileri okunamadı",
   "overflow.offscreen-control": "Denetim görünüm dışında ya da kesik",
 };
 
@@ -49,7 +57,7 @@ const checkInspection = (
   for (const issue of inspection.layout) {
     log.add({
       ...place,
-      check: issue.rule.startsWith("layout.") ? "layout" : "overflow",
+      check: issue.rule.split(".")[0] as CheckId,
       rule: issue.rule,
       message: LAYOUT_MESSAGES[issue.rule] as string,
       target: issue.target,
