@@ -14,7 +14,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { encodePng } from "../lib/helpers/png.helper";
 import defineQa from "../lib/modules/define-qa";
 import runQa from "../lib/modules/run-qa";
-import type { QaDefinition, QaReport } from "../lib/types";
+import type { CheckGroup, QaDefinition, QaReport } from "../lib/types";
 import { asPage, FakePage, TINY } from "./support/fake-page";
 import type { FakeScreen } from "./support/fake-page";
 
@@ -29,7 +29,7 @@ beforeEach(() => {
 const run = (
   fake: FakePage,
   definition: Partial<QaDefinition> = {},
-  checks?: ("tour" | "buttons" | "tasks" | "tours")[]
+  checks?: CheckGroup[]
 ): Promise<QaReport> =>
   runQa(
     asPage(fake),
@@ -40,14 +40,16 @@ const run = (
       discover: { links: false },
       ...definition,
     }),
-    // The guided tours are asked for by the tests about them: without a list they are a finding.
+    // The guided tours and the imports are asked for by the tests about them: a program without
+    // them is a finding.
     {
       out,
-      ...(checks !== undefined
-        ? { checks }
-        : definition.tours === undefined
-          ? { checks: ["tour", "buttons", "tasks"] }
-          : {}),
+      checks: checks ?? [
+        "tour",
+        "buttons",
+        "tasks",
+        ...(definition.tours === undefined ? [] : (["tours"] as const)),
+      ],
     }
   );
 

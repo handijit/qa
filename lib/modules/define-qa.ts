@@ -152,6 +152,7 @@ const defineQa = (definition: QaDefinition): QaConfig => {
     routes,
     tasks: definition.tasks ?? [],
     tours: definition.tours ?? null,
+    imports: definition.imports ?? null,
     terms: definition.terms ?? [...DEFAULT_TERMS],
     allow: definition.allow ?? [...DEFAULT_ALLOW],
     formats: definition.formats ?? [...DEFAULT_FORMATS],

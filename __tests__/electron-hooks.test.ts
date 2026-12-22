@@ -87,4 +87,29 @@ describe("electronHooks", () => {
       delete (globalThis as { __hdQaNative?: number }).__hdQaNative;
     }
   });
+
+  // 3.15: the import's file dialog is answered with the template, once.
+  test("should answer the next open dialog with the picked file, and cancel the one after", async () => {
+    const { app, electron } = fakeElectron();
+    const page = {} as QaPage;
+    const hooks = electronHooks(app);
+    try {
+      await hooks.pickFile(page, "/tmp/kayit.csv");
+      const dialog = electron.dialog as Record<string, () => unknown>;
+      expect(await dialog.showSaveDialog?.()).toEqual({
+        canceled: true,
+        filePath: "",
+      });
+      expect(await dialog.showOpenDialog?.()).toEqual({
+        canceled: false,
+        filePaths: ["/tmp/kayit.csv"],
+      });
+      expect(await dialog.showOpenDialog?.()).toEqual({
+        canceled: true,
+        filePaths: [],
+      });
+    } finally {
+      delete (globalThis as { __hdQaNative?: number }).__hdQaNative;
+    }
+  });
 });

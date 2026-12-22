@@ -1,0 +1,62 @@
+import { afterEach, describe, expect, test } from "vitest";
+
+import inspectImport from "../lib/probes/inspect-import";
+
+const WIZARD = `
+<main>
+  <div data-testid="record-import">
+    <ol>
+      <li class="hd-wizard__step" data-state="done">Dosya</li>
+      <li class="hd-wizard__step" data-state="current">Sütunlar</li>
+    </ol>
+    <div class="hd-wizard__problem"><div role="alert">Sütun  seçin.</div></div>
+    <div class="hd-record-import__errors"><ul><li>Satır 2: Boş</li></ul></div>
+  </div>
+</main>
+<div role="status">Aktarıldı</div><div role="status"></div>`;
+
+describe("inspectImport", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  test("should see a white page", () => {
+    expect(inspectImport("")).toEqual({
+      isBlank: true,
+      step: -1,
+      problems: [],
+      notices: [],
+      hasRow: false,
+    });
+  });
+
+  test("should read the wizard's step, what it refuses and the notices", () => {
+    document.body.innerHTML = WIZARD;
+    expect(inspectImport("")).toEqual({
+      isBlank: false,
+      step: 1,
+      problems: ["Sütun seçin.", "Satır 2: Boş"],
+      notices: ["Aktarıldı"],
+      hasRow: false,
+    });
+  });
+
+  test("should find a record in a row, not in the words around the list", () => {
+    document.body.innerHTML =
+      '<p>"QA csv 1" için sonuç yok</p><table><tbody><tr><td>Ayşe</td></tr></tbody></table>';
+    expect(inspectImport("QA csv 1").hasRow).toBe(false);
+    document.body.innerHTML =
+      "<table><tbody><tr><td>QA csv 1</td></tr></tbody></table>";
+    expect(inspectImport("QA csv 1").hasRow).toBe(true);
+  });
+
+  test("should read what is drawn where the browser says it", () => {
+    document.body.innerHTML = "<p>gizli</p>";
+    Object.defineProperty(document.body, "innerText", {
+      value: "",
+      configurable: true,
+    });
+    expect(inspectImport("").isBlank).toBe(true);
+    delete (document.body as { innerText?: string }).innerText;
+  });
+});

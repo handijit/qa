@@ -7,6 +7,21 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.15.0] - 2026-12-22
+
+### Added
+
+- The `imports` phase: every kind of record the program imports from a file (engine-kit's
+  `transfer.import.kinds`) is written from a CSV and from an .xlsx template through the program's own
+  wizard, found in its list, taken back with "Geri al" and gone from the list. Give
+  `imports: { open }`; `values`, `names` and `lists` where the program alone knows a right value, what
+  a record is called or a list's place. No gate had ever run an import: a preview that brought the window down reached users.
+- `import.blank` (the window goes white), `import.refused` (the template is turned down),
+  `import.failed`, `import.not-listed`, `import.undo-failed` and `import.none` (a desktop program that
+  gives no `imports`): all high. An uncaught error on the way is `error.page`, as elsewhere.
+- `electronHooks` gives `pickFile`: the file main's next open dialog answers with.
+- `@handijitcom/data` (^2.13.0) is an optional peer: it writes the templates.
+
 ## [3.14.0] - 2026-12-22
 
 ### Added

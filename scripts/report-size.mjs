@@ -11,7 +11,8 @@ const BUDGETS = {
   // 3.8: Back, the crumb and Enter, their two probes (40.25 kB measured).
   // 3.9: the date and number rules, the launch environment (41.87 kB measured).
   // 3.10: the overlap probe (44.44 kB measured).
-  "build/index.mjs": 50_000,
+  // 3.15: the imports phase and its two probes (51.55 kB measured).
+  "build/index.mjs": 54_000,
 };
 const OUTPUTS = [
   ...Object.keys(BUDGETS),

@@ -480,6 +480,7 @@ class FakePage {
   taggedTabs: string[] = [];
 
   locator = (selector: string): QaLocator => ({
+    fill: async () => undefined,
     hover: async () => {
       this.guard();
       this.pointer = selector;

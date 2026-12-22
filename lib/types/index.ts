@@ -18,7 +18,8 @@ type CheckId =
   | "diff"
   | "link"
   | "nav"
-  | "form";
+  | "form"
+  | "import";
 
 /** A colour scheme the screens are checked in. */
 type Theme = "light" | "dark";
@@ -65,6 +66,7 @@ type Finding = Place & {
 type QaLocator = {
   click(options?: { timeout?: number }): Promise<void>;
   hover(options?: { timeout?: number }): Promise<void>;
+  fill(value: string, options?: { timeout?: number }): Promise<void>;
   /** How many elements match now (0: the tagged node went away). */
   count(): Promise<number>;
 };
@@ -203,6 +205,50 @@ type AppSpec = {
    * message box from main): a click that raises it has an effect. `electronHooks` gives it.
    */
   nativeEffects?: (page: QaPage) => Promise<number>;
+  /**
+   * 3.15: the file the next open dialog of main answers with, for the `imports` phase.
+   * `electronHooks` gives it.
+   */
+  pickFile?: (page: QaPage, path: string) => Promise<void>;
+};
+
+/** A field of an import, as engine-kit's `transfer.import.kinds` answers it. */
+type ImportFieldSpec = {
+  key: string;
+  label: string;
+  /** The field's kind ("text", "money", "date"…). */
+  type: string;
+  required: boolean;
+};
+
+/** A kind of record the program imports from a file. */
+type ImportKindSpec = {
+  /** The record's channel base ("party.account"). */
+  kind: string;
+  /** Its name on the import's page ("Müşteriler"). */
+  label: string;
+  fields: ImportFieldSpec[];
+};
+
+/** 3.15: how the `imports` phase reaches the import and what it writes into its files. */
+type ImportsSpec = {
+  /** Opens the import's page (app-kit's `ImportPage`). */
+  open: ScreenOpener;
+  /** The kinds the program offers. Default: engine-kit's `transfer.import.kinds`. */
+  kinds?: (page: QaPage) => Promise<ImportKindSpec[]>;
+  /**
+   * Values by kind, then by field key, where the kind of the field does not say a right one: a
+   * choice's label, the name of another record, a number with its own rule.
+   */
+  values?: Record<string, Record<string, string>>;
+  /**
+   * The field whose text finds a kind's record in its list, by kind, where the record has no text or
+   * code of its own (a purchase term is found by its product's name); its value is in `values`.
+   * Default: its first text it must have, else its first text or code.
+   */
+  names?: Record<string, string>;
+  /** Where a kind's records are listed, by kind. Default: the menu item named like the kind. */
+  lists?: Record<string, ScreenOpener>;
 };
 
 /** Selectors and limits of the menu and primary-button rules (TASARIM.md sections 2 and 8). */
@@ -315,6 +361,11 @@ type QaDefinition = {
    * `data-qa-tour`); every tour is then run to its end. Default none.
    */
   tours?: { open: ScreenOpener };
+  /**
+   * 3.15: the import from a file. Every kind the program offers is written from a CSV and from an
+   * .xlsx file, found in its list and taken back.
+   */
+  imports?: ImportsSpec;
   /** Forbidden words; default the TASARIM.md section 9 list. */
   terms?: TermRule[];
   /** Words and phrases never reported as forbidden (e.g. "Kredi kartı"). */
@@ -355,6 +406,7 @@ type QaConfig = {
   routes: RouteSpec[];
   tasks: TaskSpec[];
   tours: { open: ScreenOpener } | null;
+  imports: ImportsSpec | null;
   terms: TermRule[];
   allow: (string | RegExp)[];
   formats: FormatRule[];
@@ -371,7 +423,7 @@ type QaConfig = {
 };
 
 /** A checks subset to run. */
-type CheckGroup = "tour" | "buttons" | "tasks" | "tours";
+type CheckGroup = "tour" | "buttons" | "tasks" | "tours" | "imports";
 
 /** One screenshot of the tour. */
 type Shot = {
@@ -439,6 +491,9 @@ export type {
   DiscoverSpec,
   Finding,
   FormatRule,
+  ImportFieldSpec,
+  ImportKindSpec,
+  ImportsSpec,
   Place,
   QaConfig,
   QaConsoleMessage,

@@ -26,6 +26,7 @@ const DEFAULTS: Record<string, Severity> = {
   "tour.failed": "high",
   "tour.motion-still": "high",
   "tour.motion-alike": "high",
+  import: "high",
   "error.page": "high",
   "error.load": "high",
   "error.console": "high",

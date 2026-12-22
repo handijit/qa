@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { runButtons } from "../helpers/buttons.helper";
 import { renderContactSheet } from "../helpers/contact-sheet.helper";
 import { createFindingLog } from "../helpers/finding-log.helper";
+import { runImports } from "../helpers/imports.helper";
 import { recordProblems } from "../helpers/problems.helper";
 import { settle } from "../helpers/screen.helper";
 import { sessionOf } from "../helpers/session.helper";
@@ -30,7 +31,10 @@ type RunOptions = {
    * empties `shots/` and `diffs/` first, so they hold this run's images only.
    */
   out: string;
-  /** The phases to run. Default all: tour, buttons, tasks, tours (the guided tours, 3.4). */
+  /**
+   * The phases to run. Default all: tour, buttons, tasks, tours (the guided tours, 3.4), imports
+   * (every import from a file, 3.15).
+   */
   checks?: CheckGroup[];
 };
 
@@ -44,7 +48,7 @@ type RunOptions = {
 const runQa = async (
   page: QaPage,
   config: QaConfig,
-  { out, checks = ["tour", "buttons", "tasks", "tours"] }: RunOptions
+  { out, checks = ["tour", "buttons", "tasks", "tours", "imports"] }: RunOptions
 ): Promise<QaReport> => {
   const startedAt = new Date().toISOString();
   // A screen that is gone (renamed or removed) must not leave an earlier run's image behind.
@@ -77,6 +81,7 @@ const runQa = async (
   }
   const tasks = checks.includes("tasks") ? await runTasks(context) : [];
   if (checks.includes("tours")) await runTours(context);
+  if (checks.includes("imports")) await runImports(context);
 
   const findings = context.log.list();
   const summary = Object.fromEntries(

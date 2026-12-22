@@ -36,6 +36,15 @@ type ElectronHooks = {
   setTheme: ThemeSetter;
   setViewport: ViewportSetter;
   nativeEffects: (page: QaPage) => Promise<number>;
+  pickFile: (page: QaPage, path: string) => Promise<void>;
+};
+
+/**
+ * What the next open dialog answers (3.15): the path is kept in main and taken by the wrapped
+ * dialog once; every other open dialog is still answered as cancelled.
+ */
+const keepFile = (_electron: ElectronMain, path: string): void => {
+  (globalThis as { __hdQaFile?: string }).__hdQaFile = path;
 };
 
 /**
@@ -45,7 +54,7 @@ type ElectronHooks = {
  * effect is a save dialog ("Excel'e aktar") has an effect.
  */
 const countNativeDialogs = (electron: ElectronMain): number => {
-  const host = globalThis as { __hdQaNative?: number };
+  const host = globalThis as { __hdQaNative?: number; __hdQaFile?: string };
   if (host.__hdQaNative === undefined) {
     host.__hdQaNative = 0;
     const cancelled: Record<string, unknown> = {
@@ -60,7 +69,10 @@ const countNativeDialogs = (electron: ElectronMain): number => {
       };
       dialog[name] = async () => {
         count();
-        return answer;
+        const file = host.__hdQaFile;
+        if (name !== "showOpenDialog" || file === undefined) return answer;
+        delete host.__hdQaFile;
+        return { canceled: false, filePaths: [file] };
       };
       dialog[`${name}Sync`] = () => {
         count();
@@ -80,6 +92,11 @@ const countNativeDialogs = (electron: ElectronMain): number => {
 const electronHooks = (app: QaElectronApp): ElectronHooks => ({
   nativeEffects: async (): Promise<number> =>
     app.evaluate(countNativeDialogs, undefined),
+  pickFile: async (_page: QaPage, path: string): Promise<void> => {
+    // The dialogs are wrapped by the first count.
+    await app.evaluate(countNativeDialogs, undefined);
+    await app.evaluate(keepFile, path);
+  },
   setViewport: async (page: QaPage, viewport: Viewport): Promise<void> => {
     await app.evaluate(({ BrowserWindow }, size) => {
       for (const window of BrowserWindow.getAllWindows()) {
