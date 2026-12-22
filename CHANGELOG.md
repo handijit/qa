@@ -7,6 +7,14 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.12.1] - 2026-12-22
+
+### Fixed
+
+- A notice's button ("Kapat", "Geri al") whose time runs out between the last reading and the press is no
+  longer `button.failed`: the click waited five seconds for a node that was gone. A control that goes away
+  anywhere else, and a notice's button that stays and cannot be pressed, are still the finding.
+
 ## [3.12.0] - 2026-12-22
 
 ### Added

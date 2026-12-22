@@ -59,6 +59,8 @@ type ControlInfo = {
   restoreKey?: string;
   /** Not to be clicked (a chosen radio); listed only to restore a choice. */
   passive?: boolean;
+  /** A notice's (ui `Toast`): its time runs out, so it may go away on its own. */
+  inNotice?: boolean;
 };
 
 /** A labelled item, tagged with its index (`data-qa-menu`, `data-qa-tab`). */
@@ -462,6 +464,12 @@ const inspectPage = (options: InspectOptions): PageInspection => {
       ...(state === undefined ? {} : { state }),
       // A chosen radio: choosing it again rightly changes nothing.
       ...(isRadio(element) && state === "true" ? { passive: true } : {}),
+      // One row of the live stack; an alert drawn in the page stays and is not one.
+      ...(element.closest(
+        '[role="region"][aria-live] :is([role="status"], [role="alert"])'
+      ) === null
+        ? {}
+        : { inNotice: true }),
     });
   }
   // A radio is put back by choosing its group's chosen one again.

@@ -1185,6 +1185,31 @@ describe("runQa: the every-button sentinel", () => {
     });
   });
 
+  // A flaky gate (PDKS "Kapat" on "Düzeltmeler"): a notice's time ran out between the last reading
+  // and the press. One that stays and cannot be pressed is still the finding.
+  test("should not judge a notice's button that goes away while it is pressed", async () => {
+    const fake = new FakePage(
+      {
+        Düzeltmeler: {
+          url: "app://x/#/d",
+          controls: { Kapat: "mutate", "Geri al": "fail-click" },
+          redraw: { Kapat: 1 },
+          vanishOnRedraw: ["Kapat"],
+          notices: ["Kapat", "Geri al"],
+        },
+      },
+      "Düzeltmeler"
+    );
+    const report = await run(
+      fake,
+      { routes: [{ name: "Düzeltmeler", open: async () => undefined }] },
+      ["buttons"]
+    );
+    expect(report.findings.map(({ rule, target }) => [rule, target])).toEqual([
+      ["button.failed", "Geri al"],
+    ]);
+  });
+
   // A flaky gate (oto-servis "Stok hareketleri 97", "Osman Kurt", "İleri"):
   // the sentinel tagged the control, then hovered and waited for the screen to settle; a screen
   // still drawing under load redrew in that wait and left the tag on a hidden node, which the

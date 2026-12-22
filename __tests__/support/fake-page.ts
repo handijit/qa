@@ -72,6 +72,8 @@ type FakeScreen = {
   tabsLate?: number;
   /** Controls that vanish for good once redrawn (the next reading does not list them). */
   vanishOnRedraw?: string[];
+  /** Controls that stand in a notice. */
+  notices?: string[];
   /** A dirty form's discard question is open: Escape keeps it, its confirm goes to `escapeTo`. */
   asksDiscard?: boolean;
   /** Guided tours this screen lists (3.4): each one's steps and the missing ones per step. */
@@ -215,6 +217,7 @@ class FakePage {
           key: `button|${label}|0`,
           label,
           inShell: shell.has(label),
+          ...((screen.notices ?? []).includes(label) ? { inNotice: true } : {}),
         })),
         ...Object.entries(screen.toggles ?? {})
           .filter(

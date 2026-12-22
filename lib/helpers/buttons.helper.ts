@@ -207,8 +207,10 @@ const clickScreen = async (
             break;
         }
       }
-      // Drawn away for good (a row that left the list): nothing to judge.
-      if (isGone && failure === null) continue;
+      // Drawn away for good (a row that left the list): nothing to judge. A notice's time may also
+      // run out between the last reading and the press, which then waits for a node that is gone;
+      // any other control that goes while it is pressed stays a finding.
+      if (isGone && (failure === null || target.inNotice === true)) continue;
       if (failure !== null) {
         log.add({
           ...place,

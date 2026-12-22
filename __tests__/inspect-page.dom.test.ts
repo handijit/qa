@@ -473,6 +473,28 @@ describe("inspectPage: what the rules read", () => {
     expect(document.querySelectorAll("[data-qa-control]")).toHaveLength(5);
   });
 
+  test("should mark the buttons of a notice, not those of an alert drawn in the page", () => {
+    document.body.innerHTML = `
+      <div role="alert"><button>Hepsine ver</button></div>
+      <div role="region" aria-live="polite" aria-label="Bildirimler">
+        <button>Yığın</button>
+        <div role="status">Kaydedildi. <button>Geri al</button></div>
+        <div role="alert">Olmadı. <button>Kapat</button></div>
+      </div>
+    `;
+    expect(
+      inspectPage(OPTIONS).controls.map(({ inNotice, label }) => [
+        label,
+        inNotice,
+      ])
+    ).toEqual([
+      ["Hepsine ver", undefined],
+      ["Yığın", undefined],
+      ["Geri al", true],
+      ["Kapat", true],
+    ]);
+  });
+
   test("should run from its own source, as Playwright sends it", () => {
     document.body.innerHTML = "<nav><a href='#/a'>Bugün</a></nav>";
 
