@@ -24,22 +24,25 @@ type OrderOptions = {
   cardHeading: string;
   /** The corner that makes a frame a card, a CSS length ("var(--hd-radius-md)"). */
   cardRadius: string;
+  /** A tab's panel that stands in the page's list's place (app-kit's `ListPage` `panel`). */
+  listPanel: string;
 };
 
 /** An order problem the probe saw. */
 type OrderIssue = {
   /**
    * "layout.bare-content", "layout.touching-blocks", "layout.single-tab",
-   * "layout.clipped-placeholder", "layout.card-padding", "layout.card-heading" or
-   * "layout.card-actions".
+   * "layout.clipped-placeholder", "layout.card-padding", "layout.card-heading",
+   * "layout.card-actions", "layout.row-actions", "layout.panel-primary"
+   * or "tabs.selected-hidden".
    */
   rule: string;
   target: string;
   detail: string;
 };
 
-/** The page's left and right edges in the content pane, in CSS pixels. */
-type ContentEdges = { left: number; right: number };
+/** The page's left and right edges in the content pane and its title's size, in CSS pixels. */
+type ContentEdges = { left: number; right: number; title?: number };
 
 type OrderInspection = {
   issues: OrderIssue[];
@@ -365,6 +368,36 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
     }
   }
 
+  // The chosen tab stands whole in the part of its strip that is seen (3.12): a strip that
+  // scrolls opens on it. A strip of links (`StatusTabs`) marks it with `aria-current`.
+  for (const tab of Array.from(
+    pane.querySelectorAll(
+      '[role="tablist"] [aria-selected="true"], nav [aria-current="page"]'
+    )
+  ).filter(isShown)) {
+    const box = tab.getBoundingClientRect();
+    let [left, right] = [-Infinity, Infinity];
+    for (
+      let node = tab.parentElement as Element;
+      node !== pane;
+      node = node.parentElement as Element
+    ) {
+      if (!/auto|scroll|hidden|clip/u.test(getComputedStyle(node).overflowX))
+        continue;
+      const frame = node.getBoundingClientRect();
+      left = Math.max(left, frame.left);
+      right = Math.min(right, frame.right);
+    }
+    const hidden = Math.max(left - box.left, box.right - right);
+    if (hidden > 1) {
+      issues.push({
+        rule: "tabs.selected-hidden",
+        target: describe(tab),
+        detail: `${Math.round(hidden)}px`,
+      });
+    }
+  }
+
   // 4. A placeholder cut by its field: the hint the user reads is not whole.
   const context = document.createElement("canvas").getContext("2d");
   for (const field of inside.filter((element) =>
@@ -638,7 +671,74 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
     });
   }
 
-  // 6. The page's edges: down the pane's single-child wrappers to the page's stack; a card
+  // 6. Row actions (3.12): the last column that has no visible name and holds only buttons
+  // leans to the table's right edge, with no room left beyond its last button.
+  for (const table of inside.filter((element) => element.matches("table"))) {
+    const name = table.querySelector("thead tr:last-child > :last-child");
+    if (
+      name === null ||
+      [name, ...Array.from(name.querySelectorAll("*"))].some(
+        (element) => ownText(element) !== "" && isShown(element)
+      )
+    )
+      continue;
+    const rooms = Array.from(
+      table.querySelectorAll("tbody > tr > td:last-child")
+    )
+      .filter((cell) => isShown(cell) && isControlOnly(cell))
+      .flatMap((cell) => {
+        const actions = Array.from(
+          cell.querySelectorAll("button, a[href]")
+        ).filter(isShown);
+        if (actions.length === 0) return [];
+        const edge =
+          cell.getBoundingClientRect().right -
+          px(getComputedStyle(cell), "padding-right");
+        return [
+          edge -
+            Math.max(
+              ...actions.map((action) => action.getBoundingClientRect().right)
+            ),
+        ];
+      });
+    const room = Math.max(0, ...rooms);
+    if (room > 8) {
+      issues.push({
+        rule: "layout.row-actions",
+        target: describe(table),
+        detail: `${Math.round(room)}px`,
+      });
+    }
+  }
+
+  // 7. A small list in a page's tab (3.12): its "Yeni …" stands where every page has it, not in
+  // the list's card. A panel of several lists or of rules keeps each button beside its own.
+  for (const panel of inside.filter((element) =>
+    element.matches(options.listPanel)
+  )) {
+    const buttons = Array.from(panel.querySelectorAll("button")).filter(
+      isShown
+    );
+    if (
+      panel.querySelectorAll("table").length !== 1 ||
+      buttons.some((button) => clean(button.textContent as string) === "Kaydet")
+    )
+      continue;
+    const add = buttons.find(
+      (button) =>
+        button.closest("table") === null &&
+        /^Yeni |\sekle$/u.test(clean(button.textContent as string))
+    );
+    if (add !== undefined) {
+      issues.push({
+        rule: "layout.panel-primary",
+        target: describe(add),
+        detail: describe(panel.querySelector("table") as Element),
+      });
+    }
+  }
+
+  // 8. The page's edges: down the pane's single-child wrappers to the page's stack; a card
   // is a block of the page, not a wrapper.
   let blocks = Array.from(pane.children).filter(isShown);
   while (blocks.length === 1 && !hasFrame(blocks[0] as Element)) {
@@ -649,11 +749,17 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
   const rects = (blocks.length > 0 ? blocks : [pane]).map((element) =>
     element.getBoundingClientRect()
   );
+  const title = inside.find((element) =>
+    element.matches('h1, [role="heading"][aria-level="1"]')
+  );
   return {
     issues,
     edges: {
       left: Math.round(Math.min(...rects.map((rect) => rect.left))),
       right: Math.round(Math.max(...rects.map((rect) => rect.right))),
+      ...(title === undefined
+        ? {}
+        : { title: parseFloat(getComputedStyle(title).fontSize) }),
     },
   };
 };

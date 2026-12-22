@@ -383,6 +383,38 @@ describe("runQa: the tour", () => {
     });
   });
 
+  test("should find a page whose title is not as large as on most screens", async () => {
+    const page = (title?: number) => ({
+      url: `app://x/#/${title ?? "none"}`,
+      order: {
+        issues: [],
+        edges: { left: 290, right: 1250, ...(title ? { title } : {}) },
+      },
+    });
+    const fake = new FakePage(
+      {
+        Kasa: page(20),
+        Stok: page(24),
+        Personel: page(24),
+        Ayarlar: page(),
+      },
+      "Kasa"
+    );
+    const report = await run(fake, {
+      routes: ["Kasa", "Stok", "Personel", "Ayarlar"].map((name) => ({
+        name,
+        open: async () => {
+          fake.current = name;
+        },
+      })),
+    });
+    expect(rules(report)).toEqual(["Kasa | layout.title-size"]);
+    expect(report.findings[0]).toMatchObject({
+      severity: "medium",
+      detail: "20px; çoğu ekran 24px",
+    });
+  });
+
   test("should record a screen that cannot be opened, and the errors it raised", async () => {
     const fake = new FakePage({ Bugün: { url: "app://x/#/" } }, "Bugün", [
       "Bugün",

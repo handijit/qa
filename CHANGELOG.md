@@ -7,6 +7,18 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.12.0] - 2026-12-22
+
+### Added
+
+- `layout.row-actions` (medium): the buttons of a last column with no visible name stand at the table's
+  right edge.
+- `layout.panel-primary` (medium): the "Yeni …" of a tab's small list stands where the page's primary
+  does, not in the card. The panel's selector is `rules.listPanel`.
+- `tabs.selected-hidden` (high): the chosen tab (`aria-selected`, or `aria-current` in a strip of links)
+  is not whole in the part of its strip that is seen. ui 4.18.8 opens a strip on its chosen tab.
+- `layout.title-size` (medium): a page's title is as large as on most screens.
+
 ## [3.11.0] - 2026-12-22
 
 ### Added

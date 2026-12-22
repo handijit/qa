@@ -25,6 +25,12 @@ const MESSAGES: Record<string, string> = {
     "Yan yana kartların düğmeleri hizasız: eylem satırı kartın dibinde durmalı",
   "layout.card-heading":
     "Kartta sayfa boyunda başlık: kart başlığı 18 px'tir (title-4)",
+  "layout.row-actions":
+    "Satır işlemi tablonun sağ kenarına yaslanmıyor: düğmenin sağında boşluk kalmaz",
+  "tabs.selected-hidden":
+    "Seçili sekme şeridin görünen yerinde değil: şerit seçili sekmeye kaymış açılır",
+  "layout.panel-primary":
+    "Sekmenin ekleme düğmesi kartın içinde: sayfanın birincil düğmesinin yerinde (üst sağ) durmalı",
 };
 
 /** The page's edges per size, per screen: the content-width check compares them once the tour is done. */
@@ -47,6 +53,7 @@ const checkOrder = async (
     cardPadding: config.rules.cardPadding,
     cardHeading: config.rules.cardHeading,
     cardRadius: config.rules.cardRadius,
+    listPanel: config.rules.listPanel,
   });
   const overlaps = await page.evaluate(inspectOverlap, undefined);
   for (const issue of [...order.issues, ...overlaps]) {
@@ -98,9 +105,34 @@ const checkPrint = async (
   }
 };
 
+/** One title size: every page's title is as large as on most screens at that size. */
+const checkTitles = (
+  context: RunContext,
+  viewport: string,
+  screens: Map<string, ContentEdges>
+): void => {
+  const counts = new Map<number, number>();
+  for (const { title } of screens.values())
+    if (title !== undefined) counts.set(title, (counts.get(title) ?? 0) + 1);
+  const usual = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0;
+  for (const [screen, { title = usual }] of screens) {
+    if (Math.abs(title - usual) <= 0.5) continue;
+    context.log.add({
+      screen,
+      viewport,
+      check: "layout",
+      rule: "layout.title-size",
+      message:
+        "Sayfa başlığının boyu öteki sayfalardan farklı: açıklaması olan sayfada da aynıdır",
+      detail: `${title}px; çoğu ekran ${usual}px`,
+    });
+  }
+};
+
 /** One content width: every screen's page has the same left and right edges as most screens at that size. */
 const checkWidths = (context: RunContext, widths: Widths): void => {
   for (const [viewport, screens] of widths) {
+    checkTitles(context, viewport, screens);
     const counts = new Map<string, number>();
     for (const edges of screens.values()) {
       const key = `${edges.left}-${edges.right}`;

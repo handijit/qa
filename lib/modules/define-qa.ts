@@ -28,6 +28,7 @@ const RULES = {
     "var(--app-card-padding, var(--hd-space-5, 20px) var(--hd-space-6, 24px))",
   cardHeading: "var(--hd-type-title-4-size, 1.125rem)",
   cardRadius: "var(--hd-radius-md, 14px)",
+  listPanel: ".hd-list__panel",
   references: [
     "Müşteri",
     "Tedarikçi",

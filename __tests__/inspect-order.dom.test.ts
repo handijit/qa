@@ -11,6 +11,7 @@ const OPTIONS: OrderOptions = {
   cardPadding: "20px 24px",
   cardHeading: "18px",
   cardRadius: "14px",
+  listPanel: ".panel",
 };
 
 // jsdom has no layout: an element reads its box from `data-box="left top width height"`
@@ -319,6 +320,21 @@ describe("inspectOrder: touching blocks", () => {
 });
 
 describe("inspectOrder: tabs and placeholders", () => {
+  test("should find the chosen tab outside the seen part of its strip", () => {
+    const strip = (box: string, more = "overflow-x: auto"): string =>
+      `<div style="${more}" data-box="0 0 500 40"><div role="tablist">
+        <button role="tab">Tümü</button>
+        <button role="tab" aria-selected="true" data-box="${box}">Kurallar</button>
+      </div></div>`;
+    const { issues } = inspect(`<main>
+      ${strip("460 0 90 40")}${strip("401 0 100 40")}${strip("460 0 90 40", "")}
+      <nav style="overflow-x: hidden" data-box="100 0 400 40"><a href="#a" aria-current="page" data-box="80 0 60 40">Açık</a></nav>
+    </main>`);
+    expect(
+      issues.filter(({ rule }) => rule === "tabs.selected-hidden")
+    ).toMatchObject([{ detail: "50px" }, { detail: "20px" }]);
+  });
+
   test("should find a strip of one tab", () => {
     const { issues } = inspect(`
       <main>
@@ -418,7 +434,75 @@ describe("inspectOrder: a record's own identity (3.3.1)", () => {
   });
 });
 
+describe("inspectOrder: row actions and a tab's own list", () => {
+  const table = (head: string, cells: string[]): string => `
+    <main><section style="${CARD}"><table>
+      <thead><tr><th>Ad</th>${head}</tr></thead>
+      <tbody>${cells.map((cell) => `<tr><td>Kayıt</td>${cell}</tr>`).join("")}</tbody>
+    </table></section></main>`;
+  const HIDDEN = '<th><span data-box="0 0 1 1">İşlem</span></th>';
+  const found = (html: string) =>
+    inspect(html).issues.filter(({ rule }) =>
+      /row-actions|panel-primary/u.test(rule)
+    );
+
+  test("should find buttons that leave room at the table's right", () => {
+    expect(
+      found(
+        table(HIDDEN, [
+          '<td data-box="400 0 300 40" style="padding-right: 20px"><button data-box="410 0 60 32">Sil</button></td>',
+          '<td data-box="400 40 300 40"></td>',
+        ])
+      )
+    ).toMatchObject([{ rule: "layout.row-actions", detail: "210px" }]);
+  });
+
+  test("should allow buttons at the right edge, a named column and a cell of a field", () => {
+    const away =
+      '<td data-box="400 0 300 40"><button data-box="410 0 60 32">Aç</button></td>';
+    expect(
+      found(
+        table(HIDDEN, [
+          '<td data-box="400 0 300 40" style="padding-right: 20px"><button data-box="620 0 60 32">Sil</button></td>',
+          '<td data-box="400 40 300 40"><input data-box="410 0 60 32" /></td>',
+        ])
+      )
+    ).toEqual([]);
+    expect(found(table("<th>Belge</th>", [away]))).toEqual([]);
+    expect(
+      found(`<main><table><tbody><tr>${away}</tr></tbody></table></main>`)
+    ).toEqual([]);
+  });
+
+  test("should find a small list's add button in its card", () => {
+    const panel = (content: string): string =>
+      `<main><div class="panel"><section style="${CARD}">${content}</section></div></main>`;
+    const list = "<table><tbody><tr><td>Mutfak</td></tr></tbody></table>";
+    for (const name of ["Yeni departman", "Departman ekle"])
+      expect(found(panel(`<button>${name}</button>${list}`))).toEqual([
+        {
+          rule: "layout.panel-primary",
+          target: `button "${name}"`,
+          detail: 'table "Mutfak"',
+        },
+      ]);
+    expect(found(panel(`<button>Yazdır</button>${list}`))).toEqual([]);
+    expect(
+      found(panel(`<button>Satır ekle</button>${list}<button>Kaydet</button>`))
+    ).toEqual([]);
+    expect(found(panel(`<button>Yeni oda</button>${list}${list}`))).toEqual([]);
+  });
+});
+
 describe("inspectOrder: the page's edges", () => {
+  test("should read the title's size, a page's own title only", () => {
+    expect(
+      inspect(
+        `<main data-box="260 72 1020 728"><h1 style="font-size: 24px">Stok</h1></main>`
+      ).edges
+    ).toEqual({ left: 0, right: 100, title: 24 });
+  });
+
   test("should read the edges of the page's stack under its single-child wrappers", () => {
     const { edges } = inspect(`
       <main data-box="260 72 1020 728">

@@ -239,6 +239,11 @@ type RuleSpec = {
   /** The corner that makes a framed block a card. Default `var(--hd-radius-md, 14px)`. */
   cardRadius?: string;
   /**
+   * A tab's panel in the page's list's place: its one list's "Yeni …" does not stand in the card
+   * (`layout.panel-primary`). Default `.hd-list__panel` (app-kit's `ListPage` `panel`).
+   */
+  listPanel?: string;
+  /**
    * Labels of a read-only value that names another record: its value must be a link.
    * Default Müşteri, Tedarikçi, Araç, Plaka, Cihaz, Belge, Fatura, İş emri, Sipariş, Tahsilat,
    * Usta, Personel.
