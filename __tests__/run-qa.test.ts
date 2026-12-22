@@ -850,9 +850,14 @@ describe("runQa: the every-button sentinel", () => {
       "Tek yön": { state: "false" as const, oneWay: true },
       Kaybolan: { state: "false" as const, vanish: true },
       Kırık: { state: "true" as const, failBack: true },
+      // At the same address, as an Electron program's pages are.
+      "Salı 22 Aralık": { state: "false" as const, go: "Günün listesi" },
     };
     const fake = new FakePage(
-      { Ayarlar: { url: "app://a", toggles } },
+      {
+        Ayarlar: { url: "app://a", toggles },
+        "Günün listesi": { url: "app://a", heading: "Günün listesi" },
+      },
       "Ayarlar",
       ["Ayarlar"]
     );

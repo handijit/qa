@@ -39,6 +39,8 @@ const inspectTyping = async (
     new Promise((done) => setTimeout(done, ms));
   const isShown = (element: Element): boolean => {
     if (element.getClientRects().length === 0) return false;
+    if (element.closest("details:not([open]) > :not(summary)") !== null)
+      return false;
     return getComputedStyle(element).visibility !== "hidden";
   };
 

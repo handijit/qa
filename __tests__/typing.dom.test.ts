@@ -146,6 +146,14 @@ describe("runTyping", () => {
     expect(MessagePort.prototype.postMessage).toBe(post);
   });
 
+  test("should leave out a field folded away in a closed details (3.19.1)", async () => {
+    const { opened } = await run(
+      `<div role="dialog"><input aria-label="Ad"><details><summary>Diğer</summary><input aria-label="Not"></details></div>`
+    );
+    // The one field, and the round that finds no more.
+    expect(opened).toBe(1);
+  });
+
   test("should tell a letter that a late drawing took, by the field's name", async () => {
     const { findings } = await run(
       `<div role="dialog"><label>Ad <input></label></div>`,

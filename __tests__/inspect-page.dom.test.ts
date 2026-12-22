@@ -151,6 +151,25 @@ describe("inspectPage: a desktop program's document", () => {
     return inspectPage({ ...OPTIONS, desktop: true }).layout;
   };
 
+  test("should take what a closed details holds for unseen, and its summary for seen (3.19.1)", () => {
+    const folded = (open: string): string =>
+      `<details ${open}><summary><button data-box="0 0 90 20">Aç</button></summary>
+        <div style="overflow: hidden" data-box="0 20 900 0"><button data-box="0 40 90 20">İçeride</button></div></details>`;
+    const read = (open: string) => {
+      document.body.innerHTML = folded(open);
+      const { layout, controls } = inspectPage(OPTIONS);
+      return [
+        layout.map(({ rule }) => rule),
+        controls.map(({ label }) => label),
+      ];
+    };
+    expect(read("")).toEqual([[], ["Aç"]]);
+    expect(read("open")).toEqual([
+      ["overflow.offscreen-control"],
+      ["Aç", "İçeride"],
+    ]);
+  });
+
   test("should find the document scrolling and the deepest element reaching furthest", () => {
     document.documentElement.setAttribute("data-scroll", "1300 1240");
     const layout = desktop(`

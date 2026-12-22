@@ -7,6 +7,15 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.19.1] - 2026-12-22
+
+### Fixed
+
+- What a closed `<details>` holds (ui's `Disclosure`) is neither seen nor pressed: its fields were
+  `overflow.offscreen-control` findings, and each was pressed until its time ran out.
+- A pressed state that opens another screen (a day of a month's calendar, its list) is no
+  `button.not-restored`: there is nothing to put back.
+
 ## [3.19.0] - 2026-12-22
 
 ### Added

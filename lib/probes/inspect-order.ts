@@ -67,7 +67,8 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
           (node.hidden || node.getAttribute("aria-hidden") === "true")) ||
         style.display === "none" ||
         style.visibility === "hidden" ||
-        style.opacity === "0"
+        style.opacity === "0" ||
+        node.matches("details:not([open]) > :not(summary)")
       )
         return false;
     }

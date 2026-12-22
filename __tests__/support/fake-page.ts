@@ -112,6 +112,8 @@ type FakeToggle = {
   vanish?: boolean;
   /** The click that would put it back fails. */
   failBack?: boolean;
+  /** Pressing it opens another screen. */
+  go?: string;
   clicks?: number;
 };
 
@@ -611,6 +613,11 @@ class FakePage {
     const toggle = this.screen().toggles?.[label];
     if (toggle !== undefined) {
       toggle.clicks = (toggle.clicks ?? 0) + 1;
+      if (toggle.go !== undefined) {
+        this.mutations += 1;
+        this.current = toggle.go;
+        return;
+      }
       if (toggle.failBack === true && toggle.clicks > 1)
         throw new Error("detached");
       if (toggle.oneWay === true && toggle.clicks > 1) return;

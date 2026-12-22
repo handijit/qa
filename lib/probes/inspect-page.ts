@@ -111,7 +111,9 @@ const inspectPage = (options: InspectOptions): PageInspection => {
       style.visibility === "hidden" ||
       style.opacity === "0" ||
       style.clip === "rect(0px, 0px, 0px, 0px)" ||
-      style.clipPath === "inset(50%)";
+      style.clipPath === "inset(50%)" ||
+      // Folded away: a closed `<details>` keeps its content laid out, unseen and out of reach.
+      element.matches("details:not([open]) > :not(summary)");
     if (
       !hidden &&
       element.parentElement !== null &&

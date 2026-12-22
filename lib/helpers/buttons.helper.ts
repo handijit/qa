@@ -259,11 +259,15 @@ const clickScreen = async (
         }
       }
       // A native checkbox's tick changes no attribute: its state is read, not watched.
+      const pressed = after?.controls.find(({ key }) => key === target.key);
+      // A day of a calendar is marked and opens its list: another screen, nothing to put back.
+      const hasLeft =
+        pressed === undefined && landed.heading !== before.heading;
       const toggled =
         target.state !== undefined &&
         after !== null &&
-        after.controls.find(({ key }) => key === target.key)?.state !==
-          target.state;
+        !hasLeft &&
+        pressed?.state !== target.state;
       if (
         changes === 0 &&
         placeOf(landed) === placeOf(before) &&
