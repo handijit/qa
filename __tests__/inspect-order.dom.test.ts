@@ -750,3 +750,26 @@ describe("inspectOrder: inside a card (3.6)", () => {
     ]);
   });
 });
+
+// 3.13: the lines of a calendar's resource view are one chart.
+test("inspectOrder: a calendar's lines are not blocks, what stands around it is", () => {
+  const line = (name: string, top: number): string =>
+    `<div role="group" aria-label="${name}" style="${CARD}" data-box="0 ${String(top)} 600 40"><p data-box="0 ${String(top)} 90 20">${name}</p><button data-box="100 ${String(top)} 90 40">Kiralama</button></div>`;
+  const lines = `<div>${line("34 KRL 101", 0)}${line("34 KRL 103", 46)}</div>`;
+  const touching = (body: string): number =>
+    inspect(`<main>${body}</main>`).issues.filter(
+      ({ rule }) => rule === "layout.touching-blocks"
+    ).length;
+  const calendar = `<div role="group" aria-describedby="how"><span id="how" data-box="0 0 1 1">Oklarla gezin</span>${lines}</div>`;
+  expect(touching(calendar)).toBe(0);
+  // The same lines in any other group are still blocks.
+  expect(touching(lines)).toBe(1);
+  expect(
+    touching(`<div role="group" aria-describedby="gone">${lines}</div>`)
+  ).toBe(1);
+  expect(
+    touching(
+      `<div>${calendar}<div style="${CARD}" data-box="0 90 600 40"><p data-box="0 90 90 20">Altı</p></div></div>`
+    )
+  ).toBe(1);
+});

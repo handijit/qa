@@ -17,6 +17,7 @@ import type { OverlapIssue } from "../../lib/probes/inspect-overlap";
 import inspectTours from "../../lib/probes/inspect-tours";
 import isShown from "../../lib/probes/is-shown";
 import type {
+  TourBlocked,
   TourEntry,
   TourMotionState,
   TourState,
@@ -117,7 +118,14 @@ type FakeToggle = {
 /** A guided tour as the fake runs it: its title and, per step, the step's id and its missing. */
 type FakeTour = {
   title: string;
-  steps: { id: string; missing?: string[]; motion?: TourMotionState }[];
+  steps: {
+    id: string;
+    missing?: string[];
+    motion?: TourMotionState;
+    blocked?: TourBlocked;
+    /** Its target can be pressed after so many readings (the page was still scrolling). */
+    standsAfter?: number;
+  }[];
   /** Its button cannot be clicked. */
   isBroken?: boolean;
   /** It never ends. */
@@ -138,6 +146,8 @@ const TINY = encodePng({
 });
 
 class FakePage {
+  /** How often each step was read. */
+  private readonly stepReads = new Map<string, number>();
   current: string;
   closed = false;
   hoverFails = false;
@@ -334,6 +344,7 @@ class FakePage {
             .flatMap((each) => each.missing ?? []),
           ...(isSaid ? [late.id] : []),
         ],
+        blocked: this.isStanding(step) ? null : (step?.blocked ?? null),
         motion: step?.motion ?? null,
       } satisfies TourState as R;
     }
@@ -515,6 +526,13 @@ class FakePage {
       return label !== undefined && this.gone.has(label) ? 0 : 1;
     },
   });
+
+  private isStanding(step: FakeTour["steps"][number] | undefined): boolean {
+    if (step?.standsAfter === undefined) return false;
+    const reads = (this.stepReads.get(step.id) ?? 0) + 1;
+    this.stepReads.set(step.id, reads);
+    return reads > step.standsAfter;
+  }
 
   /** A guided tour's button or its forward button (3.4). */
   private clickTour(selector: string): boolean {

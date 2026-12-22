@@ -305,6 +305,18 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
     };
   };
 
+  // A calendar draws its lines close under each other: they are one chart (3.13). ui's `Calendar`
+  // is a group that holds the instructions it is described by, and its rows are groups in it.
+  const charts = Array.from(
+    pane.querySelectorAll('[role="group"][aria-describedby]')
+  ).filter(
+    (group) =>
+      group.querySelector('[role="group"]') !== null &&
+      document.getElementById(group.getAttribute("aria-describedby") as string)
+        ?.parentElement === group
+  );
+  const isChartLines = (parent: Element): boolean =>
+    charts.some((chart) => chart.contains(parent));
   const parents = new Set(
     inside
       .map((element) => element.parentElement as Element)
@@ -312,6 +324,7 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
         (parent) =>
           // A list's items (calendar entries, choices) are one block, not blocks of the page.
           !parent.matches('ul, ol, [role="list"]') &&
+          !isChartLines(parent) &&
           parent.closest(
             'table, [role="table"], [role="grid"], [role="tablist"], dl'
           ) === null

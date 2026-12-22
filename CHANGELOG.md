@@ -7,6 +7,20 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.13.0] - 2026-12-22
+
+### Added
+
+- `tour.none` (high): a program that gives no guided tour. The help panel lists none, or a desktop
+  run's `tours` phase was given no `tours: { open }`.
+- `tour.target-blocked` (high): what a tour's step shows cannot be pressed: it is switched off, or
+  something else stands over its middle.
+
+### Fixed
+
+- The lines of a calendar's resource (timeline) view are one chart, not blocks of the page: they are
+  no longer `layout.touching-blocks`. Blocks outside the calendar are held to the rhythm as before.
+
 ## [3.12.2] - 2026-12-22
 
 ### Fixed

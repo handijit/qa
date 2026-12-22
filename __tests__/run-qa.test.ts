@@ -40,7 +40,15 @@ const run = (
       discover: { links: false },
       ...definition,
     }),
-    { out, ...(checks === undefined ? {} : { checks }) }
+    // The guided tours are asked for by the tests about them: without a list they are a finding.
+    {
+      out,
+      ...(checks !== undefined
+        ? { checks }
+        : definition.tours === undefined
+          ? { checks: ["tour", "buttons", "tasks"] }
+          : {}),
+    }
   );
 
 const rules = (report: QaReport): string[] =>
@@ -1143,7 +1151,7 @@ describe("runQa: the every-button sentinel", () => {
     );
   });
 
-  test("should report a tour list that cannot be opened, and run no tours without a list", async () => {
+  test("should report a tour list that cannot be opened", async () => {
     const fake = new FakePage({ Bugün: { url: "app://x/#/b" } }, "Bugün");
     const report = await run(
       fake,
@@ -1160,8 +1168,58 @@ describe("runQa: the every-button sentinel", () => {
     expect(report.findings[0]?.message).toBe(
       "Turların listesi açılamadı: Yardım yok"
     );
-    expect(rules(await run(fake, {}, ["tours"]))).toEqual([]);
   });
+
+  test("should report a program without tours, and leave a web page without them alone", async () => {
+    const fake = new FakePage({ Yardım: { url: "app://x/#/help" } }, "Yardım");
+    const none = await run(fake, { tours: { open: async () => undefined } }, [
+      "tours",
+    ]);
+    expect(rules(none)).toEqual(["Rehber turları | tour.none"]);
+    expect(none.findings[0]?.message).toBe("Yardım hiç rehber turu vermiyor");
+    expect(rules(await run(fake, {}, ["tours"]))).toEqual([
+      "Rehber turları | tour.none",
+    ]);
+    const web = { app: { name: "Web", surface: "web" as const } };
+    expect(rules(await run(fake, web, ["tours"]))).toEqual([]);
+  });
+
+  test("should report a step's target that cannot be pressed once it stands still", async () => {
+    const fake = new FakePage(
+      {
+        Yardım: {
+          url: "app://x/#/help",
+          tours: {
+            one: {
+              title: "Bir",
+              steps: [
+                { id: "off", blocked: "disabled" },
+                { id: "under", blocked: "covered" },
+                { id: "moving", blocked: "covered", standsAfter: 3 },
+                { id: "free" },
+              ],
+            },
+          },
+        },
+      },
+      "Yardım"
+    );
+    const report = await run(
+      fake,
+      {
+        tours: {
+          open: async () => {
+            fake.current = "Yardım";
+          },
+        },
+      },
+      ["tours"]
+    );
+    expect(report.findings.map(({ rule, target }) => [rule, target])).toEqual([
+      ["tour.target-blocked", "off"],
+      ["tour.target-blocked", "under"],
+    ]);
+  }, 20_000);
 
   // 3.4.2, from oto-servis: a dirty form's discard question kept its dialog open against Escape.
   test("should answer a dirty form's discard question by its confirm when closing dialogs", async () => {

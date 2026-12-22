@@ -26,12 +26,14 @@ describe("inspectTours (3.4)", () => {
     expect(inspectTours("state")).toEqual({
       step: "b",
       missing: ["a", "c"],
+      blocked: null,
       motion: null,
     });
     document.body.innerHTML = `<div data-ui-tour></div>`;
     expect(inspectTours("state")).toEqual({
       step: "",
       missing: [],
+      blocked: null,
       motion: null,
     });
   });
@@ -60,5 +62,54 @@ describe("inspectTours (3.4)", () => {
     window.matchMedia = vi.fn(() => ({ matches: false }) as MediaQueryList);
     expect(motion()).toMatchObject({ isMoving: false });
     Reflect.deleteProperty(window, "matchMedia");
+  });
+
+  // 3.13: what the spotlight shows is what the user would press.
+  test("should tell a target that is switched off or covered", () => {
+    const tour = (frame: string): string =>
+      `<div data-ui-tour data-tour-step="a"><div id="frame" aria-hidden="true" style="${frame}"></div></div>`;
+    const FRAME = "top: 92px; left: 92px; width: 116px; height: 56px";
+    const show = (page: string, under: string | null, frame = FRAME) => {
+      document.body.innerHTML = `${page}${tour(frame)}`;
+      document.elementsFromPoint = () =>
+        [
+          document.querySelector("#frame"),
+          under === null ? null : document.querySelector(under),
+        ].filter((element) => element !== null);
+      return (inspectTours("state") as { blocked: unknown }).blocked;
+    };
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        return this.matches("button, .area")
+          ? new DOMRect(100, 100, 100, 40)
+          : new DOMRect(0, 0, 1000, 700);
+      }
+    );
+    const label = "<span>Yeni</span>";
+    expect(show(`<button>${label}</button>`, "span")).toBeNull();
+    expect(show(`<div class="area">${label}</div>`, "span")).toBeNull();
+    expect(show(`<button disabled>${label}</button>`, "span")).toBe("disabled");
+    expect(show(`<button aria-disabled="true">${label}</button>`, "span")).toBe(
+      "disabled"
+    );
+    expect(show(`<button></button><p>Bildirim</p>`, "p")).toBe("covered");
+    expect(show("<button></button>", null)).toBe("covered");
+    // A card without a target, and a target outside the window.
+    expect(show("<button></button>", null, "")).toBeNull();
+    for (const [side, far] of [
+      ["top", "-900px"],
+      ["left", "-900px"],
+      ["top", "9000px"],
+      ["left", "9000px"],
+    ] as const)
+      expect(
+        show(
+          "<button></button>",
+          null,
+          FRAME.replace(new RegExp(`${side}: \\d+px`), `${side}: ${far}`)
+        )
+      ).toBeNull();
+    vi.restoreAllMocks();
+    Reflect.deleteProperty(document, "elementsFromPoint");
   });
 });

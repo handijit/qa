@@ -9,9 +9,12 @@
 type TourEntry = { id: string; title: string };
 /** A step's animation: what it shows, its markup, and whether a loop runs (or motion is reduced). */
 type TourMotionState = { variant: string; drawing: string; isMoving: boolean };
+/** Why what a step shows cannot be pressed (3.13): switched off, or something else over it. */
+type TourBlocked = "covered" | "disabled";
 type TourState = {
   step: string;
   missing: string[];
+  blocked: TourBlocked | null;
   motion: TourMotionState | null;
 } | null;
 
@@ -46,14 +49,63 @@ const inspectTours = (mode: "list" | "state"): TourEntry[] | TourState => {
             typeof svg.getAnimations !== "function" ||
             svg.getAnimations({ subtree: true }).length > 0,
         };
+  /**
+   * What the spotlight shows, found under its middle: ui draws the frame as far out on every side
+   * of the target, so the target is the one whose box is the frame's, evenly smaller.
+   */
+  const blockedBy = (): TourBlocked | null => {
+    const frame = tour.querySelector<HTMLElement>(
+      ':scope > [aria-hidden="true"]'
+    );
+    const [top, left, width, height] = ["top", "left", "width", "height"].map(
+      (side) => parseFloat(String(frame?.style.getPropertyValue(side)))
+    ) as [number, number, number, number];
+    const [x, y] = [left + width / 2, top + height / 2];
+    // A card without a target, and a target whose middle is not on the screen.
+    if (
+      ![x, y].every(Number.isFinite) ||
+      x < 0 ||
+      y < 0 ||
+      x >= window.innerWidth ||
+      y >= window.innerHeight
+    )
+      return null;
+    const isTarget = (element: Element): boolean => {
+      const box = element.getBoundingClientRect();
+      const room = box.left - left;
+      return (
+        room > -1 &&
+        [
+          box.top - top,
+          left + width - box.right,
+          top + height - box.bottom,
+        ].every((side) => Math.abs(side - room) <= 1.5)
+      );
+    };
+    for (
+      let node =
+        document
+          .elementsFromPoint(x, y)
+          .find((element) => !tour.contains(element)) ?? null;
+      node !== null;
+      node = node.parentElement
+    ) {
+      if (isTarget(node))
+        return node.closest(':disabled, [aria-disabled="true"]') === null
+          ? null
+          : "disabled";
+    }
+    return "covered";
+  };
   return {
     step: tour.getAttribute("data-tour-step") ?? "",
     missing: (tour.getAttribute("data-tour-missing") ?? "")
       .split(" ")
       .filter(Boolean),
+    blocked: blockedBy(),
     motion,
   };
 };
 
-export type { TourEntry, TourMotionState, TourState };
+export type { TourBlocked, TourEntry, TourMotionState, TourState };
 export default inspectTours;

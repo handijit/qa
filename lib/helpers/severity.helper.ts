@@ -20,6 +20,8 @@ const DEFAULTS: Record<string, Severity> = {
   "tour.unreachable": "high",
   "tour.step-missing": "high",
   "tour.empty": "high",
+  "tour.none": "high",
+  "tour.target-blocked": "high",
   "tour.endless": "high",
   "tour.failed": "high",
   "tour.motion-still": "high",
