@@ -17,6 +17,10 @@ type ImportState = {
   notices: string[];
   /** A row of a list holds the text asked for. */
   hasRow: boolean;
+  /** What those rows say. */
+  rows: string[];
+  /** The amounts around the lists (a total, a balance), in the page's order. */
+  amounts: string[];
 };
 
 const inspectImport = (text: string): ImportState => {
@@ -26,6 +30,19 @@ const inspectImport = (text: string): ImportState => {
       .trim();
   const all = (selector: string): Element[] =>
     Array.from(document.querySelectorAll(selector));
+  const ROW = 'tbody tr, [role="row"], [role="listitem"], li';
+  const rows =
+    text === ""
+      ? []
+      : all(ROW)
+          .map(read)
+          .filter((line) => line.includes(text));
+  const amounts = all("main *")
+    .filter(
+      (element) =>
+        element.children.length === 0 && element.closest(ROW) === null
+    )
+    .flatMap((element) => read(element).match(/-?\d[\d.]*,\d{2}(?!\d)/g) ?? []);
   const wizard = '[data-testid="record-import"]';
   return {
     isBlank: read(document.body) === "",
@@ -42,11 +59,9 @@ const inspectImport = (text: string): ImportState => {
       .filter((element) => element.closest(wizard) === null)
       .map(read)
       .filter((line) => line !== ""),
-    hasRow:
-      text !== "" &&
-      all('tbody tr, [role="row"], [role="listitem"], li').some((row) =>
-        read(row).includes(text)
-      ),
+    hasRow: rows.length > 0,
+    rows,
+    amounts,
   };
 };
 

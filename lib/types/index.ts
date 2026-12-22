@@ -249,6 +249,12 @@ type ImportsSpec = {
   names?: Record<string, string>;
   /** Where a kind's records are listed, by kind. Default: the menu item named like the kind. */
   lists?: Record<string, ScreenOpener>;
+  /**
+   * 3.17: the kinds whose records are never deleted (an expense, a payment), by kind: taken back they
+   * stay in the list, closed by a reversal, with this status in their row ("Geri alındı"). The
+   * amounts around the list must then be what they were before the import.
+   */
+  reversed?: Record<string, string>;
 };
 
 /** Selectors and limits of the menu and primary-button rules (TASARIM.md sections 2 and 8). */

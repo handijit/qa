@@ -28,6 +28,8 @@ describe("inspectImport", () => {
       isKnown: false,
       notices: [],
       hasRow: false,
+      rows: [],
+      amounts: [],
     });
   });
 
@@ -40,6 +42,8 @@ describe("inspectImport", () => {
       isKnown: false,
       notices: ["Aktarıldı"],
       hasRow: false,
+      rows: [],
+      amounts: [],
     });
   });
 
@@ -47,6 +51,16 @@ describe("inspectImport", () => {
     document.body.innerHTML =
       '<div data-testid="record-import"><section class="hd-record-import__alike"></section></div>';
     expect(inspectImport("").isKnown).toBe(true);
+  });
+
+  test("should give what the record's rows say and the amounts around the list", () => {
+    document.body.innerHTML =
+      "<main><p>Toplam <b>1.250,50 TL</b></p><p>Bakiye: -5,00 TL</p><p>3,125 kg</p><ul><li>QA csv 1 Geri alındı 99,00 TL</li><li>Kira 10,00 TL</li></ul></main>";
+    expect(inspectImport("QA csv 1")).toMatchObject({
+      hasRow: true,
+      rows: ["QA csv 1 Geri alındı 99,00 TL"],
+      amounts: ["1.250,50", "-5,00"],
+    });
   });
 
   test("should find a record in a row, not in the words around the list", () => {

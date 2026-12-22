@@ -7,6 +7,15 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.17.0] - 2026-12-22
+
+### Added
+
+- `imports.reversed`: the kinds whose records are closed by a reversal instead of deleted (an expense,
+  a payment), with the status their row then has: `{ "treasury.expense": "Geri alındı" }`. Such a
+  record may stay in its list after "Geri al", with that status, and must leave the amounts around the
+  list as they were before the import.
+
 ## [3.16.0] - 2026-12-22
 
 ### Added

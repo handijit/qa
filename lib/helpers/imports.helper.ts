@@ -83,16 +83,11 @@ const readList = async (
   { lists }: ImportsSpec,
   name: string,
   isListed: boolean
-): Promise<boolean> => {
+): Promise<ImportState> => {
   await openWith(page, config, lists?.[kind] ?? { menu: label }, baseUrl);
   if ((await page.locator(SEARCH).count()) > 0)
     await page.locator(`${SEARCH} >> nth=0`).fill(name, CLICK);
-  const { hasRow } = await readUntil(
-    page,
-    name,
-    (state) => state.hasRow === isListed
-  );
-  return hasRow;
+  return readUntil(page, name, (state) => state.hasRow === isListed);
 };
 
 /**
@@ -155,6 +150,12 @@ const runImport = async (
   };
   await config.app.reset?.(page);
   await dismissDialogs(page, config);
+  const status = spec.reversed?.[kind.kind];
+  /** What the list's amounts were without the record, where it stays after its "Geri al". */
+  const before =
+    status === undefined
+      ? null
+      : (await readList(context, kind, spec, name, false)).amounts;
   const preview = await toPreview();
   if (preview.problems.length > 0)
     throw new ImportStop(
@@ -162,7 +163,7 @@ const runImport = async (
       `Şablon dosyası ön izlemede geri çevrildi: ${preview.problems.join(" · ")}`
     );
   await forward(page, 2);
-  if (!(await readList(context, kind, spec, name, true)))
+  if (!(await readList(context, kind, spec, name, true)).hasRow)
     throw new ImportStop(
       "import.not-listed",
       `Aktarılan kayıt listede yok: "${name}"`
@@ -173,7 +174,19 @@ const runImport = async (
   await page.locator(UNDO).click(CLICK);
   await settle(page);
   const { notices } = await page.evaluate(inspectImport, "");
-  if (await readList(context, kind, spec, name, false))
+  const after = await readList(context, kind, spec, name, status !== undefined);
+  if (before !== null && after.hasRow) {
+    if (!after.rows.every((row) => row.includes(String(status))))
+      throw new ImportStop(
+        "import.undo-failed",
+        `"Geri al" sonrasında kayıt listede "${String(status)}" yazmadan duruyor: "${name}"`
+      );
+    if (before.join(" ") !== after.amounts.join(" "))
+      throw new ImportStop(
+        "import.undo-failed",
+        `"Geri al" sonrasında kayıt toplamlarda kaldı: "${name}" (önce ${before.join(", ")}; sonra ${after.amounts.join(", ")})`
+      );
+  } else if (after.hasRow)
     throw new ImportStop(
       "import.undo-failed",
       `"Geri al" sonrasında kayıt listede kaldı: "${name}"${notices.length === 0 ? "" : ` (${notices.join(" · ")})`}`

@@ -63,6 +63,10 @@ type Fault = {
   asksNothing?: boolean;
   /** A notice that comes back each time it is closed. */
   manyNotices?: boolean;
+  /** A record taken back stays in its list, and this is what its row says. */
+  keeps?: string;
+  /** It stays in the total too. */
+  stillCounted?: boolean;
   /** The program has no menu. */
   noMenu?: boolean;
 };
@@ -92,6 +96,8 @@ const program = (fault: Fault = {}, kinds: unknown = [PEOPLE, GOODS]) => {
   let notices: string[] = [];
   let listed: string | null = null;
   let picked = "";
+  let status = "Geçerli";
+  let total = "0,00";
   const state = (text: string): ImportState => ({
     isBlank,
     step,
@@ -99,6 +105,8 @@ const program = (fault: Fault = {}, kinds: unknown = [PEOPLE, GOODS]) => {
     isKnown: step === 2 && listed !== null && fault.doubles !== true,
     notices,
     hasRow: text !== "" && listed === text,
+    rows: text !== "" && listed === text ? [`${text} ${status}`] : [],
+    amounts: [total],
   });
   fake.other = (fn, arg) => {
     if (fn === inspectImport) return state(String(arg));
@@ -130,6 +138,7 @@ const program = (fault: Fault = {}, kinds: unknown = [PEOPLE, GOODS]) => {
       const row = rowsOf(picked)[1] ?? [];
       const name = row.find((cell) => String(cell).startsWith("QA "));
       if (fault.unlisted !== true) listed = String(name);
+      [status, total] = ["Geçerli", "5,00"];
       notices = ["İçe aktarıldı: 1 yeni, 0 güncellenen kayıt Geri al"];
     }
   };
@@ -167,7 +176,9 @@ const program = (fault: Fault = {}, kinds: unknown = [PEOPLE, GOODS]) => {
         }
         if (selector.includes("Geri al")) {
           if (fault.noUndo === true) throw new Error("Timeout\nmore");
-          if (fault.undoFails !== true) listed = null;
+          if (fault.keeps !== undefined) status = fault.keeps;
+          else if (fault.undoFails !== true) listed = null;
+          if (fault.stillCounted !== true) total = "0,00";
           notices =
             fault.silentUndo === true ? [] : ["İçe aktarma geri alındı"];
           return undefined;
@@ -371,6 +382,24 @@ describe("runQa: the imports", () => {
     const bare = program({ refuseAt: 0, noMenu: true }, [PEOPLE]);
     expect(await run(bare)).toHaveLength(2);
     expect(bare.page.current).toBe("Aktar");
+  });
+
+  test("should take a record that is reversed, not deleted, as taken back by its status and the totals", async () => {
+    const reversed = { "party.account": "Geri alındı" };
+    const tried = async (fault: Fault): Promise<string | undefined> => {
+      const kept = program(fault, [PEOPLE]);
+      return (await run(kept, { imports: { ...kept.spec, reversed } }))[0];
+    };
+    const failed =
+      "İçe aktarma › Müşteriler (csv) | import.undo-failed | high | ";
+    expect(await tried({ keeps: "Geri alındı" })).toBeUndefined();
+    expect(await tried({})).toBeUndefined();
+    expect(await tried({ keeps: "Geçerli" })).toBe(
+      `${failed}"Geri al" sonrasında kayıt listede "Geri alındı" yazmadan duruyor: "QA …"`
+    );
+    expect(await tried({ keeps: "Geri alındı", stillCounted: true })).toBe(
+      `${failed}"Geri al" sonrasında kayıt toplamlarda kaldı: "QA …" (önce 0,00; sonra 5,00)`
+    );
   });
 
   test("should close the notices a stopped import left, and not for ever", async () => {
