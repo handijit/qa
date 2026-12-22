@@ -7,6 +7,13 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.19.3] - 2026-12-23
+
+### Fixed
+
+- The typing phase runs right after the tour, before the buttons and the tasks: a task that used up
+  the sample's only fitting record left its dialog unable to open, a false `form.typing-failed`.
+
 ## [3.19.2] - 2026-12-23
 
 ### Fixed

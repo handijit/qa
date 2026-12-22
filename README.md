@@ -151,7 +151,7 @@ throws.
 
 ### `runQa(page, config, { out, checks? }): Promise<QaReport>`
 
-`checks` picks `"tour"`, `"buttons"`, `"tasks"`, `"tours"`, `"typing"`, `"imports"` (default all). The report has `summary`,
+`checks` picks `"tour"`, `"typing"`, `"buttons"`, `"tasks"`, `"tours"`, `"imports"` (default all). They always run in this order: typing writes nothing, so it comes before anything uses up a record of the sample; an import leaves records, so it comes last. The report has `summary`,
 `screens` (with shot files), `tasks` (clicks, keys, budget, passed), `findings` (most severe
 first; one finding per problem with the other sizes and themes in `alsoIn`) and `exitCode`.
 

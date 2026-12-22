@@ -33,8 +33,9 @@ type RunOptions = {
    */
   out: string;
   /**
-   * The phases to run. Default all: tour, buttons, tasks, tours (the guided tours, 3.4), imports
-   * (every import from a file, 3.15), typing (what is typed as a dialog opens is kept, 3.18).
+   * The phases to run, always in this order. Default all: tour, typing (what is typed as a dialog
+   * opens is kept, 3.18), buttons, tasks, tours (the guided tours, 3.4), imports (every import from
+   * a file, 3.15).
    */
   checks?: CheckGroup[];
 };
@@ -51,7 +52,7 @@ const runQa = async (
   config: QaConfig,
   {
     out,
-    checks = ["tour", "buttons", "tasks", "tours", "typing", "imports"],
+    checks = ["tour", "typing", "buttons", "tasks", "tours", "imports"],
   }: RunOptions
 ): Promise<QaReport> => {
   const startedAt = new Date().toISOString();
@@ -79,14 +80,18 @@ const runQa = async (
   await settle(page);
   recordProblems(context, { screen: "Açılış" });
 
-  if (checks.includes("tour") || checks.includes("buttons")) {
-    const toured = await runTour(context, checks.includes("tour"));
-    if (checks.includes("buttons")) await runButtons(context, toured);
-  }
-  const tasks = checks.includes("tasks") ? await runTasks(context) : [];
-  if (checks.includes("tours")) await runTours(context);
+  const hasButtons = checks.includes("buttons");
+  const toured =
+    checks.includes("tour") || hasButtons
+      ? await runTour(context, checks.includes("tour"))
+      : [];
+  // Typing writes nothing and needs the records its dialogs open on: a press or a task may use up
+  // the sample's only one. An import leaves records behind, so it comes after everything else.
   if (checks.includes("typing"))
     await runTyping(context, declaredScreens(context));
+  if (hasButtons) await runButtons(context, toured);
+  const tasks = checks.includes("tasks") ? await runTasks(context) : [];
+  if (checks.includes("tours")) await runTours(context);
   if (checks.includes("imports")) await runImports(context);
 
   const findings = context.log.list();

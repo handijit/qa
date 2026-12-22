@@ -1620,4 +1620,46 @@ describe("runQa: typing as a dialog opens (3.18)", () => {
     );
     expect(rules(report)).toEqual(["Kişiler › Yeni kişi | form.typing-failed"]);
   });
+
+  test("should come before the tasks, which may use up the record a dialog opens on", async () => {
+    const fake = new FakePage(
+      { Kişiler: { url: "app://x/#/kisiler" } },
+      "Kişiler",
+      ["Kişiler"]
+    );
+    const order: string[] = [];
+    await run(
+      fake,
+      {
+        routes: [
+          {
+            name: "Kişiler",
+            open: { menu: "Kişiler" },
+            dialogs: [
+              {
+                name: "Kişiyi düzenle",
+                open: async () => {
+                  order.push("pencere");
+                  throw new Error("Kayıt yok");
+                },
+              },
+            ],
+          },
+        ],
+        tasks: [
+          {
+            name: "Kişiyi sil",
+            start: "Kişiler",
+            budget: { clicks: 1 },
+            end: { url: "#/kisiler" },
+            run: async () => {
+              order.push("görev");
+            },
+          },
+        ],
+      },
+      ["tasks", "typing"]
+    );
+    expect(order).toEqual(["pencere", "görev"]);
+  });
 });
