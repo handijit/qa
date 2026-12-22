@@ -7,6 +7,19 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.16.0] - 2026-12-22
+
+### Added
+
+- The `imports` phase gives every file a second time: the preview must say the records are already
+  there (`import.doubled`, high). A customer file imported twice doubled every customer without a
+  word. Passes with app-kit 8.6 and engine-kit 2.15; nothing is written the second time.
+
+### Fixed
+
+- An import that stopped before its "Geri al" left its notice on the screen; the next import then met
+  two "Geri al" buttons and was reported as failed.
+
 ## [3.15.0] - 2026-12-22
 
 ### Added

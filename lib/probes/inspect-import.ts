@@ -11,6 +11,8 @@ type ImportState = {
   step: number;
   /** What the wizard says is wrong: the step's problem, then the file's rows with a problem. */
   problems: string[];
+  /** 3.16: the preview shows rows the program already has, or changes (app-kit 8.6). */
+  isKnown: boolean;
   /** The notices on the screen. */
   notices: string[];
   /** A row of a list holds the text asked for. */
@@ -35,6 +37,7 @@ const inspectImport = (text: string): ImportState => {
     )
       .map(read)
       .filter((line, index, lines) => lines.indexOf(line) === index),
+    isKnown: all(`${wizard} .hd-record-import__alike`).length > 0,
     notices: all('[role="status"], [role="alert"]')
       .filter((element) => element.closest(wizard) === null)
       .map(read)

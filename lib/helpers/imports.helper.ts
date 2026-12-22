@@ -23,6 +23,10 @@ const WIZARD = '[data-testid="record-import"]';
 const FORWARD = `${WIZARD} .hd-wizard__footer > button`;
 const PICK = `${WIZARD} [data-qa-native]`;
 const UNDO = '[role="status"]:has-text("aktar") button:has-text("Geri al")';
+/** The button that closes a notice on the screen (ui's toast). */
+const NOTICE = '[class*="toast__close"] >> nth=0';
+/** More notices than an import can leave. */
+const NOTICES = 10;
 const SEARCH = 'main input[type="search"], main [role="searchbox"]';
 
 /** app-kit's question before what was entered is dropped, and its "leave" button. */
@@ -91,7 +95,32 @@ const readList = async (
   return hasRow;
 };
 
-/** One kind from one file: written, found in its list, taken back and gone from it. */
+/**
+ * Leaves an import before its end, so that what follows starts from a clean page: a white
+ * page is loaded again, a wizard with a file is left by the menu and its question answered.
+ */
+const leaveImport = async ({ page, config }: RunContext): Promise<void> => {
+  const { isBlank, step } = await page.evaluate(inspectImport, "");
+  if (isBlank) await page.goto(page.url());
+  else if (step >= 0 && (await inspect(page, config)).menu.length > 0) {
+    await page.locator('[data-qa-menu="0"]').click(CLICK);
+    await settle(page);
+    if ((await page.locator(LEAVE).count()) > 0)
+      await page.locator(LEAVE).click(CLICK);
+  }
+  await settle(page);
+};
+
+/** Closes the notices a stopped import left: its "Geri al" is not the next one's. */
+const closeNotices = async (page: QaPage): Promise<void> => {
+  for (let tries = 0; tries < NOTICES; tries += 1) {
+    if ((await page.locator(NOTICE).count()) === 0) return;
+    await page.locator(NOTICE).click(CLICK);
+    await settle(page);
+  }
+};
+
+/** One kind from one file: written, found in its list, known when given again, taken back and gone. */
 const runImport = async (
   context: RunContext,
   spec: ImportsSpec,
@@ -110,19 +139,23 @@ const runImport = async (
       "import.failed",
       `Kaydı listede adlandıran alan yok: \`imports.names\` ve \`imports.values\` ile verin ("${kind.kind}")`
     );
+  /** The wizard with the file chosen, up to its preview. */
+  const toPreview = async (): Promise<ImportState> => {
+    await openWith(page, config, spec.open, baseUrl);
+    if (!isOnly)
+      await page.locator(`[data-chip-value="${kind.kind}"]`).click(CLICK);
+    const opened = await readUntil(page, "", ({ step }) => step === 0);
+    if (opened.step !== 0)
+      throw new ImportStop("import.failed", "İçe aktarma sihirbazı açılmadı");
+    await config.app.pickFile?.(page, path);
+    await page.locator(PICK).click(CLICK);
+    await settle(page);
+    await forward(page, 0);
+    return forward(page, 1);
+  };
   await config.app.reset?.(page);
   await dismissDialogs(page, config);
-  await openWith(page, config, spec.open, baseUrl);
-  if (!isOnly)
-    await page.locator(`[data-chip-value="${kind.kind}"]`).click(CLICK);
-  const opened = await readUntil(page, "", ({ step }) => step === 0);
-  if (opened.step !== 0)
-    throw new ImportStop("import.failed", "İçe aktarma sihirbazı açılmadı");
-  await config.app.pickFile?.(page, path);
-  await page.locator(PICK).click(CLICK);
-  await settle(page);
-  await forward(page, 0);
-  const preview = await forward(page, 1);
+  const preview = await toPreview();
   if (preview.problems.length > 0)
     throw new ImportStop(
       "import.refused",
@@ -134,6 +167,9 @@ const runImport = async (
       "import.not-listed",
       `Aktarılan kayıt listede yok: "${name}"`
     );
+  // The same file once more: the preview must say the record is there. Nothing is written.
+  const again = await toPreview();
+  await leaveImport(context);
   await page.locator(UNDO).click(CLICK);
   await settle(page);
   const { notices } = await page.evaluate(inspectImport, "");
@@ -142,27 +178,19 @@ const runImport = async (
       "import.undo-failed",
       `"Geri al" sonrasında kayıt listede kaldı: "${name}"${notices.length === 0 ? "" : ` (${notices.join(" · ")})`}`
     );
-};
-
-/**
- * Leaves an import that stopped on the way, so that the next one starts from a clean page: a white
- * page is loaded again, a wizard with a file is left by the menu and its question answered.
- */
-const leaveImport = async ({ page, config }: RunContext): Promise<void> => {
-  const { isBlank, step } = await page.evaluate(inspectImport, "");
-  if (isBlank) await page.goto(page.url());
-  else if (step >= 0 && (await inspect(page, config)).menu.length > 0) {
-    await page.locator('[data-qa-menu="0"]').click(CLICK);
-    await settle(page);
-    if ((await page.locator(LEAVE).count()) > 0)
-      await page.locator(LEAVE).click(CLICK);
-  }
-  await settle(page);
+  if (!again.isKnown)
+    throw new ImportStop(
+      "import.doubled",
+      again.problems.length > 0
+        ? `Aynı dosya ikinci kez verilince ön izleme "zaten var" demiyor, dosyayı geri çeviriyor: ${again.problems.join(" · ")}`
+        : `Aynı dosya ikinci kez verilince ön izleme kaydın zaten var olduğunu söylemiyor: "${name}" çoğalacaktı`
+    );
 };
 
 /**
  * Every import the program offers, run to its end (3.15): from a CSV and from an .xlsx template,
- * through the program's own wizard; the record must be in its list, and gone once taken back. A
+ * through the program's own wizard; the record must be in its list, known when the same file is given again (3.16), and gone once
+ * taken back. A
  * page that goes white and an uncaught error on the way are findings.
  */
 const runImports = async (context: RunContext): Promise<void> => {
@@ -223,7 +251,9 @@ const runImports = async (context: RunContext): Promise<void> => {
               : `İçe aktarma yürütülemedi: ${firstLine(error)}`
           );
           recordProblems(context, { screen });
-          await leaveImport(context).catch(() => undefined);
+          await leaveImport(context)
+            .then(() => closeNotices(page))
+            .catch(() => undefined);
         }
         recordProblems(context, { screen });
       }

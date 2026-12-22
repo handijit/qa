@@ -25,6 +25,7 @@ describe("inspectImport", () => {
       isBlank: true,
       step: -1,
       problems: [],
+      isKnown: false,
       notices: [],
       hasRow: false,
     });
@@ -36,9 +37,16 @@ describe("inspectImport", () => {
       isBlank: false,
       step: 1,
       problems: ["Sütun seçin.", "Satır 2: Boş"],
+      isKnown: false,
       notices: ["Aktarıldı"],
       hasRow: false,
     });
+  });
+
+  test("should see that the preview knows the file's rows", () => {
+    document.body.innerHTML =
+      '<div data-testid="record-import"><section class="hd-record-import__alike"></section></div>';
+    expect(inspectImport("").isKnown).toBe(true);
   });
 
   test("should find a record in a row, not in the words around the list", () => {

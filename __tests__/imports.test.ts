@@ -48,6 +48,10 @@ type Fault = {
   badRows?: boolean;
   /** The preview brings the page down. */
   crash?: boolean;
+  /** The preview of a file given again does not say the records are there. */
+  doubles?: boolean;
+  /** It refuses that file instead. */
+  refusesAgain?: boolean;
   unlisted?: boolean;
   undoFails?: boolean;
   /** "Geri al" is not on the screen. */
@@ -57,6 +61,8 @@ type Fault = {
   silentUndo?: boolean;
   /** Leaving the wizard asks nothing. */
   asksNothing?: boolean;
+  /** A notice that comes back each time it is closed. */
+  manyNotices?: boolean;
   /** The program has no menu. */
   noMenu?: boolean;
 };
@@ -78,6 +84,7 @@ const program = (fault: Fault = {}, kinds: unknown = [PEOPLE, GOODS]) => {
     chips: [] as string[],
     searched: [] as string[],
     left: 0,
+    closed: 0,
   };
   let step = -1;
   let problems: string[] = [];
@@ -89,6 +96,7 @@ const program = (fault: Fault = {}, kinds: unknown = [PEOPLE, GOODS]) => {
     isBlank,
     step,
     problems,
+    isKnown: step === 2 && listed !== null && fault.doubles !== true,
     notices,
     hasRow: text !== "" && listed === text,
   });
@@ -112,6 +120,8 @@ const program = (fault: Fault = {}, kinds: unknown = [PEOPLE, GOODS]) => {
         isBlank = true;
         fake.emit("pageerror", new Error("createCount of undefined"));
       }
+      if (fault.refusesAgain === true && listed !== null)
+        problems = ["Satır 2, Kod: Bu kod kullanılıyor."];
       if (fault.badRows === true) problems = ["Satır 2, Ad: Bu alan zorunlu."];
       return;
     }
@@ -133,11 +143,15 @@ const program = (fault: Fault = {}, kinds: unknown = [PEOPLE, GOODS]) => {
           ? fault.asksNothing === true
             ? 0
             : 1
-          : selector.includes("search")
-            ? fault.noSearch === true
-              ? 0
-              : 1
-            : 1,
+          : selector.includes("toast__close")
+            ? fault.manyNotices === true || notices.length > 0
+              ? 1
+              : 0
+            : selector.includes("search")
+              ? fault.noSearch === true
+                ? 0
+                : 1
+              : 1,
       fill: async (value: string) => {
         seen.searched.push(value);
       },
@@ -147,6 +161,10 @@ const program = (fault: Fault = {}, kinds: unknown = [PEOPLE, GOODS]) => {
         if (selector.includes("[data-qa-native]")) return undefined;
         if (selector.includes("Kaydetmeden")) return void (seen.left += 1);
         if (selector.includes(".hd-wizard__footer")) return forward();
+        if (selector.includes("toast__close")) {
+          notices = [];
+          return void (seen.closed += 1);
+        }
         if (selector.includes("Geri al")) {
           if (fault.noUndo === true) throw new Error("Timeout\nmore");
           if (fault.undoFails !== true) listed = null;
@@ -161,13 +179,7 @@ const program = (fault: Fault = {}, kinds: unknown = [PEOPLE, GOODS]) => {
   const spec: ImportsSpec = {
     open: async () => {
       fake.current = "Aktar";
-      [step, problems, isBlank, notices, listed] = [
-        fault.noWizard === true ? -1 : 0,
-        [],
-        false,
-        [],
-        null,
-      ];
+      [step, problems, isBlank] = [fault.noWizard === true ? -1 : 0, [], false];
     },
   };
   const app: Partial<AppSpec> = {
@@ -224,11 +236,17 @@ describe("runQa: the imports", () => {
     expect(await run(sound)).toEqual([]);
     expect(sound.seen.files.map((path) => path.split("/").at(-1))).toEqual([
       "party.account.csv",
+      "party.account.csv",
+      "party.account.xlsx",
       "party.account.xlsx",
       "product.item.csv",
+      "product.item.csv",
+      "product.item.xlsx",
       "product.item.xlsx",
     ]);
-    expect(sound.seen.chips).toHaveLength(4);
+    // Each file is given twice, and the second time left before it is written.
+    expect(sound.seen.chips).toHaveLength(8);
+    expect(sound.seen.left).toBe(4);
     expect(sound.seen.searched).toHaveLength(8);
   });
 
@@ -272,6 +290,16 @@ describe("runQa: the imports", () => {
       "a record the list does not show",
       { unlisted: true },
       'import.not-listed | high | Aktarılan kayıt listede yok: "QA …"',
+    ],
+    [
+      "a file given again that would double its records",
+      { doubles: true },
+      'import.doubled | high | Aynı dosya ikinci kez verilince ön izleme kaydın zaten var olduğunu söylemiyor: "QA …" çoğalacaktı',
+    ],
+    [
+      "a file given again that is refused",
+      { doubles: true, refusesAgain: true },
+      'import.doubled | high | Aynı dosya ikinci kez verilince ön izleme "zaten var" demiyor, dosyayı geri çeviriyor: Satır 2, Kod: Bu kod kullanılıyor.',
     ],
     [
       "an undo that leaves the record",
@@ -343,6 +371,15 @@ describe("runQa: the imports", () => {
     const bare = program({ refuseAt: 0, noMenu: true }, [PEOPLE]);
     expect(await run(bare)).toHaveLength(2);
     expect(bare.page.current).toBe("Aktar");
+  });
+
+  test("should close the notices a stopped import left, and not for ever", async () => {
+    const stopped = program({ unlisted: true }, [PEOPLE]);
+    await run(stopped);
+    expect(stopped.seen.closed).toBe(2);
+    const stuck = program({ unlisted: true, manyNotices: true }, [PEOPLE]);
+    await run(stuck);
+    expect(stuck.seen.closed).toBe(20);
   });
 
   test("should report a program whose imports cannot be tried, and leave a web page alone", async () => {
