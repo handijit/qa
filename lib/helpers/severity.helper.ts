@@ -37,6 +37,7 @@ const DEFAULTS: Record<string, Severity> = {
   "primary.count": "high",
   task: "high",
   "layout.hidden-print": "high",
+  "layout.overlap": "high",
   "link.reference-text": "high",
   "text.balance-label": "high",
   "format.negative-money": "high",

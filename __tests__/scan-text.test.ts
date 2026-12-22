@@ -209,9 +209,33 @@ describe("scanText: money marked by ui", () => {
       { text: "₺5,00", where: "span", kind: "money" },
     ]);
     expect(issues.map(({ rule, message }) => `${rule}: ${message}`)).toEqual([
-      'format.money: Para biçimi "1.068,00"; tutar " TL" ile bitmeli: 1.234,56 TL',
-      'format.money: Para biçimi "₺5,00"; tutar " TL" ile bitmeli: 1.234,56 TL',
+      'format.money: Para biçimi "1.068,00"; tutar birimiyle biter: 1.234,56 TL, 1.234,56 USD',
+      'format.money: Para biçimi "₺5,00"; tutar birimiyle biter: 1.234,56 TL, 1.234,56 USD',
     ]);
+  });
+
+  test("should take an amount in another currency written whole, and still find one that is not", () => {
+    const found = (texts: string[]) =>
+      scanText(
+        texts.map((text) => ({ text, where: "td", kind: "money" as const }))
+      ).map(({ message }) => message.slice(12).split(";")[0]);
+    expect(
+      found(["1.250,00 USD", "-1.250,00 EUR", "−5,00 GBP", "0,50 USD", "–"])
+    ).toEqual([]);
+    // Ungrouped, one decimal, English separators, no space, a sign, the lira's code, no amount.
+    const wrong = [
+      "1250,00 USD",
+      "1.250,0 USD",
+      "1,250.00 USD",
+      "1.250,00USD",
+      "$1.250,00",
+      "1.250,00 TRY",
+      "1.250,00 usd",
+      "USD",
+      "0",
+      "-",
+    ];
+    expect(found(wrong)).toEqual(wrong.map((text) => `"${text}"`));
   });
 
   test("should skip the marked amounts when no formats are checked", () => {

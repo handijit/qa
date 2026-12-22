@@ -141,6 +141,7 @@ const ORDER_EXPECTED = [
   "Bozuk kayıt | layout.bare-content",
   "Bozuk kayıt | layout.touching-blocks",
   "Bozuk kayıt | layout.single-tab",
+  "Bozuk kayıt | layout.overlap",
   "Bozuk kayıt | layout.clipped-placeholder",
   "Bozuk kayıt | link.reference-text",
   "Dar sayfa | layout.content-width",

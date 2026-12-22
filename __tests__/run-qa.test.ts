@@ -288,6 +288,34 @@ describe("runQa: the tour", () => {
     });
   });
 
+  test("should record what is drawn over something else as a serious finding", async () => {
+    const fake = new FakePage(
+      {
+        "Gün sonu": {
+          url: "app://x/#/g",
+          overlaps: [
+            {
+              rule: "layout.overlap",
+              target: 'button "Adisyonları aç" ↔ label "Sayılan tutar"',
+              detail: "1 çift; en büyüğü 5x8px",
+            },
+          ],
+        },
+      },
+      "Gün sonu"
+    );
+    const report = await run(fake, {
+      routes: [{ name: "Gün sonu", open: async () => undefined }],
+    });
+    expect(rules(report)).toEqual(["Gün sonu | layout.overlap"]);
+    expect(report.findings[0]).toMatchObject({
+      check: "layout",
+      severity: "high",
+      message:
+        "Yazı ya da düğme başka bir ögenin üstüne biniyor: ikisi de okunmuyor ya da tıklanmıyor",
+    });
+  });
+
   test("should find print only behind a menu, and leave a screen whose print is in sight", async () => {
     const fake = new FakePage(
       {

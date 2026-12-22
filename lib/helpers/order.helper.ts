@@ -2,6 +2,7 @@ import inspectMenus from "../probes/inspect-menus";
 import type { MenuTriggers } from "../probes/inspect-menus";
 import inspectOrder from "../probes/inspect-order";
 import type { ContentEdges } from "../probes/inspect-order";
+import inspectOverlap from "../probes/inspect-overlap";
 import type { Place, Theme } from "../types";
 import type { RunContext } from "../types/run-context";
 import { settle } from "./screen.helper";
@@ -10,6 +11,8 @@ const MESSAGES: Record<string, string> = {
   "layout.bare-content":
     "İçerik sayfa zemininde duruyor: alan, değer, toplam, liste ve araç çubuğu bir kartın içinde olmalı",
   "layout.touching-blocks": "Bloklar bitişik: aralarındaki boşluk ritimden az",
+  "layout.overlap":
+    "Yazı ya da düğme başka bir ögenin üstüne biniyor: ikisi de okunmuyor ya da tıklanmıyor",
   "layout.single-tab":
     "Tek sekmelik şerit: seçilecek bir şey yok, sekme gösterilmez",
   "link.reference-text":
@@ -29,7 +32,7 @@ type Widths = Map<string, Map<string, ContentEdges>>;
 
 const PRINT = /yazdır|\bpdf\b/iu;
 
-/** The card and rhythm checks on one inspection; records the page's edges for the width check (light only, one per size). */
+/** The card, rhythm and overlap checks on one inspection; records the page's edges for the width check (light only, one per size). */
 const checkOrder = async (
   context: RunContext,
   place: Place & { viewport: string; theme: Theme },
@@ -45,7 +48,8 @@ const checkOrder = async (
     cardHeading: config.rules.cardHeading,
     cardRadius: config.rules.cardRadius,
   });
-  for (const issue of order.issues) {
+  const overlaps = await page.evaluate(inspectOverlap, undefined);
+  for (const issue of [...order.issues, ...overlaps]) {
     context.log.add({
       ...place,
       check: issue.rule.startsWith("link.") ? "link" : "layout",

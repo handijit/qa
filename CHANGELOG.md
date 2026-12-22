@@ -7,6 +7,21 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.10.0] - 2026-12-22
+
+### Added
+
+- `layout.overlap` (high): visible text or a control drawn over another one. domain-treasury 3.1.2 went out with
+  the day end's button over the count's label, seen only by eye; the check finds that screen and passes
+  3.1.3's, and finds nothing in ui's gallery of 183 components at 1366 and 390 px. Dialogs, menus, sticky
+  headers and badges (placed, on their own ground), a unit or an icon over a field, and what a scroller
+  has scrolled away are no findings. With a dialog open the dialog is read.
+
+### Fixed
+
+- `format.money`: a marked amount in another currency ("1.250,00 USD") is well written. Wrong grouping,
+  decimals, spacing, a currency sign or "TRY" is still found.
+
 ## [3.9.7] - 2026-12-22
 
 ### Fixed

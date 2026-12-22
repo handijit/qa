@@ -38,6 +38,11 @@ type TextIssue = {
 
 const LOCALE = "tr-TR";
 const MONEY_UNIT = / TL$/u;
+/**
+ * An amount in another currency as TASARIM §9 writes one, whole: grouped, two decimals, the code
+ * after it ("1.250,00 USD"). The lira's own code is not one: it reads TL.
+ */
+const FOREIGN_MONEY = /^[-−]?\d{1,3}(?:\.\d{3})*,\d{2} (?!TRY$|TRL$)[A-Z]{3}$/u;
 const isWordChar = (char: string | undefined): boolean =>
   char !== undefined && /[\p{L}\p{N}_]/u.test(char);
 
@@ -116,11 +121,16 @@ const scanText = (
     if (kind === "money") {
       // A marked amount is judged whole: without its currency the format rule cannot see it. A cell
       // that holds no amount shows the empty mark.
-      if (formats.length > 0 && text !== "–" && !MONEY_UNIT.test(text)) {
+      if (
+        formats.length > 0 &&
+        text !== "–" &&
+        !MONEY_UNIT.test(text) &&
+        !FOREIGN_MONEY.test(text)
+      ) {
         push({
           check: "format",
           rule: "format.money",
-          message: `Para biçimi "${text}"; tutar " TL" ile bitmeli: 1.234,56 TL`,
+          message: `Para biçimi "${text}"; tutar birimiyle biter: 1.234,56 TL, 1.234,56 USD`,
           target: `${where}: ${text}`,
         });
       }

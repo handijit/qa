@@ -12,6 +12,8 @@ import inspectMenus from "../../lib/probes/inspect-menus";
 import inspectNav from "../../lib/probes/inspect-nav";
 import type { NavInspection } from "../../lib/probes/inspect-nav";
 import inspectOrder from "../../lib/probes/inspect-order";
+import inspectOverlap from "../../lib/probes/inspect-overlap";
+import type { OverlapIssue } from "../../lib/probes/inspect-overlap";
 import inspectTours from "../../lib/probes/inspect-tours";
 import isShown from "../../lib/probes/is-shown";
 import type {
@@ -74,6 +76,8 @@ type FakeScreen = {
   asksDiscard?: boolean;
   /** Guided tours this screen lists (3.4): each one's steps and the missing ones per step. */
   tours?: Record<string, FakeTour>;
+  /** The overlap probe's reading (default: nothing). */
+  overlaps?: OverlapIssue[];
   /** The order probe's reading (default: nothing, no edges). */
   order?: OrderInspection;
   /** Menu buttons: each one's items; `print` a visible print button; `fail` a trigger that will not open. */
@@ -320,6 +324,8 @@ class FakePage {
     }
     if ((fn as unknown) === inspectOrder)
       return (this.screen().order ?? { issues: [], edges: null }) as R;
+    if ((fn as unknown) === inspectOverlap)
+      return (this.screen().overlaps ?? []) as R;
     if ((fn as unknown) === inspectMenus) {
       const menus = this.screen().menus;
       if (arg === "items") return (menus?.items[this.openMenu] ?? []) as R;
