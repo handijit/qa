@@ -160,7 +160,12 @@ describe("probes from their own source", () => {
     document.body.innerHTML =
       '<nav data-qa-crumb><a>← Liste</a></nav><dialog open><input aria-label="Ad" /></dialog>';
     expect(() =>
-      nav({ back: "[data-qa-back]", crumb: "[data-qa-crumb]" })
+      nav({
+        back: "[data-qa-back]",
+        crumb: "[data-qa-crumb]",
+        settings: "[data-qa-settings]",
+        settingsNames: ["Firma"],
+      })
     ).not.toThrow();
     const form = new Function(
       `return (${inspectForm.toString()})`

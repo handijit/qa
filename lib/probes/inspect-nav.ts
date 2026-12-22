@@ -9,6 +9,10 @@ type NavOptions = {
   back: string;
   /** A crumb trail. */
   crumb: string;
+  /** The section list of Ayarlar. */
+  settings: string;
+  /** The names a section of Ayarlar may have; the company's own section may have another. */
+  settingsNames: readonly string[];
 };
 
 type NavInspection = {
@@ -16,11 +20,18 @@ type NavInspection = {
   back: { disabled: boolean } | null;
   /** The crumb's text when it carries an arrow (an icon or ←, ‹, «); null otherwise. */
   crumbArrow: string | null;
+  /** The sections of Ayarlar that are not on its closed list. */
+  unknownSections: readonly string[];
   /** Whether a dialog is open: the screen's own Back is then behind it. */
   hasDialog: boolean;
 };
 
-const inspectNav = ({ back, crumb }: NavOptions): NavInspection => {
+const inspectNav = ({
+  back,
+  crumb,
+  settings,
+  settingsNames,
+}: NavOptions): NavInspection => {
   // Inside the body: Playwright sends only the function into the page.
   const ARROW = /[←‹«⟵⇐]/u;
   const isShown = (element: Element): boolean => {
@@ -45,6 +56,14 @@ const inspectNav = ({ back, crumb }: NavOptions): NavInspection => {
     const icon = Array.from(trail.querySelectorAll("svg, img")).some(isShown);
     if (icon || ARROW.test(text)) crumbArrow = text;
   }
+  const list = Array.from(document.querySelectorAll(settings)).find(isShown);
+  const unknownSections = Array.from(
+    list?.querySelectorAll("button, a") ?? []
+  ).flatMap((section) => {
+    if (section.getAttribute("data-section") === "company") return [];
+    const name = String(section.textContent).replace(/\s+/g, " ").trim();
+    return settingsNames.includes(name) ? [] : [name];
+  });
   return {
     back:
       button === undefined
@@ -55,6 +74,7 @@ const inspectNav = ({ back, crumb }: NavOptions): NavInspection => {
               button.getAttribute("aria-disabled") === "true",
           },
     crumbArrow,
+    unknownSections,
     hasDialog:
       document.querySelector(
         'dialog[open], [role="dialog"][aria-modal="true"]'

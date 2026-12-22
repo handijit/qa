@@ -256,6 +256,8 @@ type RuleSpec = {
   back?: string;
   /** 3.8: a crumb trail, which carries no arrow. Default app-kit's and ui's crumbs. */
   crumb?: string;
+  /** 3.11: the section list of Ayarlar. Default app-kit's. */
+  settings?: string;
   /**
    * 3.4.2: the "discard changes?" question of a dirty form (ui's `FORM_DISCARD_TEST_ID`); closing
    * dialogs answers it by its primary button. Default `[data-testid="ui-form-discard"]`.

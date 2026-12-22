@@ -46,6 +46,7 @@ const RULES = {
   discardDialog: '[data-testid="ui-form-discard"]',
   back: "[data-qa-back]",
   crumb: '.hd-shell-bar__crumb, [data-qa-crumb], nav[aria-label="Sayfa yolu"]',
+  settings: '.hd-settings__nav, nav[aria-label="Ayar bölümleri"]',
 };
 
 // Action names that say what a control does, not where it goes.

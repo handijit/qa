@@ -346,6 +346,7 @@ class FakePage {
       return {
         back: { disabled: false },
         crumbArrow: null,
+        unknownSections: [],
         hasDialog: false,
         ...this.screen().nav,
       } satisfies NavInspection as R;

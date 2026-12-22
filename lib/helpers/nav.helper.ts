@@ -11,13 +11,27 @@ import type { ScreenRef } from "./screen.helper";
 // which walks the history; a crumb carries no arrow; Enter in a dialog's one-line field runs its
 // main action, and a refused save focuses the first invalid field.
 
+// TASARIM §2 "Menü mü, Ayarlar mı": Ayarlar's closed list, as app-kit's `SettingsPage` names it.
+const SETTINGS_NAMES = [
+  "Firma",
+  "Mesaj metinleri",
+  "Belge serileri",
+  "Cihazlar",
+  "İçe ve dışa aktarma",
+  "Yedekleme",
+  "Örnek veri",
+  "Lisans",
+];
+
 const readNav = (context: RunContext): Promise<NavInspection> =>
   context.page.evaluate(inspectNav, {
     back: context.config.rules.back,
     crumb: context.config.rules.crumb,
+    settings: context.config.rules.settings,
+    settingsNames: SETTINGS_NAMES,
   }) as Promise<NavInspection>;
 
-/** Back on one screen: Back is there; the crumb has no arrow. Desktop programs only. */
+/** Back on one screen: Back is there; the crumb has no arrow; Ayarlar has only its own sections. Desktop programs only. */
 const checkScreenNav = async (
   context: RunContext,
   screen: string
@@ -43,6 +57,15 @@ const checkScreenNav = async (
       target: nav.crumbArrow,
     });
   }
+  for (const section of nav.unknownSections)
+    context.log.add({
+      screen,
+      check: "nav",
+      rule: "settings.unknown-section",
+      message:
+        'Ayarlar\'da kapalı listede olmayan bölüm: asıl kayıt menü maddesi, küçük liste ilgili sayfanın sekmesi, kural o sayfanın "Kurallar" sekmesidir (TASARIM §2)',
+      target: section,
+    });
 };
 
 /**

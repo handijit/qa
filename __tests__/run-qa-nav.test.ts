@@ -55,7 +55,7 @@ describe("runQa: Back, the crumb and Enter (3.8, TASARIM §2 and §5)", () => {
         Bugün: { url: "app://x/#/", nav: { back: null } },
         Müşteriler: {
           url: "app://x/#/m",
-          nav: { crumbArrow: "← Bugün" },
+          nav: { crumbArrow: "← Bugün", unknownSections: ["Personel"] },
           back: "Ayarlar",
         },
         Ayarlar: { url: "app://x/#/a" },
@@ -67,6 +67,7 @@ describe("runQa: Back, the crumb and Enter (3.8, TASARIM §2 and §5)", () => {
       "Bugün | nav.back-missing",
       "Müşteriler | nav.back-history",
       "Müşteriler | nav.crumb-arrow",
+      "Müşteriler | settings.unknown-section",
     ]);
   });
 

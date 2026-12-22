@@ -6,6 +6,8 @@ import inspectNav from "../lib/probes/inspect-nav";
 const OPTIONS = {
   back: "[data-qa-back]",
   crumb: '.hd-shell-bar__crumb, [data-qa-crumb], nav[aria-label="Sayfa yolu"]',
+  settings: ".hd-settings__nav",
+  settingsNames: ["Firma", "Lisans"],
 };
 
 beforeEach(() => {
@@ -44,6 +46,15 @@ describe("inspectNav (3.8, TASARIM §2)", () => {
     document.body.innerHTML =
       '<nav aria-label="Sayfa yolu"><a>← Müşteriler</a></nav>';
     expect(inspectNav(OPTIONS).crumbArrow).toBe("← Müşteriler");
+  });
+
+  test("names the sections of Ayarlar outside the closed list (3.11)", () => {
+    expect(inspectNav(OPTIONS).unknownSections).toEqual([]);
+    document.body.innerHTML = `<nav class="hd-settings__nav">
+      <button data-section="company">Kurum bilgisi</button>
+      <button data-section="staff">Personel</button>
+      <button data-section="license"><span>Lisans</span></button></nav>`;
+    expect(inspectNav(OPTIONS).unknownSections).toEqual(["Personel"]);
   });
 
   test("says when a dialog is open", () => {

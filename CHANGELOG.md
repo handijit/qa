@@ -7,6 +7,14 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.11.0] - 2026-12-22
+
+### Added
+
+- `settings.unknown-section` (high): a section of Ayarlar outside its closed list (TASARIM §2: Firma, Mesaj
+  metinleri, Belge serileri, Cihazlar, İçe ve dışa aktarma, Yedekleme, Örnek veri, Lisans). The company's
+  section may have the sector's name. Desktop programs; the list's selector is `rules.settings`.
+
 ## [3.10.1] - 2026-12-22
 
 ### Fixed

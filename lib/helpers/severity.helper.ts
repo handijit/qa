@@ -45,6 +45,7 @@ const DEFAULTS: Record<string, Severity> = {
   "nav.back-missing": "high",
   "nav.back-history": "high",
   "nav.crumb-arrow": "high",
+  "settings.unknown-section": "high",
   "form.enter-no-action": "high",
   "form.enter-focus": "high",
   "layout.bare-content": "medium",
