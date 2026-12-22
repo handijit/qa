@@ -54,6 +54,7 @@ import type {
 } from "./types";
 
 import { QA_LAUNCH_ARGS, qaLaunchEnv } from "./helpers/fields.helper";
+import { keepQaFolders, qaFolder, removeQaFolders } from "./modules/qa-folder";
 
 export {
   assertQaPassed,
@@ -63,8 +64,11 @@ export {
   DEFAULT_VIEWPORTS,
   defineQa,
   electronHooks,
+  keepQaFolders,
   QA_LAUNCH_ARGS,
+  qaFolder,
   qaLaunchEnv,
+  removeQaFolders,
   renderMarkdown,
   runQa,
   scanText,

@@ -1,17 +1,16 @@
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { afterAll, beforeEach, describe, expect, test } from "vitest";
 
-import { beforeEach, describe, expect, test } from "vitest";
-
+import { qaFolder, removeQaFolders } from "../lib/modules/qa-folder";
 import defineQa from "../lib/modules/define-qa";
 import runQa from "../lib/modules/run-qa";
 import type { QaDefinition, QaReport } from "../lib/types";
 import { asPage, FakePage } from "./support/fake-page";
 
+afterAll(removeQaFolders);
+
 let out: string;
 beforeEach(() => {
-  out = mkdtempSync(join(tmpdir(), "qa-nav-"));
+  out = qaFolder("qa-nav-");
 });
 
 const run = (

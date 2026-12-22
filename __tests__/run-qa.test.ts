@@ -1,16 +1,15 @@
 import {
   existsSync,
   mkdirSync,
-  mkdtempSync,
   readdirSync,
   readFileSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { qaFolder, removeQaFolders } from "../lib/modules/qa-folder";
 import { encodePng } from "../lib/helpers/png.helper";
 import defineQa from "../lib/modules/define-qa";
 import runQa from "../lib/modules/run-qa";
@@ -18,12 +17,14 @@ import type { CheckGroup, QaDefinition, QaReport } from "../lib/types";
 import { asPage, FakePage, TINY } from "./support/fake-page";
 import type { FakeScreen } from "./support/fake-page";
 
+afterAll(removeQaFolders);
+
 const DESKTOP = { width: 1280, height: 800 };
 const PHONE = { width: 390, height: 844 };
 
 let out: string;
 beforeEach(() => {
-  out = mkdtempSync(join(tmpdir(), "qa-test-"));
+  out = qaFolder("qa-test-");
 });
 
 const run = (
@@ -622,7 +623,7 @@ describe("runQa: the tour", () => {
   });
 
   test("should compare the shots with a baseline", async () => {
-    const baseline = mkdtempSync(join(tmpdir(), "qa-base-"));
+    const baseline = qaFolder("qa-base-");
     writeFileSync(join(baseline, "ayni__1280x800__light.png"), TINY);
     writeFileSync(
       join(baseline, "farkli__1280x800__light.png"),

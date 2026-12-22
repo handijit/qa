@@ -158,6 +158,7 @@ first; one finding per problem with the other sizes and themes in `alsoIn`) and 
 ### Others
 
 - `assertQaPassed(report)` throws with the first 20 findings when `exitCode` is 1.
+- `qaFolder(prefix?)` (3.19) is the data folder of a launched program: gone when the test process ends. `keepQaFolders(info.outputDir)` in `test.afterEach` of a failed test keeps the evidence.
 - `renderMarkdown(report)` returns the Markdown report.
 - `scanText(units, options?)` runs the text and format rules on `{ text, where }[]`.
 - `imports: { open, values?, names?, lists?, kinds? }`: how the import's page is opened; `values` by kind and field key, for a required choice, reference or number with its own rule (`{ "product.item": { unit: "Adet" } }`); `names` by kind, the field that finds the record in its list when it has no text or code of its own (its value is in `values`); `lists` by kind, when no menu item is named like the kind

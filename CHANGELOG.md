@@ -7,6 +7,16 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.19.0] - 2026-12-22
+
+### Added
+
+- `qaFolder(prefix?)`: a temporary folder for a program's data in a test, gone when the test process
+  ends, passed or failed; the folder of a process that was killed is removed by the next run. Every
+  program's tests made one with `mkdtemp` and removed none: thirty gigabytes in a day of runs.
+  `keepQaFolders(to)` copies them to a failed test's output folder first, without Chromium's caches;
+  `removeQaFolders()` removes them at once.
+
 ## [3.18.0] - 2026-12-22
 
 ### Added

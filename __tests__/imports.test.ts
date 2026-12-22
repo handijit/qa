@@ -1,10 +1,17 @@
-import { mkdtempSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 
 import { readSpreadsheet } from "@handijitcom/data/sheet";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  test,
+  vi,
+} from "vitest";
 
+import { qaFolder, removeQaFolders } from "../lib/modules/qa-folder";
 import { writeImportFile } from "../lib/helpers/import-file.helper";
 import defineQa from "../lib/modules/define-qa";
 import runQa from "../lib/modules/run-qa";
@@ -13,6 +20,8 @@ import type { ImportState } from "../lib/probes/inspect-import";
 import readImportKinds from "../lib/probes/read-import-kinds";
 import type { AppSpec, ImportKindSpec, ImportsSpec } from "../lib/types";
 import { asPage, FakePage } from "./support/fake-page";
+
+afterAll(removeQaFolders);
 
 /** The rows of a file's first sheet, its header among them. */
 const rowsOf = (path: string) => {
@@ -224,7 +233,7 @@ const run = async (
       },
       ...(imports === null ? {} : { imports }),
     }),
-    { out: mkdtempSync(join(tmpdir(), "qa-test-")), checks: ["imports"] }
+    { out: qaFolder("qa-test-"), checks: ["imports"] }
   );
   return report.findings.map(
     ({ screen, rule, severity, message }) =>
@@ -452,7 +461,7 @@ describe("writeImportFile", () => {
   }));
 
   test("should head a column per field and fill what the record must have", async () => {
-    const folder = mkdtempSync(join(tmpdir(), "qa-test-"));
+    const folder = qaFolder("qa-test-");
     const file = await writeImportFile(
       { kind: "x.y", label: "Kalemler", fields },
       "csv",
@@ -473,7 +482,7 @@ describe("writeImportFile", () => {
   });
 
   test("should name the record by the definition's value, by the field it names, and by nothing without either", async () => {
-    const folder = mkdtempSync(join(tmpdir(), "qa-test-"));
+    const folder = qaFolder("qa-test-");
     const kind = { kind: "x", label: "X", fields };
     expect(
       (
