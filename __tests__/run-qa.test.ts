@@ -140,6 +140,41 @@ describe("runQa: the tour", () => {
     expect(new Set(fake.pointerAtShots)).toEqual(new Set(["-1,-1"]));
   });
 
+  test("should read the layout again when the computer's cursor came over the page after the shot", async () => {
+    const tight = {
+      issues: [
+        {
+          rule: "layout.card-padding",
+          target: 'label "Otomatik yedek al"',
+          detail: "1 öğe; en yakını sol 14px < 18px",
+        },
+      ],
+      edges: null,
+    };
+    const pointed = { ...tight, isPointed: true as const };
+    const findingsOf = async (orders: (typeof pointed)[], order = {}) =>
+      rules(
+        await run(
+          new FakePage(
+            {
+              Yedekleme: {
+                url: "app://x/#/y",
+                pointedOrders: orders,
+                order: { issues: [], edges: null, ...order },
+              },
+            },
+            "Yedekleme"
+          ),
+          { routes: [{ name: "Yedekleme", open: async () => undefined }] }
+        )
+      );
+    expect(await findingsOf([pointed, pointed])).toEqual([]);
+    // One that stands without the pointer, or under a hand that never leaves, is told.
+    const told = ["Yedekleme | layout.card-padding"];
+    expect(await findingsOf([pointed], tight)).toEqual(told);
+    expect(await findingsOf(Array(40).fill(pointed))).toEqual(told);
+  });
+
   test("should set the first size and theme before reading the menu of a narrow window", async () => {
     const fake = new FakePage(
       { Bugün: { url: "app://b" }, Stok: { url: "app://s" } },

@@ -127,6 +127,19 @@ describe("inspectOrder: bare content", () => {
     });
   });
 
+  test("should say that the pointer is over the page it read", () => {
+    const page = `<main><section style="${CARD}"><p>Kartta</p></section></main>`;
+    expect(inspect(page)).not.toHaveProperty("isPointed");
+    const matches = Element.prototype.matches;
+    const over = vi
+      .spyOn(Element.prototype, "matches")
+      .mockImplementation(function (this: Element, selector: string) {
+        return selector === ":hover" || matches.call(this, selector);
+      });
+    expect(inspect(page).isPointed).toBe(true);
+    over.mockRestore();
+  });
+
   test("should skip what is hidden, ignored, in a menu or in the shell", () => {
     const { issues } = inspect(`
       <main style="${GROUND}">

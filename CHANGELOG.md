@@ -7,6 +7,14 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.19.5] - 2026-12-23
+
+### Fixed
+
+- The layout rules are read again when the computer's own cursor came over the page between the shot and
+  the reading: a switch's hover fill was a frame 14px from its card's edge (`layout.card-padding`) on a
+  screen whose shot shows none.
+
 ## [3.19.4] - 2026-12-23
 
 ### Fixed

@@ -48,6 +48,8 @@ type OrderInspection = {
   issues: OrderIssue[];
   /** Null while a dialog is open or the screen has no content pane. */
   edges: ContentEdges | null;
+  /** 3.19.5: the pointer is over the pane: a hover fill was read as a frame of the page's own. */
+  isPointed?: true;
 };
 
 type Box = { top: number; bottom: number; left: number; right: number };
@@ -775,6 +777,7 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
         ? {}
         : { title: parseFloat(getComputedStyle(title).fontSize) }),
     },
+    ...(pane.matches(":hover") ? { isPointed: true as const } : {}),
   };
 };
 

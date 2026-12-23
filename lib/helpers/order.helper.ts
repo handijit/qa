@@ -38,6 +38,9 @@ type Widths = Map<string, Map<string, ContentEdges>>;
 
 const PRINT = /yazdır|\bpdf\b/iu;
 
+/** How many times a page the computer's own cursor came back over is read again. */
+const POINTED_READS = 5;
+
 /** The card, rhythm and overlap checks on one inspection; records the page's edges for the width check (light only, one per size). */
 const checkOrder = async (
   context: RunContext,
@@ -45,7 +48,7 @@ const checkOrder = async (
   widths: Widths
 ): Promise<void> => {
   const { page, config } = context;
-  const order = await page.evaluate(inspectOrder, {
+  const options = {
     content: config.rules.content,
     shell: config.buttons.shell,
     rhythm: config.rules.rhythm,
@@ -54,7 +57,19 @@ const checkOrder = async (
     cardHeading: config.rules.cardHeading,
     cardRadius: config.rules.cardRadius,
     listPanel: config.rules.listPanel,
-  });
+  };
+  let order = await page.evaluate(inspectOrder, options);
+  // 3.19.5: the pointer left before the shot, but a hand on the mouse brings it back before this is
+  // read: what it lights up is no layout of the page.
+  for (
+    let read = 1;
+    read < POINTED_READS && order.isPointed === true && order.issues.length > 0;
+    read += 1
+  ) {
+    await page.mouse.move(-1, -1);
+    await settle(page);
+    order = await page.evaluate(inspectOrder, options);
+  }
   const overlaps = await page.evaluate(inspectOverlap, undefined);
   for (const issue of [...order.issues, ...overlaps]) {
     context.log.add({

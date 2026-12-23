@@ -83,6 +83,8 @@ type FakeScreen = {
   overlaps?: OverlapIssue[];
   /** The order probe's reading (default: nothing, no edges). */
   order?: OrderInspection;
+  /** The first readings of the order probe, taken with the computer's cursor over the page. */
+  pointedOrders?: OrderInspection[];
   /** Menu buttons: each one's items; `print` a visible print button; `fail` a trigger that will not open. */
   menus?: { items: string[][]; print?: boolean; fail?: number };
   /** 3.8: the navigation probe's reading (default: Back on screen, no arrow, no dialog). */
@@ -351,7 +353,8 @@ class FakePage {
       } satisfies TourState as R;
     }
     if ((fn as unknown) === inspectOrder)
-      return (this.screen().order ?? { issues: [], edges: null }) as R;
+      return (this.screen().pointedOrders?.shift() ??
+        this.screen().order ?? { issues: [], edges: null }) as R;
     if ((fn as unknown) === inspectOverlap)
       return (this.screen().overlaps ?? []) as R;
     if ((fn as unknown) === inspectMenus) {
