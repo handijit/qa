@@ -38,8 +38,11 @@ type TextUnit = {
   text: string;
   where: string;
   inShell: boolean;
-  /** "money" for the whole text of an element ui marks `data-qa-kind="money"`. */
-  kind?: "money";
+  /**
+   * "money" for the whole text of an element ui marks `data-qa-kind="money"`, "label" for a
+   * field's own label.
+   */
+  kind?: "money" | "label";
 };
 
 /** A clickable control, tagged `data-qa-control="<index>"`. */
@@ -247,7 +250,15 @@ const inspectPage = (options: InspectOptions): PageInspection => {
     const title = clean(element.getAttribute("title"));
     const ariaLabel = clean(element.getAttribute("aria-label"));
     const inShell = element.closest(options.shell) !== null;
-    for (const value of [text, placeholder, title, ariaLabel]) {
+    if (text !== "") {
+      texts.push({
+        text,
+        where: describe(element),
+        inShell,
+        ...(element.tagName === "LABEL" ? { kind: "label" } : {}),
+      });
+    }
+    for (const value of [placeholder, title, ariaLabel]) {
       if (value !== "")
         texts.push({ text: value, where: describe(element), inShell });
     }

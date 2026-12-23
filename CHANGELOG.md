@@ -7,6 +7,13 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.19.4] - 2026-12-23
+
+### Fixed
+
+- A field labelled with a note or a coin ("200 TL", a till count's) is no badly written amount; the
+  same text anywhere else still is `format.money`.
+
 ## [3.19.3] - 2026-12-23
 
 ### Fixed

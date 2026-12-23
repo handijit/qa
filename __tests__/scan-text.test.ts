@@ -245,4 +245,17 @@ describe("scanText: money marked by ui", () => {
       })
     ).toEqual([]);
   });
+
+  test("should take a note's name on a field's label, and only there", () => {
+    const found = (text: string, kind?: "label") =>
+      scanText([
+        { text, where: "x", ...(kind === undefined ? {} : { kind }) },
+      ]).map(({ rule }) => rule);
+    for (const note of ["200 TL", "50 TL", "1 TL"]) {
+      expect(found(note, "label")).toEqual([]);
+      expect(found(note)).toEqual(["format.money"]);
+    }
+    expect(found("300 TL", "label")).toEqual(["format.money"]);
+    expect(found("200 TL borç", "label")).toEqual(["format.money"]);
+  });
 });

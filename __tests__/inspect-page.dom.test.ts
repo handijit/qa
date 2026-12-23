@@ -291,6 +291,13 @@ describe("inspectPage: what the rules read", () => {
     expect(result.controls.map(({ label }) => label)).toEqual(["Kaydet"]);
   });
 
+  test("should say which text is a field's own label", () => {
+    const result = inspect(
+      `<label for="n">200 TL</label><input id="n" /><p>200 TL</p>`
+    );
+    expect(result.texts.map(({ kind }) => kind)).toEqual(["label", undefined]);
+  });
+
   test("should read toggles' states, click a hidden native input by its label, and pair radios", () => {
     document.body.innerHTML = `
       <label data-testid="l1"><input type="checkbox" id="c1" checked style="clip: rect(0px, 0px, 0px, 0px)" /> Lastik oteli</label>

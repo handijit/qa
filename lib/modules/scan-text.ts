@@ -8,8 +8,11 @@ import DEFAULT_TERMS from "./default-terms";
 type TextUnit = {
   text: string;
   where: string;
-  /** "money": the whole text of a money-marked element (`data-qa-kind="money"`). */
-  kind?: "money";
+  /**
+   * "money": the whole text of a money-marked element (`data-qa-kind="money"`); "label": a field's
+   * own label.
+   */
+  kind?: "money" | "label";
 };
 
 /** Options of `scanText`. */
@@ -43,6 +46,8 @@ const MONEY_UNIT = / TL$/u;
  * after it ("1.250,00 USD"). The lira's own code is not one: it reads TL.
  */
 const FOREIGN_MONEY = /^[-−]?\d{1,3}(?:\.\d{3})*,\d{2} (?!TRY$|TRL$)[A-Z]{3}$/u;
+/** A till count's field, named as people name the note or the coin it counts: no amount (3.19.4). */
+const NOTE = /^(?:200|100|50|20|10|5|1) TL$/u;
 const isWordChar = (char: string | undefined): boolean =>
   char !== undefined && /[\p{L}\p{N}_]/u.test(char);
 
@@ -173,6 +178,7 @@ const scanText = (
       for (const [start, end] of regexSpans(masked, find)) {
         const value = at(start, end).trim();
         if (whole(valid).test(value)) continue;
+        if (kind === "label" && id === "money" && NOTE.test(text)) continue;
         push({
           check: "format",
           rule: `format.${id}`,
