@@ -212,6 +212,42 @@ describe("inspectOrder: touching blocks", () => {
     ]);
   });
 
+  test("should take the line under a table that shows more rows as a part of it", () => {
+    const foot = (
+      style: string,
+      { left = 0, top = 200, width = 600 } = {},
+      table = '<div><table data-box="0 0 600 200"></table></div>'
+    ) =>
+      inspect(`
+        <main>
+          <div style="${CARD}; border-radius: 14px" data-box="0 0 600 300">
+            ${table}
+            <div style="${style}" data-box="${String(left)} ${String(top)} ${String(width)} 50">
+              <button type="button" data-box="24 ${String(top + 12)} 138 26">Daha fazla göster</button>
+            </div>
+          </div>
+        </main>
+      `).issues.map(({ rule }) => rule);
+    const line = "border-top: 1px solid blue";
+    expect(foot(line)).toEqual([]);
+    expect(foot(line, {}, '<table data-box="0 0 600 200"></table>')).toEqual(
+      []
+    );
+    // Without its rule, the table's width or its place right under it, it is a toolbar too close.
+    for (const issues of [
+      foot(""),
+      foot(line, { width: 500 }),
+      foot(line, { left: 20, width: 580 }),
+      foot(line, { top: 202 }),
+      foot(
+        line,
+        {},
+        `<section style="${CARD}" data-box="0 0 600 200"></section>`
+      ),
+    ])
+      expect(issues).toContain("layout.touching-blocks");
+  });
+
   test("should measure a padded wrapper by what it draws, not by its box", () => {
     const { issues } = inspect(`
       <main>

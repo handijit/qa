@@ -207,6 +207,25 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
     );
   };
 
+  /**
+   * A table's own last line (how many of the rows are shown, "Daha fazla göster"): right under the
+   * table, as wide, set apart by its rule. It keeps a line's height, as a row does.
+   */
+  const isTableFoot = (above: Element, below: Element): boolean => {
+    const table = above.matches("table") ? above : above.querySelector("table");
+    if (table === null) return false;
+    const foot = below.getBoundingClientRect();
+    const rows = table.getBoundingClientRect();
+    return (
+      parseFloat(
+        getComputedStyle(below).getPropertyValue("border-top-width")
+      ) >= 1 &&
+      Math.abs(foot.top - rows.bottom) <= 1 &&
+      Math.abs(foot.left - rows.left) <= 1 &&
+      Math.abs(foot.right - rows.right) <= 1
+    );
+  };
+
   // 1. Bare content: visible text or a control painted by the pane's ground. The page's
   // heading block (its level-1 heading, one lead line, the page's own actions) and the tab list
   // may stand there.
@@ -349,7 +368,7 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
       const below = children[index] as Element;
       // Two controls stacked (a list of choices) are not blocks of the page.
       if (isControlOnly(above) && isControlOnly(below)) continue;
-      if (isTableStrip(above)) continue;
+      if (isTableStrip(above) || isTableFoot(above, below)) continue;
       // Overlapping boxes are no blocks stacked with a gap: one placed over the other, or a band
       // stuck over what it scrolls over (a card's sticky save bar), where the gap is the scroll
       // position's, not the layout's.

@@ -7,6 +7,13 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.20.1] - 2026-12-23
+
+### Fixed
+
+- The line under a table with "Daha fazla göster" (app-kit's `ListCount`) is a part of the table: as wide, right
+  under it and set apart by its rule, it is no longer `layout.touching-blocks`.
+
 ## [3.20.0] - 2026-12-23
 
 ### Fixed
