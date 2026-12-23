@@ -516,6 +516,15 @@ describe("inspectPage: what the rules read", () => {
     ]);
   });
 
+  test("should mark a card that starts a guided tour (3.20)", () => {
+    document.body.innerHTML = `
+      <button data-qa-tour="stock">Stoğu tutun</button><button>Stok</button>
+    `;
+    expect(
+      inspectPage(OPTIONS).controls.map(({ startsTour }) => startsTour)
+    ).toEqual([true, undefined]);
+  });
+
   test("should mark the buttons of a notice, not those of an alert drawn in the page", () => {
     document.body.innerHTML = `
       <div role="alert"><button>Hepsine ver</button></div>

@@ -775,7 +775,9 @@ describe("runQa: the every-button sentinel", () => {
             "Bekleyen 3": { go: "Bekleyenler" },
             "Stoka geç": { go: "Stok vurgulu" },
             "Kasaya geç": { go: "Stok vurgulu" },
+            "Yeni müşteri kaydedin": { go: "Lisans" },
           },
+          tourCards: ["Yeni müşteri kaydedin"],
         },
         Ayarlar: { url: "app://x/#/ayarlar" },
         Lisans: { url: "app://x/#/lisans", heading: "" },
@@ -916,6 +918,64 @@ describe("runQa: the every-button sentinel", () => {
     expect(toggles.A5.state).toBe("false");
     expect(fake.clicked.filter((label) => label === "A4")).toHaveLength(1);
     expect(fake.clicked).not.toContain("Tek");
+  });
+
+  // 3.20: a calendar keeps its heading as a day of the month opens the day, and keeps the view.
+  test("should take a day of the month for another view, and leave a view chosen meanwhile", async () => {
+    const month = {
+      Ay: { state: "true" as "false" | "true", group: "görünüm" },
+      Gün: { state: "false" as "false" | "true", group: "görünüm" },
+      "Salı 1 Aralık": { state: "false" as const, go: "Gün görünümü" },
+    };
+    const fake = new FakePage(
+      {
+        Takvim: { url: "app://a", heading: "Takvim", toggles: month },
+        "Gün görünümü": {
+          url: "app://a",
+          heading: "Takvim",
+          toggles: {
+            Ay: { state: "false", group: "görünüm" },
+            Gün: { state: "true", group: "görünüm" },
+          },
+        },
+      },
+      "Takvim"
+    );
+    const press = async (open: () => void) => {
+      const report = await run(
+        fake,
+        {
+          routes: [
+            {
+              name: "Takvim",
+              open: async () => {
+                fake.current = "Takvim";
+                open();
+              },
+            },
+          ],
+          buttons: { shell: "none" },
+        },
+        ["buttons"]
+      );
+      expect(rules(report)).toEqual([]);
+    };
+    await press(() => undefined);
+    expect(fake.clicked).toEqual(["Gün", "Ay", "Salı 1 Aralık"]);
+    fake.clicked.length = 0;
+    // Another press left the program on the day: there is nothing left to choose.
+    fake.screens["Takvim"] = {
+      url: "app://a",
+      heading: "Takvim",
+      controls: { Bugün: "mutate" },
+      toggles: { Ay: month.Ay, Gün: month.Gün },
+    };
+    await press(() => {
+      const isDay = fake.clicked.includes("Bugün");
+      month.Ay.state = isDay ? "false" : "true";
+      month.Gün.state = isDay ? "true" : "false";
+    });
+    expect(fake.clicked).toEqual(["Bugün"]);
   });
 
   test("should stop when a click closes the page", async () => {

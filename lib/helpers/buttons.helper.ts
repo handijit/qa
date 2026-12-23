@@ -75,6 +75,17 @@ const landsOn = (expected: string, landed: PageInspection): boolean => {
     );
 };
 
+/** Under the same heading a radio is now chosen that was not: a day of the month opened the day. */
+const isOtherView = (
+  before: readonly ControlInfo[],
+  after: readonly ControlInfo[]
+): boolean =>
+  after.some(
+    ({ key, passive }) =>
+      passive === true &&
+      before.some((each) => each.key === key && each.passive !== true)
+  );
+
 /**
  * Puts a toggle back the way it was: the same control clicked again, or a radio's group's
  * chosen one; a setting the sentinel switched must not stay switched for the tasks after it.
@@ -183,7 +194,8 @@ const clickScreen = async (
         await settle(page);
         before = await inspect(page, config);
         const fresh = before.controls.find(({ key }) => key === control.key);
-        if (fresh === undefined) {
+        // Chosen by an earlier press the program remembers (a calendar's day view): nothing to press.
+        if (fresh === undefined || fresh.passive === true) {
           isGone = true;
           break;
         }
@@ -249,7 +261,11 @@ const clickScreen = async (
               detail: `başlık "${landed.heading}", menü "${landed.activeNav}"`,
             });
           }
-        } else if (!landsOn(expected ?? control.label, landed)) {
+        } else if (
+          // A tour's name says what is learned, not a screen; the tours' own check runs its steps.
+          target.startsTour !== true &&
+          !landsOn(expected ?? control.label, landed)
+        ) {
           log.add({
             ...place,
             check: "button",
@@ -264,7 +280,9 @@ const clickScreen = async (
       const pressed = after?.controls.find(({ key }) => key === target.key);
       // A day of a calendar is marked and opens its list: another screen, nothing to put back.
       const hasLeft =
-        pressed === undefined && landed.heading !== before.heading;
+        pressed === undefined &&
+        (landed.heading !== before.heading ||
+          isOtherView(before.controls, landed.controls));
       const toggled =
         target.state !== undefined &&
         after !== null &&

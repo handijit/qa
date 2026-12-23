@@ -73,6 +73,12 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
         node.matches("details:not([open]) > :not(summary)")
       )
         return false;
+      // What a box of one pixel clips (a chart's table for a screen reader) has a size of its own
+      // but is drawn nowhere.
+      if (/hidden|clip/u.test(style.overflowX)) {
+        const box = node.getBoundingClientRect();
+        if (box.width <= 1 && box.height <= 1) return false;
+      }
     }
     const rect = element.getBoundingClientRect();
     return rect.width > 1 && rect.height > 1;

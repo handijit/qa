@@ -53,6 +53,8 @@ type FakeScreen = {
   shell?: string[];
   /** The screen Escape returns to (a dialog's page). */
   escapeTo?: string;
+  /** Labels of the controls that start a guided tour. */
+  tourCards?: string[];
   tabs?: Record<string, string>;
   /** Toggles by label: their state persists, as a saved setting does. */
   toggles?: Record<string, FakeToggle>;
@@ -237,6 +239,9 @@ class FakePage {
           label,
           inShell: shell.has(label),
           ...((screen.notices ?? []).includes(label) ? { inNotice: true } : {}),
+          ...((screen.tourCards ?? []).includes(label)
+            ? { startsTour: true }
+            : {}),
         })),
         ...Object.entries(screen.toggles ?? {})
           .filter(

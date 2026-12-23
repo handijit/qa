@@ -64,6 +64,8 @@ type ControlInfo = {
   passive?: boolean;
   /** A notice's (ui `Toast`): its time runs out, so it may go away on its own. */
   inNotice?: boolean;
+  /** 3.20: starts a guided tour, which goes to the page its first step shows. */
+  startsTour?: boolean;
 };
 
 /** A labelled item, tagged with its index (`data-qa-menu`, `data-qa-tab`). */
@@ -493,6 +495,7 @@ const inspectPage = (options: InspectOptions): PageInspection => {
       ) === null
         ? {}
         : { inNotice: true }),
+      ...(element.hasAttribute("data-qa-tour") ? { startsTour: true } : {}),
     });
   }
   // A radio is put back by choosing its group's chosen one again.

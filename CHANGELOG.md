@@ -7,6 +7,16 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.20.0] - 2026-12-23
+
+### Fixed
+
+- A chart's table for a screen reader, clipped in a box of one pixel, is no block of the page: reading a
+  page with one stopped the tour (`Cannot read properties of null (reading 'right')`).
+- A day of the month that opens the day under the same heading is another view, not a toggle to put back.
+- A guided tour's card may go to any page: its name says what is learned (`button.wrong-target`).
+- A radio chosen by an earlier press the program remembers is not pressed again (`button.no-effect`).
+
 ## [3.19.5] - 2026-12-23
 
 ### Fixed

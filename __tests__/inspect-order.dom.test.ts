@@ -786,3 +786,17 @@ test("inspectOrder: a calendar's lines are not blocks, what stands around it is"
     )
   ).toBe(1);
 });
+
+// 3.20: a chart's table for a screen reader is clipped in a box of one pixel, at its own size.
+test("inspectOrder: what a box of one pixel clips is no block", () => {
+  const read = (overflow: string): string[] =>
+    inspect(
+      `<main><div style="${CARD}" data-box="0 0 600 40"><p data-box="0 0 90 20">Kilo</p></div>
+        <div data-box="0 42 600 1"><div style="overflow: ${overflow}" data-box="0 42 1 1"><table data-box="0 42 300 80"><tbody><tr><td data-box="0 42 90 20">71 kg</td></tr></tbody></table></div></div></main>`
+    )
+      .issues.map(({ rule }) => rule)
+      .filter((rule) => rule === "layout.touching-blocks");
+  expect(read("hidden")).toEqual([]);
+  // A small box that clips nothing hides nothing.
+  expect(read("visible")).toEqual([]);
+});
