@@ -12,16 +12,19 @@ import type { ScreenRef } from "./screen.helper";
 // main action, and a refused save focuses the first invalid field.
 
 // TASARIM §2 "Menü mü, Ayarlar mı": Ayarlar's closed list, as app-kit's `SettingsPage` names it.
-const SETTINGS_NAMES = [
+// app-kit's own test holds its list to this one, so a section born there is known here first.
+const SETTINGS_NAMES: readonly string[] = Object.freeze([
   "Firma",
   "Mesaj metinleri",
   "Belge serileri",
+  "Belge seçenekleri",
+  "Görünüm",
   "Cihazlar",
   "İçe ve dışa aktarma",
   "Yedekleme",
   "Örnek veri",
   "Lisans",
-];
+]);
 
 const readNav = (context: RunContext): Promise<NavInspection> =>
   context.page.evaluate(inspectNav, {
@@ -172,4 +175,10 @@ const hasEnterField = async (
   return marked.field !== null;
 };
 
-export { checkBackHistory, checkEnter, checkScreenNav, hasEnterField };
+export {
+  checkBackHistory,
+  checkEnter,
+  checkScreenNav,
+  hasEnterField,
+  SETTINGS_NAMES,
+};

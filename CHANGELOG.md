@@ -7,6 +7,19 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.20.2] - 2026-12-24
+
+### Added
+
+- `SETTINGS_NAMES`: the closed list of Ayarlar the gate knows, for app-kit's test that holds its own to it.
+
+### Fixed
+
+- `settings.unknown-section`: "Belge seçenekleri" and "Görünüm" are sections of Ayarlar (TASARIM §2).
+- `button.wrong-target`: the crumb's current step is the page's name, so a link to a record whose heading says
+  something else (a work order's number, the vehicle's plate) lands where it says. A link that opens another
+  record is still caught.
+
 ## [3.20.1] - 2026-12-23
 
 ### Fixed

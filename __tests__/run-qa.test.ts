@@ -813,6 +813,41 @@ describe("runQa: the every-button sentinel", () => {
     ]);
   });
 
+  test("should know a record by the crumb's name, and still catch a link to another one (3.20.2)", async () => {
+    const order = (number: string) => ({
+      url: `app://x/#/is-emri/${number}`,
+      heading: "34 ABC 123 · Renault Clio",
+      inspection: { activeNav: "İş emirleri", marked: ["İş emirleri", number] },
+    });
+    const fake = new FakePage(
+      {
+        Bugün: {
+          url: "app://x/#/bugun",
+          controls: {
+            IE000038: { go: "Doğru" },
+            IE000039: { go: "Yanlış" },
+          },
+        },
+        Doğru: order("IE000038"),
+        Yanlış: order("IE000040"),
+      },
+      "Bugün"
+    );
+    const report = await run(
+      fake,
+      {
+        routes: [
+          { name: "Bugün", open: async () => void (fake.current = "Bugün") },
+        ],
+        buttons: { shell: "none" },
+      },
+      ["buttons"]
+    );
+    expect(
+      report.findings.map(({ rule, target }) => `${rule} ${target ?? ""}`)
+    ).toEqual(["button.wrong-target IE000039"]);
+  });
+
   test("should accept a section marked current or a selected tab, and read a tile's name", async () => {
     const fake = new FakePage(
       {

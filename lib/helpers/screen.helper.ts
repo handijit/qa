@@ -41,6 +41,7 @@ const inspect = (page: QaPage, config: QaConfig): Promise<PageInspection> =>
     primary: config.rules.primary,
     controls: config.buttons.selector,
     shell: config.buttons.shell,
+    crumb: config.rules.crumb,
     desktop: config.app.surface === "desktop",
   });
 

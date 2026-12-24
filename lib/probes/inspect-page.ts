@@ -13,6 +13,8 @@ type InspectOptions = {
   controls: string;
   /** Controls inside this are the shell's. */
   shell: string;
+  /** The crumb trail, whose current step names the page. */
+  crumb: string;
   /**
    * A desktop program: its shell is exactly the window and only its panes scroll, so the
    * document scrolling at all is a finding (`layout.document-scroll`).
@@ -79,7 +81,8 @@ type PageInspection = {
   activeNav: string;
   /**
    * Every visible item marked current or chosen: `aria-current` items outside the menu too (a
-   * settings section list, only while its section's heading is in view, 2.6) and selected tabs;
+   * settings section list, only while its section's heading is in view, 2.6; the crumb's current
+   * step, always) and selected tabs;
    * where a click may land besides the heading.
    */
   marked: string[];
@@ -570,6 +573,9 @@ const inspectPage = (options: InspectOptions): PageInspection => {
     .filter((element) => {
       if (element.getAttribute("role") === "tab") return true;
       if (element.matches(options.menuItems)) return true;
+      // The crumb's current step is the page's own name, whatever its heading says (3.20.2): a work
+      // order's number over the vehicle's plate.
+      if (element.closest(options.crumb) !== null) return true;
       const label = plain(labelOf(element));
       return headingsInView.some(
         (heading) => heading.includes(label) || label.includes(heading)

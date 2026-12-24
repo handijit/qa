@@ -163,6 +163,7 @@ first; one finding per problem with the other sizes and themes in `alsoIn`) and 
 - `scanText(units, options?)` runs the text and format rules on `{ text, where }[]`.
 - `imports: { open, values?, names?, lists?, kinds? }`: how the import's page is opened; `values` by kind and field key, for a required choice, reference or number with its own rule (`{ "product.item": { unit: "Adet" } }`); `names` by kind, the field that finds the record in its list when it has no text or code of its own (its value is in `values`); `lists` by kind, when no menu item is named like the kind
 - `electronHooks(electronApp)` returns `{ setViewport, setTheme, nativeEffects, pickFile }` for an Electron program; `nativeEffects` counts main's native save, open and message boxes (answered as cancelled) as a click's effect (3.3.2).
+- `SETTINGS_NAMES` is the closed list of Ayarlar sections the gate knows (TASARIM §2); app-kit's test holds its own list to it.
 
 ## Electron
 

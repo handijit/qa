@@ -53,6 +53,7 @@ import type {
   ViewportSetter,
 } from "./types";
 
+import { SETTINGS_NAMES } from "./helpers/nav.helper";
 import { QA_LAUNCH_ARGS, qaLaunchEnv } from "./helpers/fields.helper";
 import { keepQaFolders, qaFolder, removeQaFolders } from "./modules/qa-folder";
 
@@ -72,6 +73,7 @@ export {
   renderMarkdown,
   runQa,
   scanText,
+  SETTINGS_NAMES,
 };
 export type {
   AppSpec,

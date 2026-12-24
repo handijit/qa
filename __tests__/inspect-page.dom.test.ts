@@ -9,6 +9,7 @@ const OPTIONS: InspectOptions = {
   primary: ".primary",
   controls: 'button, a[href], [role="tab"]',
   shell: "nav, [data-bar]",
+  crumb: "[data-crumb]",
   desktop: false,
 };
 
@@ -411,6 +412,19 @@ describe("inspectPage: what the rules read", () => {
       <span role="tab" aria-selected="true" hidden>Gizli</span>
     `);
     expect(result.marked).toEqual(["Lisans", "Açık 3"]);
+  });
+
+  test("should take the crumb's current step for the page's name, whatever its heading says (3.20.2)", () => {
+    const crumb = (attributes = "") => `
+      <div data-crumb><button>İş emirleri</button><span aria-current="page" ${attributes}>IE000039</span></div>
+      <h1>34 ABC 123 · Renault Clio</h1>`;
+    expect(inspect(crumb()).marked).toEqual(["IE000039"]);
+    expect(inspect(crumb("hidden")).marked).toEqual([]);
+    // Outside the crumb a mark still needs its heading.
+    expect(
+      inspect(`<span aria-current="page">IE000039</span><h1>34 ABC 123</h1>`)
+        .marked
+    ).toEqual([]);
   });
 
   test("should drop a marked section whose heading is scrolled away or below the window (2.6)", () => {

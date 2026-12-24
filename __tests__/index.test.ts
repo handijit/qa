@@ -18,6 +18,7 @@ const EXPECTED_EXPORTS = [
   "renderMarkdown",
   "runQa",
   "scanText",
+  "SETTINGS_NAMES",
 ] as const;
 
 describe("public entry point", () => {
