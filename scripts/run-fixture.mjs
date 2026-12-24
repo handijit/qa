@@ -113,6 +113,8 @@ const DESKTOP_OUT = join(ROOT, "qa-report/fixture-desktop");
 const DESKTOP_EXPECTED = [
   "Raporlar | layout.document-scroll",
   "Bugün | button.wrong-target",
+  "Rehber turları | tour.none",
+  "İçe aktarma | import.none",
 ];
 const desktopPage = await browser.newPage({
   viewport: { width: 900, height: 600 },

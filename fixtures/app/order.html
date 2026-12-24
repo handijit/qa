@@ -54,6 +54,9 @@
         background: #fff;
       }
       .narrow {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-4);
         max-width: 640px;
       }
       .head {
@@ -130,6 +133,12 @@
       const render = () => {
         const id = location.hash.replace("#/", "") || "temiz";
         screen.innerHTML = SCREENS[id] ?? SCREENS.temiz;
+        const back = document.createElement("button");
+        back.type = "button";
+        back.dataset.qaBack = "";
+        back.textContent = "Geri";
+        back.addEventListener("click", () => history.back());
+        screen.querySelector(".head").prepend(back);
         for (const link of document.querySelectorAll("nav a"))
           link.toggleAttribute("aria-current", link.hash === location.hash);
         const more = document.getElementById("more");

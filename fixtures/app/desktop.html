@@ -5,8 +5,9 @@
     <title>QA desktop fixture</title>
     <!--
       The desktop fixture of scripts/run-fixture.mjs: a program shell that is exactly the window,
-      only its pane scrolling. Planted: a visually hidden input placed absolutely far below its
-      pane (the document then scrolls), and a button that lands on another screen than it names.
+      only its pane scrolling, Back above it. Planted: a visually hidden input placed absolutely
+      far below its pane (the document then scrolls), a button that lands on another screen than it
+      names, and a program without guided tours and without imports.
     -->
     <style>
       :root {
@@ -164,6 +165,9 @@
             `<a href="${href}"${hash.startsWith(href) ? ' aria-current="page"' : ""}>${label}</a>`
         ).join("");
         SCREENS[hash]();
+        const back = button("Geri", () => history.back());
+        back.dataset.qaBack = "";
+        screen.prepend(back);
         for (const node of screen.querySelectorAll("[data-go]")) {
           node.addEventListener("click", go(node.dataset.go));
         }

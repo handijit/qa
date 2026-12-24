@@ -234,6 +234,11 @@
           render();
         });
         dialog.lastElementChild.append(save);
+        // Enter in a one-line field runs the form's main action.
+        dialog.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" && event.target.matches("input"))
+            save.click();
+        });
         dialog
           .querySelector("[data-close]")
           .addEventListener("click", () => dialog.remove());
