@@ -198,8 +198,7 @@ const tourScreen = async (
   screen: ScreenRef,
   files: Set<string>,
   shoot: boolean,
-  widths: Widths,
-  enterScreens: ScreenRef[] = []
+  widths: Widths
 ): Promise<PageInspection | null> => {
   const { page, config } = context;
   try {
@@ -265,7 +264,7 @@ const tourScreen = async (
   await config.app.setTheme(page, config.themes[0] as Theme);
   await settle(page);
   await checkScreenNav(context, screen.name);
-  if (await hasEnterField(context, screen)) enterScreens.push(screen);
+  if (await hasEnterField(context, screen)) context.enterScreens.push(screen);
   await checkPrint(context, screen.name);
   recordProblems(context, { screen: screen.name });
   context.screens.push(record);
@@ -310,18 +309,10 @@ const runTour = async (
   const found: string[] = [];
   const files = new Set<string>();
   const widths: Widths = new Map();
-  const enterScreens: ScreenRef[] = [];
   let discovered = 0;
   for (let index = 0; index < screens.length; index += 1) {
     const screen = screens[index] as ScreenRef;
-    const inspection = await tourScreen(
-      context,
-      screen,
-      files,
-      shoot,
-      widths,
-      enterScreens
-    );
+    const inspection = await tourScreen(context, screen, files, shoot, widths);
     if (inspection !== null) {
       toured.push(screen);
       visited.add(inspection.url);
@@ -339,19 +330,24 @@ const runTour = async (
     }
   }
   checkWidths(context, widths);
-  if (shoot) {
-    // 3.8.2: Enter may save, so its check runs after every screen was read, like the sentinel.
-    for (const screen of enterScreens) {
-      try {
-        await reopen(page, config, screen, context.baseUrl);
-        await checkEnter(context, screen);
-      } catch {
-        // A dialog an earlier Enter took away (its record was settled) has nothing to check.
-      }
-    }
-    await checkBackHistory(context, toured);
-  }
+  if (shoot) await checkBackHistory(context, toured);
   return toured;
 };
 
-export { declaredScreens, runTour, SHELL };
+/**
+ * Enter in the toured dialogs. It may save (3.8.2), so it runs after every screen was read, and after
+ * the typing too, whose dialogs open on the same records.
+ */
+const runEnter = async (context: RunContext): Promise<void> => {
+  const { page, config, baseUrl, enterScreens } = context;
+  for (const screen of enterScreens) {
+    try {
+      await reopen(page, config, screen, baseUrl);
+      await checkEnter(context, screen);
+    } catch {
+      // A dialog an earlier Enter took away (its record was settled) has nothing to check.
+    }
+  }
+};
+
+export { declaredScreens, runEnter, runTour, SHELL };

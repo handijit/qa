@@ -3,7 +3,7 @@ import { afterAll, beforeEach, describe, expect, test } from "vitest";
 import { qaFolder, removeQaFolders } from "../lib/modules/qa-folder";
 import defineQa from "../lib/modules/define-qa";
 import runQa from "../lib/modules/run-qa";
-import type { QaDefinition, QaReport } from "../lib/types";
+import type { CheckGroup, QaDefinition, QaReport } from "../lib/types";
 import { asPage, FakePage } from "./support/fake-page";
 
 afterAll(removeQaFolders);
@@ -16,7 +16,8 @@ beforeEach(() => {
 const run = (
   fake: FakePage,
   definition: Partial<QaDefinition> = {},
-  surface: "desktop" | "web" = "desktop"
+  surface: "desktop" | "web" = "desktop",
+  checks: CheckGroup[] = ["tour"]
 ): Promise<QaReport> =>
   runQa(
     asPage(fake),
@@ -27,7 +28,7 @@ const run = (
       discover: { links: false },
       ...definition,
     }),
-    { out, checks: ["tour"] }
+    { out, checks }
   );
 
 const rules = (report: QaReport): string[] =>
@@ -214,6 +215,50 @@ describe("runQa: Back, the crumb and Enter (3.8, TASARIM §2 and §5)", () => {
       []
     );
     expect(fake.pressed).not.toContain("Enter");
+  });
+});
+
+describe("runQa: Enter and typing on one record", () => {
+  test("typing opens its dialog before Enter saves in it and takes its button away", async () => {
+    const fake: FakePage = new FakePage(
+      {
+        Müşteri: { url: "app://x/#/1" },
+        Tahsilat: {
+          url: "app://x/#/1",
+          escapeTo: "Müşteri",
+          form: { field: "Tutar", enter: { mutate: true, go: "Müşteri" } },
+        },
+      },
+      "Müşteri",
+      ["Müşteri"]
+    );
+    let refused = 0;
+    let opened = 0;
+    const collect = {
+      name: "Tahsil et",
+      open: async () => {
+        if (fake.pressed.includes("Enter")) {
+          refused += 1;
+          throw new Error("Düğme yok: hesap kapalı");
+        }
+        opened += 1;
+        fake.current = "Tahsilat";
+      },
+    };
+    await run(
+      fake,
+      {
+        routes: [
+          { name: "Müşteri", open: { menu: "Müşteri" }, dialogs: [collect] },
+        ],
+      },
+      "desktop",
+      ["tour", "typing"]
+    );
+    expect(fake.pressed).toContain("Enter");
+    // The tour, the typing and the Enter check itself.
+    expect(opened).toBeGreaterThanOrEqual(3);
+    expect(refused).toBe(0);
   });
 });
 

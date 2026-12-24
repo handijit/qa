@@ -10,7 +10,7 @@ import { settle } from "../helpers/screen.helper";
 import { sessionOf } from "../helpers/session.helper";
 import { isAtLeast, SEVERITIES } from "../helpers/severity.helper";
 import { runTasks } from "../helpers/tasks.helper";
-import { declaredScreens, runTour } from "../helpers/tour.helper";
+import { declaredScreens, runEnter, runTour } from "../helpers/tour.helper";
 import { runTours } from "../helpers/tours.helper";
 import { runTyping } from "../helpers/typing.helper";
 import type {
@@ -73,6 +73,7 @@ const runQa = async (
     out,
     baseUrl: config.app.url ?? page.url(),
     screens: [],
+    enterScreens: [],
     imports: [],
   };
   // The first size and theme before anything is read: a window that starts narrower (a CI
@@ -87,10 +88,11 @@ const runQa = async (
     checks.includes("tour") || hasButtons
       ? await runTour(context, checks.includes("tour"))
       : [];
-  // Typing writes nothing and needs the records its dialogs open on: a press or a task may use up
-  // the sample's only one. An import leaves records behind, so it comes after everything else.
+  // Typing writes nothing and needs the records its dialogs open on: an Enter, a press or a task
+  // may use up the sample's only one. An import leaves records behind, so it comes after everything else.
   if (checks.includes("typing"))
     await runTyping(context, declaredScreens(context));
+  await runEnter(context);
   if (hasButtons) await runButtons(context, toured);
   const tasks = checks.includes("tasks") ? await runTasks(context) : [];
   if (checks.includes("tours")) await runTours(context);

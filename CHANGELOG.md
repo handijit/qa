@@ -7,6 +7,13 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.23.1] - 2026-12-24
+
+### Fixed
+
+- The Enter check, which may save, runs after the typing: a dialog whose record it settled was no longer there to type in
+  (`form.typing-failed`).
+
 ## [3.23.0] - 2026-12-24
 
 ### Added
