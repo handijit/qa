@@ -70,6 +70,13 @@ describe("inspectLook: a pane that slides sideways", () => {
     ).toEqual([]);
   });
 
+  test("should name a box without text by its tag", () => {
+    const [issue] = inspect(
+      '<main data-box="0 500" data-scroll="620"><i data-box="0 620"></i></main>'
+    );
+    expect(issue?.target).toBe("i");
+  });
+
   test("should not name what an inner frame holds", () => {
     const [issue] = inspect(`<main data-box="0 500" data-scroll="620">
       <div style="overflow:auto" data-box="0 500"><i data-box="0 900">Uzun</i></div>
@@ -169,6 +176,39 @@ describe("inspectLook: faint text", () => {
   });
 });
 
+describe("inspectLook: colours as a browser says them", () => {
+  /** A white page whose text has this computed colour. */
+  const inked = (computed: string) => {
+    const real = window.getComputedStyle.bind(window);
+    vi.spyOn(window, "getComputedStyle").mockImplementation((element) => {
+      const style = real(element);
+      return new Proxy(style, {
+        get: (target, key) => {
+          if (key === "color" && element.matches("p")) return computed;
+          if (key === "backgroundColor" && element.matches("p")) return "";
+          if (key === "opacity") return "";
+          const value: unknown = Reflect.get(target, key);
+          return typeof value === "function"
+            ? (value.bind(target) as unknown)
+            : value;
+        },
+      });
+    });
+    return inspect(
+      '<div style="background-color:rgb(255, 255, 255)"><p>Yazı</p></div>'
+    );
+  };
+
+  test.each([
+    ["color(srgb 0.8 0.8 0.8)", 1],
+    ["color(srgb 0 0 0)", 0],
+    ["color(srgb 0 0 0 / 20%)", 1],
+    ["currentcolor", 0],
+  ])("should read %s", (colour, count) => {
+    expect(inked(colour)).toHaveLength(count);
+  });
+});
+
 describe("inspectLook: a crooked column", () => {
   const table = (title: string, value: string) =>
     inspect(`<table><thead><tr><th data-ink="${title}">Tutar</th></tr></thead>
@@ -186,6 +226,17 @@ describe("inspectLook: a crooked column", () => {
     ["middle", "130 40", "110 80"],
   ])("should accept a shared %s", (_, title, value) => {
     expect(table(title, value)).toEqual([]);
+  });
+
+  test("should take a badge's frame for the value's edge", () => {
+    expect(
+      inspect(`<table><thead><tr><th data-ink="100 40">Durum</th></tr></thead>
+        <tbody><tr><td data-box="90 200"><span data-box="100 90" data-ink="120 30">Açık</span></td></tr></tbody></table>`)
+    ).toEqual([]);
+  });
+
+  test("should not judge letters that are drawn nowhere", () => {
+    expect(table("0 0", "110 80")).toEqual([]);
   });
 
   test("should not judge an empty table or one without a head", () => {

@@ -170,6 +170,17 @@ describe("electronHooks.limitLists", () => {
     expect(await limit(null)).toEqual([]);
   });
 
+  test("should leave an answer of nothing, and take a later page alone as its own rows", async () => {
+    const { call, invoke, limit } = program();
+    await limit(2);
+    invoke.mockResolvedValueOnce(null as never);
+    expect(await call("party:list", {})).toBeNull();
+    await call("party:list", { cursor: 2 });
+    expect(await limit(null)).toEqual([
+      { channel: "party:list", shown: 2, total: 5 },
+    ]);
+  });
+
   test("should take pages read one after the other as one list", async () => {
     const { call, limit } = program();
     await limit(2);

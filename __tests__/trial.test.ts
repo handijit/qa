@@ -208,6 +208,17 @@ describe("a finding a route expects", () => {
     // A run without the tour has not looked.
     expect((await run(page([]), { routes, checks: [] })).findings).toEqual([]);
   });
+
+  test("should leave the same rule's finding on another screen", async () => {
+    const two = { ...URLS, inspection: { primaries: ["Bir", "İki"] } };
+    const { findings } = await run(
+      new FakePage({ Kasa: two, Stok: two }, "Kasa", ["Kasa", "Stok"]),
+      { routes: [...routes, { name: "Stok", open: { menu: "Stok" } }] }
+    );
+    expect(findings).toEqual([
+      expect.objectContaining({ screen: "Stok", rule: "primary.count" }),
+    ]);
+  });
 });
 
 describe("leaveTo", () => {
