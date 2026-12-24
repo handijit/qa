@@ -504,8 +504,10 @@ type QaReport = {
   imports: string[];
   /** 3.23: the engine and version tested, when the run says it (`engineOf`). */
   engine?: EngineRef;
-  /** 3.23: the engine's screens tested here in full, as its own window did not (`qaScopes`). */
-  testedHere: string[];
+  /** 3.23: the engine's screens tested here in full, as its own window did not (`qaScopes`). An earlier
+   * version's report has none.
+   */
+  testedHere?: string[];
   /** The toured screens. */
   screens: ScreenRecord[];
   /** The tasks. */

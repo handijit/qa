@@ -30,12 +30,13 @@ const renderMarkdown = (report: QaReport): string => {
     ),
     `| **Toplam** | **${report.summary.total}** |`,
   ];
-  if (report.testedHere.length > 0)
+  const { testedHere = [] } = report;
+  if (testedHere.length > 0)
     lines.push(
       "",
-      `## Motorda yok, burada tam denendi (${report.testedHere.length})`,
+      `## Motorda yok, burada tam denendi (${testedHere.length})`,
       "",
-      ...report.testedHere.map((name) => `- ${name}`)
+      ...testedHere.map((name) => `- ${name}`)
     );
   if (report.tasks.length > 0) {
     lines.push(

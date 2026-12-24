@@ -151,4 +151,8 @@ test("the report should list the engine's screens that were tested here", () => 
     "## Motorda yok, burada tam denendi (2)\n\n- Pano\n- Müşteri › Sil\n"
   );
   expect(renderMarkdown(report())).not.toContain("Motorda yok");
+  // A report an earlier version wrote.
+  expect(renderMarkdown(report({ testedHere: undefined }))).not.toContain(
+    "Motorda yok"
+  );
 });
