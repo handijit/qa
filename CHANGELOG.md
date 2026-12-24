@@ -7,6 +7,16 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.21.0] - 2026-12-24
+
+### Added
+
+- ⚠ **`tour.menu-missing` (high): the general tour shows every item of the left menu.** The first tour Yardım lists has a
+  step whose target is the menu item itself, for each item, Ayarlar and Yardım included. **A desktop program whose
+  general tour leaves an item out fails its gate from this version on**, where it passed before: add the steps
+  (`tourTargets.menu("Personel")`) in the engine or the program that owns the tour. A step that only has the item's
+  name as its title does not count.
+
 ## [3.20.3] - 2026-12-24
 
 ### Fixed

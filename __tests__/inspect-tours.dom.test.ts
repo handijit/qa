@@ -28,6 +28,7 @@ describe("inspectTours (3.4)", () => {
       missing: ["a", "c"],
       blocked: null,
       motion: null,
+      menuItem: null,
     });
     document.body.innerHTML = `<div data-ui-tour></div>`;
     expect(inspectTours("state")).toEqual({
@@ -35,6 +36,7 @@ describe("inspectTours (3.4)", () => {
       missing: [],
       blocked: null,
       motion: null,
+      menuItem: null,
     });
   });
 
@@ -110,6 +112,53 @@ describe("inspectTours (3.4)", () => {
         )
       ).toBeNull();
     vi.restoreAllMocks();
+    Reflect.deleteProperty(document, "elementsFromPoint");
+  });
+
+  // 3.21: the general tour shows every item of the left menu.
+  test("should read the left menu, and which of its items a step shows", () => {
+    const page = (marked: string): void => {
+      document.body.innerHTML = `
+        <aside><nav>
+          <a href="#today" id="today"><span title="Bugün">Bugün</span><span>3</span></a>
+          <button aria-label="Yardım" id="help"></button>
+          <a href="#stock"> Parça
+            ve stok</a>
+          <ul hidden><li><a href="#old">Kapalı grup</a></li></ul>
+        </nav></aside>
+        <header><nav><a href="#crumb">Sayfa yolu</a></nav></header>
+        <main><nav><a href="#firm" id="firm">Firma</a></nav><p id="text"></p></main>
+        <dialog open><nav><a href="#topic">Konu</a></nav></dialog>
+        <div data-ui-tour data-tour-step="a"></div>`;
+      document.querySelector(marked)?.setAttribute("data-ui-tour-target", "");
+    };
+    const shown = (marked: string): unknown => {
+      page(marked);
+      return (inspectTours("state") as { menuItem: unknown }).menuItem;
+    };
+    page("#none");
+    expect(inspectTours("menu")).toEqual(["Bugün", "Yardım", "Parça ve stok"]);
+    expect(shown("#today")).toBe("Bugün");
+    expect(shown("#help")).toBe("Yardım");
+    for (const other of ["#none", "#firm", "#text", "aside nav"])
+      expect(shown(other)).toBeNull();
+
+    // A menu that is not drawn (a narrow window) has nothing to show.
+    Element.prototype.checkVisibility = () => false;
+    expect(inspectTours("menu")).toEqual([]);
+    Reflect.deleteProperty(Element.prototype, "checkVisibility");
+  });
+
+  test("should tell the menu item by the spotlight's box where ui does not mark it", () => {
+    document.body.innerHTML = `<nav><a href="#a" id="a">Raporlar</a></nav>
+      <div data-ui-tour data-tour-step="a"><div aria-hidden="true" style="top: 92px; left: 92px; width: 116px; height: 56px"></div></div>`;
+    const item = document.querySelector("#a") as HTMLElement;
+    item.getBoundingClientRect = () => new DOMRect(100, 100, 100, 40);
+    document.elementsFromPoint = () => [item];
+    expect(inspectTours("state")).toMatchObject({
+      blocked: null,
+      menuItem: "Raporlar",
+    });
     Reflect.deleteProperty(document, "elementsFromPoint");
   });
 });

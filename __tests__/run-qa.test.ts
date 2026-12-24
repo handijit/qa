@@ -1242,6 +1242,63 @@ describe("runQa: the every-button sentinel", () => {
     expect(report.findings[0]?.target).toBe("button");
   });
 
+  // 3.21: the owner's try found menus whose tour left out Personel, Raporlar, Ayarlar or Yardım.
+  test.each([
+    ["desktop", ["Personel", "Yardım"]],
+    ["web", []],
+  ] as const)(
+    "should report what the general tour leaves out of the menu (%s)",
+    async (surface, left) => {
+      const fake = new FakePage(
+        {
+          Yardım: {
+            url: "app://x/#/help",
+            menuItems: ["Bugün", "Personel", "Ayarlar", "Yardım"],
+            tours: {
+              general: {
+                title: "Programı tanıyın",
+                steps: [
+                  { id: "welcome" },
+                  { id: "today", menuItem: "Bugün" },
+                  { id: "settings", menuItem: "Ayarlar" },
+                ],
+              },
+              // Only the general tour walks the menu.
+              task: { title: "Sipariş aç", steps: [{ id: "one" }] },
+            },
+          },
+        },
+        "Yardım"
+      );
+      const report = await run(
+        fake,
+        {
+          app: { name: "Deneme", surface },
+          routes: [],
+          tours: {
+            open: async () => {
+              fake.current = "Yardım";
+            },
+          },
+        },
+        ["tours"]
+      );
+      expect(
+        report.findings.map(({ screen, rule, target }) => [
+          screen,
+          rule,
+          target,
+        ])
+      ).toEqual(
+        left.map((name) => [
+          "Rehber turu › Programı tanıyın",
+          "tour.menu-missing",
+          name,
+        ])
+      );
+    }
+  );
+
   // 3.5: a step's animation that stands still, or two kinds drawn alike, is a finding.
   test("should report a still tour animation and two kinds drawn alike", async () => {
     const click = { variant: "click", drawing: "<g/>", isMoving: true };

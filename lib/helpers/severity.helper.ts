@@ -19,6 +19,7 @@ const DEFAULTS: Record<string, Severity> = {
   "task.failed": "critical",
   "tour.unreachable": "high",
   "tour.step-missing": "high",
+  "tour.menu-missing": "high",
   "tour.empty": "high",
   "tour.none": "high",
   "tour.target-blocked": "high",

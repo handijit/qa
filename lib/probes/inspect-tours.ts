@@ -4,7 +4,8 @@
 // The guided tours (TASARIM §11 "Rehber turları", 3.4): "list" reads the tours a help panel
 // offers (`data-qa-tour`, app-kit), "state" the open tour (ui's `Tour`: `data-ui-tour`, its step
 // and the steps it passed over as missing). 3.5: the step's animation (ui's `TourMotion`,
-// `data-tour-motion`): its variant, its drawing, and whether it moves.
+// `data-tour-motion`): its variant, its drawing, and whether it moves. 3.21: "menu" reads the items
+// of the left menu, and "state" which of them the step shows.
 
 type TourEntry = { id: string; title: string };
 /** A step's animation: what it shows, its markup, and whether a loop runs (or motion is reduced). */
@@ -16,9 +17,38 @@ type TourState = {
   missing: string[];
   blocked: TourBlocked | null;
   motion: TourMotionState | null;
+  /** The item of the left menu the step shows, by its name. */
+  menuItem: string | null;
 } | null;
 
-const inspectTours = (mode: "list" | "state"): TourEntry[] | TourState => {
+const inspectTours = (
+  mode: "list" | "menu" | "state"
+): TourEntry[] | string[] | TourState => {
+  // The left menu's items: a navigation's links outside the page, its top bar and a dialog.
+  const isMenuItem = (element: Element): boolean =>
+    element.matches("nav a, nav button") &&
+    element.closest('main, header, dialog, [role="dialog"], [data-ui-tour]') ===
+      null;
+  // ui's menu label carries its text as a title; the count beside it is no part of the name.
+  const nameOf = (item: Element): string =>
+    (
+      item.querySelector("[title]")?.getAttribute("title") ??
+      item.getAttribute("aria-label") ??
+      String(item.textContent)
+    )
+      .replace(/\s+/g, " ")
+      .trim();
+  if (mode === "menu")
+    return Array.from(document.querySelectorAll("nav a, nav button"))
+      .filter(
+        (element) =>
+          isMenuItem(element) &&
+          // A closed group's links, and the menu of a narrow window, are not on the screen.
+          element.closest("[hidden]") === null &&
+          (typeof element.checkVisibility !== "function" ||
+            element.checkVisibility())
+      )
+      .map(nameOf);
   if (mode === "list") {
     return Array.from(document.querySelectorAll("[data-qa-tour]")).map(
       (element) => ({
@@ -53,6 +83,7 @@ const inspectTours = (mode: "list" | "state"): TourEntry[] | TourState => {
    * What the spotlight shows, found under its middle: ui draws the frame as far out on every side
    * of the target, so the target is the one whose box is the frame's, evenly smaller.
    */
+  let shown = document.querySelector("[data-ui-tour-target]");
   const blockedBy = (): TourBlocked | null => {
     const frame = tour.querySelector<HTMLElement>(
       ':scope > [aria-hidden="true"]'
@@ -90,20 +121,26 @@ const inspectTours = (mode: "list" | "state"): TourEntry[] | TourState => {
       node !== null;
       node = node.parentElement
     ) {
-      if (isTarget(node))
+      if (isTarget(node)) {
+        // ui 4.23 marks what a step shows; before it, the spotlight's box tells.
+        shown ??= node;
         return node.closest(':disabled, [aria-disabled="true"]') === null
           ? null
           : "disabled";
+      }
     }
     return "covered";
   };
+  const blocked = blockedBy();
+  const item = shown?.closest("a, button") ?? null;
   return {
     step: tour.getAttribute("data-tour-step") ?? "",
     missing: (tour.getAttribute("data-tour-missing") ?? "")
       .split(" ")
       .filter(Boolean),
-    blocked: blockedBy(),
+    blocked,
     motion,
+    menuItem: item !== null && isMenuItem(item) ? nameOf(item) : null,
   };
 };
 

@@ -81,6 +81,8 @@ type FakeScreen = {
   asksDiscard?: boolean;
   /** Guided tours this screen lists (3.4): each one's steps and the missing ones per step. */
   tours?: Record<string, FakeTour>;
+  /** The left menu's items as the tour check reads them (3.21). */
+  menuItems?: string[];
   /** The overlap probe's reading (default: nothing). */
   overlaps?: OverlapIssue[];
   /** The order probe's reading (default: nothing, no edges). */
@@ -129,6 +131,7 @@ type FakeTour = {
     missing?: string[];
     motion?: TourMotionState;
     blocked?: TourBlocked;
+    menuItem?: string;
     /** Its target can be pressed after so many readings (the page was still scrolling). */
     standsAfter?: number;
   }[];
@@ -338,6 +341,7 @@ class FakePage {
           id,
           title: tour.title,
         })) as R;
+      if (arg === "menu") return (this.screen().menuItems ?? []) as R;
       if (this.tour === null) return null as R;
       const steps = (tours[this.tour.id] as FakeTour).steps;
       const step = steps[Math.min(this.tour.step, steps.length - 1)];
@@ -355,6 +359,7 @@ class FakePage {
         ],
         blocked: this.isStanding(step) ? null : (step?.blocked ?? null),
         motion: step?.motion ?? null,
+        menuItem: step?.menuItem ?? null,
       } satisfies TourState as R;
     }
     if ((fn as unknown) === inspectOrder)

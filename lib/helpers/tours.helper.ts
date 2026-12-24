@@ -39,25 +39,25 @@ const readMoved = async (
   }
 };
 
-/** Why the step's target cannot be pressed, once it stands still: the page scrolls to it first. */
-const readBlocked = async (
+/** The step once its target stands still: the page scrolls to it first. */
+const readStanding = async (
   { page }: Pick<RunContext, "page">,
   from: NonNullable<TourState>
-): Promise<TourBlocked | null> => {
-  let { blocked } = from;
-  for (let read = 0; blocked !== null && read < STILL_READS; read += 1) {
+): Promise<TourState> => {
+  let state: TourState = from;
+  for (let read = 0; state?.blocked && read < STILL_READS; read += 1) {
     await new Promise((resolve) => setTimeout(resolve, MOVE_POLL_MS));
-    const state = (await page.evaluate(inspectTours, "state")) as TourState;
-    blocked = state?.blocked ?? null;
+    state = (await page.evaluate(inspectTours, "state")) as TourState;
   }
-  return blocked;
+  return state;
 };
 
 /**
  * Runs every guided tour the help panel lists (3.4, TASARIM §11 "Rehber turları"): each from a
  * fresh start, forward to its end; a step whose target was missing or hidden, a tour that opens no
  * step, or one that does not end is a finding. 3.5: a step's animation that does not move, or two
- * kinds of animation drawn alike (ui 4.7.2 drew every pointer at the corner), is one too.
+ * kinds of animation drawn alike (ui 4.7.2 drew every pointer at the corner), is one too. 3.21: the
+ * general tour, the first one listed, shows every item of the left menu.
  */
 const runTours = async (context: RunContext): Promise<void> => {
   const { page, config, log } = context;
@@ -82,9 +82,11 @@ const runTours = async (context: RunContext): Promise<void> => {
     await openWith(page, config, spec.open, context.baseUrl);
   };
   let tours: TourEntry[];
+  let menu: string[];
   try {
     await open();
     tours = (await page.evaluate(inspectTours, "list")) as TourEntry[];
+    menu = (await page.evaluate(inspectTours, "menu")) as string[];
   } catch (error) {
     log.add({
       screen: "Rehber turları",
@@ -133,6 +135,7 @@ const runTours = async (context: RunContext): Promise<void> => {
   for (const tour of tours) {
     const screen = `Rehber turu › ${tour.title}`;
     const missing = new Set<string>();
+    const shown = new Set<string | null>();
     const blocked = new Map<string, TourBlocked>();
     let state: TourState;
     let steps = 0;
@@ -153,8 +156,9 @@ const runTours = async (context: RunContext): Promise<void> => {
       while (state !== null && steps < MAX_STEPS) {
         for (const id of state.missing) missing.add(id);
         checkMotion(screen, state.motion);
-        const stands = await readBlocked(context, state);
-        if (stands !== null) blocked.set(state.step, stands);
+        const stands = await readStanding(context, state);
+        if (stands?.blocked) blocked.set(state.step, stands.blocked);
+        shown.add(stands?.menuItem ?? null);
         steps += 1;
         await page.locator("[data-ui-tour] [data-tour-forward]").click(CLICK);
         const before: TourState = state;
@@ -181,6 +185,19 @@ const runTours = async (context: RunContext): Promise<void> => {
         target: tour.id,
       });
     }
+    // A tour that did not end has its own finding: what it would have shown is not known.
+    if (state === null && tour === tours[0] && config.app.surface === "desktop")
+      for (const name of new Set(menu)) {
+        if (shown.has(name)) continue;
+        log.add({
+          screen,
+          check: "tour",
+          rule: "tour.menu-missing",
+          message:
+            "Genel tur sol menünün bu öğesini göstermiyor: her öğenin, Ayarlar ve Yardım dahil, kendi adımı vardır",
+          target: name,
+        });
+      }
     for (const id of missing) {
       log.add({
         screen,
