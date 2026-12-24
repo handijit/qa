@@ -164,6 +164,14 @@ first; one finding per problem with the other sizes and themes in `alsoIn`) and 
 - `scanText(units, options?)` runs the text and format rules on `{ text, where }[]`.
 - `imports: { open, values?, names?, lists?, kinds? }`: how the import's page is opened; `values` by kind and field key, for a required choice, reference or number with its own rule (`{ "product.item": { unit: "Adet" } }`); `names` by kind, the field that finds the record in its list when it has no text or code of its own (its value is in `values`); `lists` by kind, when no menu item is named like the kind
 - `electronHooks(electronApp)` returns `{ setViewport, setTheme, nativeEffects, pickFile }` for an Electron program; `nativeEffects` counts main's native save, open and message boxes (answered as cancelled) as a click's effect (3.3.2).
+- `qaScopes({ screens, own, engine, sameAs?, ownImports?, isFull? })` (3.23, AGENT_GUIDE §7 "Test düzeni") splits a program's
+  run in two: `shared` (the engine's screens: the tour at 1280×800, light) and `own` (every size and theme, typing, every
+  button), each to spread into `defineQa`, with its `checks`; a scope without screens is null. `imports` goes to
+  `imports.only`. A name in `own` or `sameAs` that no screen has throws, and so does a shared screen, tab or dialog that is
+  not in `engine`. `QA_FULL=1` (or `isFull`) runs every screen in full.
+- `keepScreenList(reports, file)` (3.23) keeps the list `engine` reads, in a file the engine's package ships: only what passed
+  runs toured in every size and theme, typed in and pressed. The engine's window tests call it last, with all their
+  reports; a stale file fails, `QA_UPDATE=1` writes it.
 - `undeclaredCells(root = document)` (3.22) is the cells reading for an engine's own jsdom test: draw the screen and
   `expect(undeclaredCells()).toEqual([])`; it answers `"table › column"`.
 - `SETTINGS_NAMES` is the closed list of Ayarlar sections the gate knows (TASARIM §2); app-kit's test holds its own list to it.

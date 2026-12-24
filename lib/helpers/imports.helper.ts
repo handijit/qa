@@ -238,15 +238,25 @@ const runImports = async (context: RunContext): Promise<void> => {
     );
     return;
   }
+  const { only } = spec;
+  for (const name of only ?? [])
+    if (!kinds.some(({ kind }) => kind === name))
+      add(
+        "İçe aktarma",
+        "import.none",
+        `Program "${name}" türünü aktarmıyor: \`imports.only\`daki adı düzeltin`
+      );
+  const isOnly = kinds.length === 1;
+  const tried = kinds.filter(({ kind }) => only?.includes(kind) ?? true);
   const folder = await mkdtemp(join(tmpdir(), "qa-import-"));
   try {
-    for (const kind of kinds) {
+    for (const kind of tried) {
       for (const format of IMPORT_FORMATS) {
         const screen = `İçe aktarma › ${kind.label} (${format})`;
         try {
           await runImport(context, spec, kind, format, {
             folder,
-            isOnly: kinds.length === 1,
+            isOnly,
           });
         } catch (error) {
           add(

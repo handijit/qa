@@ -7,6 +7,16 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.23.0] - 2026-12-24
+
+### Added
+
+- `qaScopes`: a program tests only its own screens in full and opens its engine's once (AGENT_GUIDE §7 "Test düzeni").
+  It refuses a screen name it does not know, and a shared screen the engine's window does not test in full.
+- `keepScreenList`: the list of what an engine's window tests in full, made from its passed reports.
+- `imports.only`: the kinds to bring in; one the program does not offer is a finding.
+- The report says its `checks` and every `declared` screen.
+
 ## [3.22.0] - 2026-12-24
 
 ### Added

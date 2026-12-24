@@ -106,6 +106,8 @@ const runQa = async (
     startedAt,
     finishedAt: new Date().toISOString(),
     summary: { ...summary, total: findings.length },
+    checks: [...checks],
+    declared: declaredScreens(context).map(({ name }) => name),
     screens: context.screens,
     tasks,
     findings,

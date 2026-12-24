@@ -26,6 +26,7 @@ import type { Widths } from "./order.helper";
 import { recordProblems } from "./problems.helper";
 import { inspect, reopen, settle } from "./screen.helper";
 import type { ScreenRef } from "./screen.helper";
+import { screensOf } from "./screens-of.helper";
 import { slugify } from "./slug.helper";
 
 /** The shell's findings (menu, bottom bar) belong to no single screen. */
@@ -275,19 +276,7 @@ const tourScreen = async (
 
 /** The declared screens with their tabs and dialogs. */
 const declaredScreens = (context: RunContext): ScreenRef[] =>
-  context.config.routes.flatMap((route) => [
-    { name: route.name, route },
-    ...(route.tabs ?? []).map((tab) => ({
-      name: `${route.name} › ${tab}`,
-      route,
-      tab,
-    })),
-    ...(route.dialogs ?? []).map((dialog) => ({
-      name: `${route.name} › ${dialog.name}`,
-      route,
-      dialog,
-    })),
-  ]);
+  screensOf(context.config.routes);
 
 /**
  * The tour: the declared screens (or, without any, the main menu's items), then the same-origin

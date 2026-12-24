@@ -270,6 +270,28 @@ describe("runQa: the imports", () => {
     expect(sound.seen.searched).toHaveLength(8);
   });
 
+  test("should bring in only the kinds the program adds, choosing them among the rest", async () => {
+    const added = program();
+    const imports = { ...added.spec, only: ["product.item"] };
+    expect(await run(added, { imports })).toEqual([]);
+    expect(added.seen.files.map((path) => path.split("/").at(-1))).toEqual([
+      "product.item.csv",
+      "product.item.csv",
+      "product.item.xlsx",
+      "product.item.xlsx",
+    ]);
+    expect(added.seen.chips).toHaveLength(4);
+  });
+
+  test("should report a kind to bring in that the program does not offer", async () => {
+    const renamed = program();
+    const imports = { ...renamed.spec, only: ["school.route"] };
+    expect(await run(renamed, { imports })).toEqual([
+      'İçe aktarma | import.none | high | Program "school.route" türünü aktarmıyor: `imports.only`daki adı düzeltin',
+    ]);
+    expect(renamed.seen.files).toEqual([]);
+  });
+
   test("should choose no kind when there is one, and read a list without a search box", async () => {
     const one = program({ noSearch: true });
     expect(

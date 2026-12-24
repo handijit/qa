@@ -11,6 +11,9 @@ import type {
   ElectronMain,
   QaElectronApp,
 } from "./modules/electron-hooks";
+import keepScreenList from "./modules/keep-screen-list";
+import qaScopes from "./modules/qa-scopes";
+import type { QaScope, QaScopes, ScopesDefinition } from "./modules/qa-scopes";
 import renderMarkdown from "./modules/render-markdown";
 import runQa from "./modules/run-qa";
 import type { RunOptions } from "./modules/run-qa";
@@ -67,9 +70,11 @@ export {
   defineQa,
   electronHooks,
   keepQaFolders,
+  keepScreenList,
   QA_LAUNCH_ARGS,
   qaFolder,
   qaLaunchEnv,
+  qaScopes,
   removeQaFolders,
   renderMarkdown,
   runQa,
@@ -101,9 +106,12 @@ export type {
   QaLocator,
   QaPage,
   QaReport,
+  QaScope,
+  QaScopes,
   RouteSpec,
   RuleSpec,
   RunOptions,
+  ScopesDefinition,
   ScreenMatch,
   ScreenOpener,
   ScreenRecord,

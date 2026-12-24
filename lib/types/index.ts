@@ -237,6 +237,11 @@ type ImportsSpec = {
   /** The kinds the program offers. Default: engine-kit's `transfer.import.kinds`. */
   kinds?: (page: QaPage) => Promise<ImportKindSpec[]>;
   /**
+   * 3.23: only these kinds, the ones the program adds to its engine's (`qaScopes`); one the program
+   * does not offer is a finding. Default: every kind.
+   */
+  only?: string[];
+  /**
    * Values by kind, then by field key, where the kind of the field does not say a right one: a
    * choice's label, the name of another record, a number with its own rule.
    */
@@ -481,6 +486,10 @@ type QaReport = {
   finishedAt: string;
   /** Findings per severity, and the total. */
   summary: Record<Severity, number> & { total: number };
+  /** 3.23: the phases the run had. */
+  checks: CheckGroup[];
+  /** 3.23: every declared screen, tab and dialog, by its name ("Müşteri › Ekler"). */
+  declared: string[];
   /** The toured screens. */
   screens: ScreenRecord[];
   /** The tasks. */

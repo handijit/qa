@@ -20,6 +20,8 @@ const report = (overrides: Partial<QaReport> = {}): QaReport => ({
   startedAt: "2026-12-15T09:00:00.000Z",
   finishedAt: "2026-12-15T09:05:00.000Z",
   summary: { critical: 0, high: 1, medium: 1, low: 0, total: 2 },
+  checks: ["tour"],
+  declared: [],
   screens: [
     {
       name: "İş emirleri",
