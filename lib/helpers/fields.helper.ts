@@ -1,3 +1,4 @@
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import inspectFields from "../probes/inspect-fields";
@@ -68,7 +69,9 @@ const qaLaunchEnv = (
 const QA_LAUNCH_ARGS: readonly string[] = [
   "--lang=tr-TR",
   "-r",
-  fileURLToPath(new URL("./quiet.cjs", import.meta.url)),
+  // No `new URL`: under jsdom it is the page's, which node refuses, and an engine's screen test
+  // imports this entry for `undeclaredCells`.
+  join(dirname(fileURLToPath(import.meta.url)), "quiet.cjs"),
 ];
 
 export { checkFields, QA_LAUNCH_ARGS, qaLaunchEnv };

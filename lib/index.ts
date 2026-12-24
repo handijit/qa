@@ -53,6 +53,7 @@ import type {
   ViewportSetter,
 } from "./types";
 
+import undeclaredCells from "./probes/undeclared-cells";
 import { SETTINGS_NAMES } from "./helpers/nav.helper";
 import { QA_LAUNCH_ARGS, qaLaunchEnv } from "./helpers/fields.helper";
 import { keepQaFolders, qaFolder, removeQaFolders } from "./modules/qa-folder";
@@ -74,6 +75,7 @@ export {
   runQa,
   scanText,
   SETTINGS_NAMES,
+  undeclaredCells,
 };
 export type {
   AppSpec,

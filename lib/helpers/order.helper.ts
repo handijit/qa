@@ -3,6 +3,7 @@ import type { MenuTriggers } from "../probes/inspect-menus";
 import inspectOrder from "../probes/inspect-order";
 import type { ContentEdges } from "../probes/inspect-order";
 import inspectOverlap from "../probes/inspect-overlap";
+import undeclaredCells from "../probes/undeclared-cells";
 import type { Place, Theme } from "../types";
 import type { RunContext } from "../types/run-context";
 import { settle } from "./screen.helper";
@@ -13,6 +14,8 @@ const MESSAGES: Record<string, string> = {
   "layout.touching-blocks": "Bloklar bitişik: aralarındaki boşluk ritimden az",
   "layout.overlap":
     "Yazı ya da düğme başka bir ögenin üstüne biniyor: ikisi de okunmuyor ya da tıklanmıyor",
+  "layout.closed-cells":
+    "Elle girilen sütun hücresinde düzenlenmiyor ve nedenini söylemiyor: `edit` ya da `readOnly` verin (TASARIM §6)",
   "layout.single-tab":
     "Tek sekmelik şerit: seçilecek bir şey yok, sekme gösterilmez",
   "link.reference-text":
@@ -80,6 +83,16 @@ const checkOrder = async (
       target: issue.target,
       detail: issue.detail,
     });
+  }
+  if (config.rules.cells) {
+    for (const target of await page.evaluate(undeclaredCells, undefined))
+      context.log.add({
+        ...place,
+        check: "layout",
+        rule: "layout.closed-cells",
+        message: MESSAGES["layout.closed-cells"] as string,
+        target,
+      });
   }
   if (order.edges === null) return;
   const sizes = widths.get(place.viewport) ?? new Map<string, ContentEdges>();

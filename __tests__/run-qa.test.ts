@@ -334,6 +334,27 @@ describe("runQa: the tour", () => {
     });
   });
 
+  test.each([
+    [true, ["Ürünler | layout.closed-cells"]],
+    [false, []],
+  ])(
+    "should name a hand-typed column that says nothing with rules.cells %s",
+    async (cells, expected) => {
+      const fake = new FakePage(
+        { Ürünler: { url: "app://x/#/u", cells: ["Ürünler › Fiyat"] } },
+        "Ürünler"
+      );
+      const report = await run(fake, {
+        rules: { cells },
+        routes: [{ name: "Ürünler", open: async () => undefined }],
+      });
+      expect(rules(report)).toEqual(expected);
+      expect(report.findings.map(({ target }) => target)).toEqual(
+        expected.map(() => "Ürünler › Fiyat")
+      );
+    }
+  );
+
   test("should record what is drawn over something else as a serious finding", async () => {
     const fake = new FakePage(
       {

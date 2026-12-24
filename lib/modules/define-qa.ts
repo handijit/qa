@@ -43,6 +43,7 @@ const RULES = {
     "Usta",
     "Personel",
   ],
+  cells: false,
   balanceExempt: [] as (string | RegExp)[],
   discardDialog: '[data-testid="ui-form-discard"]',
   back: "[data-qa-back]",

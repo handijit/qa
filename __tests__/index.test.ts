@@ -19,6 +19,7 @@ const EXPECTED_EXPORTS = [
   "runQa",
   "scanText",
   "SETTINGS_NAMES",
+  "undeclaredCells",
 ] as const;
 
 describe("public entry point", () => {

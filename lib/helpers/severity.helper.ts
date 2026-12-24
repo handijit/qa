@@ -43,6 +43,7 @@ const DEFAULTS: Record<string, Severity> = {
   task: "high",
   "layout.hidden-print": "high",
   "layout.overlap": "high",
+  "layout.closed-cells": "high",
   "tabs.selected-hidden": "high",
   "link.reference-text": "high",
   "text.balance-label": "high",

@@ -7,6 +7,19 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.22.0] - 2026-12-24
+
+### Added
+
+- `undeclaredCells(root?)`: the table columns typed by hand (numbers, money, phones) that say neither how their cells
+  are edited nor why not, for an engine's own test: `expect(undeclaredCells()).toEqual([])` over each screen it draws.
+- `layout.closed-cells` (high): the same over the tour, **only with `rules: { cells: true }`**. No program's gate changes
+  until it turns the rule on. Both read the marks of `@handijitcom/ui` 4.24.1; an older table is not read.
+
+### Fixed
+
+- The entry loads under jsdom (`QA_LAUNCH_ARGS` built its path with the page's `URL`).
+
 ## [3.21.0] - 2026-12-24
 
 ### Added

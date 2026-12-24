@@ -302,6 +302,12 @@ type RuleSpec = {
    */
   references?: string[];
   /**
+   * 3.22: every table column of numbers, money or phones says how its cells are edited, or why
+   * not (`layout.closed-cells`, `undeclaredCells`). Default false; a program turns it on once its
+   * engine's tables say it.
+   */
+  cells?: boolean;
+  /**
    * Screens (a name, a route's name and its tabs and dialogs, or a pattern) where "Bakiye" and a
    * signed amount may stand: a till's cash balance (Kasa). Default none.
    */
