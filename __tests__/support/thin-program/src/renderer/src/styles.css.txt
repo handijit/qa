@@ -1,0 +1,2 @@
+/* The program's one stylesheet (ELECTRON_APP section 10): the engine's, which holds every package's. */
+@import '@handijitcom/engine-sales-crm/styles.css';

@@ -1,0 +1,12 @@
+/**
+ * The program's identity at Han Dijit, written by `scripts/new-program.mjs` from its record in
+ * program-docs/programlar (ORTAK.md section 15): the slug names its licence, its backups, its
+ * download folder and its update feed.
+ */
+export const PRODUCT_SLUG = 'crm';
+
+/** The name people see; the bundle's and the data folder's is package.json's ASCII `productName`. */
+export const PRODUCT_NAME = 'Han Dijit CRM';
+
+/** The logo's pictogram (`@handijitcom/program-identity`). */
+export const PRODUCT_GLYPH = 'sales-funnel';

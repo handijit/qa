@@ -1,0 +1,5 @@
+// The one bridge (ELECTRON_APP section 4): the program's channels as `window.desktop`, from the
+// engine's preload entry. Bundled into one CommonJS file.
+import { exposeCrmProgramBridge } from '@handijitcom/engine-sales-crm/preload';
+
+exposeCrmProgramBridge();

@@ -4,6 +4,8 @@ type EngineRef = { name: string; version: string };
 /** What an engine's window tested in full, phase by phase: only what passed is in it. */
 type ScreenList = {
   engine: EngineRef;
+  /** The program definition the window was built with, a mark for each part but the words. */
+  program: Record<string, string>;
   /** Screens, tabs and dialogs seen at every size in both themes. */
   tour: string[];
   /** Those typed in. */

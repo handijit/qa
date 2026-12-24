@@ -391,6 +391,8 @@ type QaDefinition = {
   viewports?: Viewport[];
   /** The themes. Default light and dark. */
   themes?: Theme[];
+  /** 3.23: the tour's looks, a size with its theme, where not every pair of the two is wanted. */
+  looks?: Look[];
   /** See `RuleSpec`. */
   rules?: RuleSpec;
   /** See `ButtonSpec`. */
@@ -419,6 +421,9 @@ type QaDefinition = {
   testedHere?: string[];
 };
 
+/** A window size in a theme. */
+type Look = { viewport: Viewport; theme: Theme };
+
 /** A definition with every default filled in. */
 type QaConfig = {
   app: Required<Pick<AppSpec, "setTheme" | "setViewport">> & AppSpec;
@@ -431,6 +436,7 @@ type QaConfig = {
   formats: FormatRule[];
   viewports: Viewport[];
   themes: Theme[];
+  looks: Look[];
   rules: Required<RuleSpec>;
   buttons: Required<ButtonSpec>;
   discover: Required<DiscoverSpec>;
@@ -525,6 +531,7 @@ export type {
   ImportFieldSpec,
   ImportKindSpec,
   ImportsSpec,
+  Look,
   Place,
   QaConfig,
   QaConsoleMessage,

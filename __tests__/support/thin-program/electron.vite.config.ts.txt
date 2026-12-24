@@ -1,0 +1,43 @@
+// The build (ELECTRON_APP section 13): main and the data process (main's two entries; the
+// dependencies stay outside the bundle and ship in the asar), the sandboxed preload (one CommonJS
+// file that requires only electron) and the page (React). The build target reaches main only.
+import { resolve } from 'node:path';
+
+import { resolveBuildTarget } from '@handijitcom/electron/build';
+import { defineConfig } from 'electron-vite';
+
+const dir = (path: string): string => resolve(import.meta.dirname, path);
+const target = resolveBuildTarget(process.env);
+const shared = { '@shared': dir('src/shared') };
+
+export default defineConfig({
+  main: {
+    define: {
+      __BUILD_TARGET__: JSON.stringify(target),
+      __IS_LOCAL_BUILD__: JSON.stringify(target.name === 'local'),
+    },
+    resolve: { alias: { ...shared, '@main': dir('src/main') } },
+    build: {
+      externalizeDeps: true,
+      rollupOptions: {
+        input: { index: dir('src/main/index.ts'), data: dir('src/main/workers/data.ts') },
+      },
+    },
+  },
+  preload: {
+    resolve: { alias: shared },
+    build: {
+      externalizeDeps: false,
+      rollupOptions: {
+        external: ['electron'],
+        // `.cjs`: with "type": "module" a `.js` file would be read as an ES module.
+        output: { format: 'cjs', entryFileNames: '[name].cjs' },
+      },
+    },
+  },
+  renderer: {
+    resolve: { alias: { ...shared, '@': dir('src/renderer/src') } },
+    logLevel: 'error',
+    oxc: { jsx: { runtime: 'automatic' } },
+  },
+});

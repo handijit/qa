@@ -5,6 +5,8 @@ import { afterAll, afterEach, describe, expect, test, vi } from "vitest";
 
 import { defineQa, qaFolder, qaScopes, removeQaFolders } from "../lib";
 import type { QaScope, ScreenList } from "../lib";
+import { definitionMarks } from "../lib/helpers/program-changes.helper";
+import { writeProgram } from "./support/thin-program";
 
 const screen = (name: string) => ({ name, open: { menu: name } });
 const SCREENS = [
@@ -19,8 +21,11 @@ const SCREENS = [
 const NAMES = SCREENS.map(({ name }) => name);
 const ENGINE = ["Bugün", "Müşteri", "Müşteri › Ekler", "Müşteri › Sil"];
 const REF = { name: "@handijitcom/engine-x", version: "1.0.4" };
+type Options = Partial<Parameters<typeof qaScopes>[0]>;
+const PROGRAM = { id: "crm", name: "CRM", menu: ["today"] };
 const LIST: ScreenList = {
   engine: REF,
+  program: definitionMarks(PROGRAM),
   tour: ENGINE,
   typing: ENGINE,
   buttons: ENGINE,
@@ -39,6 +44,14 @@ const install = (
     writeFileSync(join(folder, file), JSON.stringify({ ...LIST, ...list }));
   return folder;
 };
+const scopesOf = (options: Options = {}) =>
+  qaScopes({
+    screens: SCREENS,
+    program: PROGRAM,
+    engine: install(),
+    root: writeProgram(qaFolder()),
+    ...options,
+  });
 const namesOf = (scope: QaScope | null) =>
   scope?.routes.map(({ name }) => name) ?? null;
 
@@ -46,58 +59,31 @@ afterEach(() => vi.unstubAllEnvs());
 afterAll(removeQaFolders);
 
 describe("qaScopes", () => {
-  test("should open the engine's screens once and test the program's own in full", () => {
-    const { brief, tour, typing, buttons, imports } = qaScopes({
-      screens: SCREENS,
-      own: ["Servis"],
-      engine: install(),
-    });
+  test("should see again what the engine's window tested, and test the rest in full", () => {
+    const { brief, tour, typing, buttons, imports } = scopesOf();
     expect(brief).toEqual({
       routes: SCREENS.slice(0, 2),
       checks: ["tour"],
-      viewports: [{ width: 1280, height: 800 }],
-      themes: ["light"],
+      looks: [
+        { viewport: { width: 1280, height: 800 }, theme: "light" },
+        { viewport: { width: 1920, height: 1080 }, theme: "dark" },
+      ],
       testedHere: [],
     });
     const routes = SCREENS.slice(2);
-    expect(tour).toEqual({ routes, checks: ["tour"], testedHere: [] });
-    expect(typing).toEqual({ routes, checks: ["typing"], testedHere: [] });
-    expect(buttons).toEqual({ routes, checks: ["buttons"], testedHere: [] });
+    const testedHere = ["Servis"];
+    expect(tour).toEqual({ routes, checks: ["tour"], testedHere });
+    expect(typing).toEqual({ routes, checks: ["typing"], testedHere });
+    expect(buttons).toEqual({ routes, checks: ["buttons"], testedHere });
     expect(imports).toEqual({ except: LIST.imports });
-    const full = defineQa({ app: { name: "x", surface: "desktop" }, ...tour });
-    expect(full.viewports).toHaveLength(3);
-    expect(full.themes).toEqual(["light", "dark"]);
-  });
-
-  test("should test in full a screen of the engine that the program changes", () => {
-    const { brief, ...full } = qaScopes({
-      screens: SCREENS.slice(0, 2),
-      own: ["Müşteri"],
-      engine: install(),
-    });
-    expect(namesOf(brief)).toEqual(["Bugün"]);
-    for (const scope of [full.tour, full.typing, full.buttons]) {
-      expect(namesOf(scope)).toEqual(["Müşteri"]);
-      expect(scope?.testedHere).toEqual([]);
-    }
-  });
-
-  test("should test a screen the engine lacks here, and say so", () => {
-    const { brief, tour, buttons } = qaScopes({
-      screens: SCREENS,
-      own: [],
-      engine: install(),
-    });
-    expect(namesOf(brief)).toEqual(["Bugün", "Müşteri"]);
-    expect(namesOf(tour)).toEqual(["Servis"]);
-    expect(tour?.testedHere).toEqual(["Servis"]);
-    expect(buttons?.testedHere).toEqual(["Servis"]);
+    const app = { name: "x", surface: "desktop" as const };
+    expect(defineQa({ app, ...tour }).looks).toHaveLength(6);
+    expect(defineQa({ app, ...brief }).looks).toEqual(brief?.looks);
   });
 
   test("should judge each phase apart", () => {
-    const { brief, tour, typing, buttons } = qaScopes({
+    const { brief, tour, typing, buttons } = scopesOf({
       screens: SCREENS.slice(0, 2),
-      own: [],
       engine: install({ typing: [], buttons: ["Bugün"] }),
     });
     expect(namesOf(brief)).toEqual(["Bugün", "Müşteri"]);
@@ -110,9 +96,8 @@ describe("qaScopes", () => {
   test.each(["Müşteri › Ekler", "Müşteri › Sil"])(
     "should test the whole screen here when only %s is missing",
     (missing) => {
-      const { brief, tour } = qaScopes({
+      const { brief, tour } = scopesOf({
         screens: SCREENS.slice(0, 2),
-        own: [],
         engine: install({ tour: ENGINE.filter((name) => name !== missing) }),
       });
       expect(namesOf(brief)).toEqual(["Bugün"]);
@@ -121,87 +106,69 @@ describe("qaScopes", () => {
     }
   );
 
-  test("should bring in the kinds the program changes, and those the engine did not", () => {
-    const { imports } = qaScopes({
-      screens: SCREENS,
-      own: [],
-      engine: install(),
-      ownImports: ["party.account", "school.route"],
-    });
-    expect(imports).toEqual({ except: ["sales.deal"] });
-  });
-
-  test.each<[string, Partial<ScreenList> | null]>([
-    ["no list", null],
-    ["a list of another version", { engine: { ...REF, version: "1.0.3" } }],
-    ["a list of another engine", { engine: { ...REF, name: "engine-y" } }],
-  ])("should run everything in full with %s", (_, list) => {
-    const scopes = qaScopes({
-      screens: SCREENS,
-      own: ["Servis"],
-      engine: install(list),
-    });
+  test.each<[string, () => Options, string]>([
+    [
+      "there is no list",
+      () => ({ engine: install(null) }),
+      "motorun ekran listesi yok",
+    ],
+    [
+      "the list is of another version",
+      () => ({ engine: install({ engine: { ...REF, version: "1.0.3" } }) }),
+      "liste @handijitcom/engine-x 1.0.3 için, kurulu motor @handijitcom/engine-x 1.0.4",
+    ],
+    [
+      "the list is of another engine",
+      () => ({ engine: install({ engine: { ...REF, name: "engine-y" } }) }),
+      "liste engine-y 1.0.4 için, kurulu motor @handijitcom/engine-x 1.0.4",
+    ],
+    [
+      "the program's definition is another",
+      () => ({ program: { ...PROGRAM, menu: ["today", "service"] } }),
+      "program motorun ekranlarını değiştiriyor (program tanımı: menu)",
+    ],
+    [
+      "the program's sources add a screen",
+      () => ({
+        root: writeProgram(qaFolder(), { "src/renderer/src/Page.tsx": "1" }),
+      }),
+      "program motorun ekranlarını değiştiriyor (src/renderer/src/Page.tsx)",
+    ],
+    ["it is asked for", () => ({ isFull: true }), "istendi"],
+  ])("should run everything in full, saying why, when %s", (_, change, why) => {
+    const scopes = scopesOf(change());
     expect(scopes.brief).toBeNull();
     for (const phase of [scopes.tour, scopes.typing, scopes.buttons]) {
       expect(namesOf(phase)).toEqual(NAMES);
-      expect(phase?.testedHere).toEqual(ENGINE);
+      expect(phase?.testedHere).toEqual([`Bütün ekranlar: ${why}`]);
     }
     expect(scopes.imports).toEqual({ except: [] });
   });
 
   test("should read the list an engine's first program wrote", () => {
     const engine = install({}, "oto.json");
-    const options = { screens: SCREENS.slice(0, 2), own: [], engine };
-    expect(qaScopes(options).brief).toBeNull();
+    const screens = SCREENS.slice(0, 2);
+    expect(scopesOf({ screens, engine }).brief).toBeNull();
     const list = join(engine, "oto.json");
-    expect(qaScopes({ ...options, list }).tour).toBeNull();
+    expect(scopesOf({ screens, engine, list }).tour).toBeNull();
   });
 
-  test.each([[true], [undefined]])(
-    "should run everything in full when asked (isFull %s)",
-    (isFull) => {
-      vi.stubEnv("QA_FULL", isFull === undefined ? "1" : "");
-      const scopes = qaScopes({
-        screens: SCREENS,
-        own: [],
-        engine: install(),
-        isFull,
-      });
-      expect(scopes.brief).toBeNull();
-      expect(namesOf(scopes.buttons)).toEqual(NAMES);
-      expect(scopes.buttons?.testedHere).toEqual([]);
-      expect(scopes.imports).toEqual({ except: [] });
-    }
-  );
-
-  test("should let a program say no to QA_FULL", () => {
+  test("should run everything in full under QA_FULL=1, unless the program says no", () => {
     vi.stubEnv("QA_FULL", "1");
-    const { brief } = qaScopes({
-      screens: SCREENS,
-      own: [],
-      engine: install(),
-      isFull: false,
-    });
-    expect(namesOf(brief)).toHaveLength(2);
+    expect(scopesOf().brief).toBeNull();
+    expect(namesOf(scopesOf({ isFull: false }).brief)).toHaveLength(2);
   });
 
-  test("should refuse a name no screen has, so a renamed screen is not left out", () => {
-    expect(() =>
-      qaScopes({
-        screens: SCREENS,
-        own: ["Servis", "Güzergâh"],
-        engine: install(),
-      })
-    ).toThrow('no screen is named "Güzergâh"; the screens are Bugün');
+  test("should read the program in the current folder unless told otherwise", () => {
+    // This package's folder has no program in it.
+    const { tour } = scopesOf({ root: undefined });
+    expect(tour?.testedHere[0]).toContain("src/main/index.ts yok");
   });
 
   test("should refuse an empty list and two screens of one name", () => {
-    const engine = install();
-    expect(() => qaScopes({ screens: [], own: [], engine })).toThrow(
-      "must list"
+    expect(() => scopesOf({ screens: [] })).toThrow("must list");
+    expect(() => scopesOf({ screens: [...SCREENS, screen("Bugün")] })).toThrow(
+      'two screens are named "Bugün"'
     );
-    expect(() =>
-      qaScopes({ screens: [...SCREENS, screen("Bugün")], own: [], engine })
-    ).toThrow('two screens are named "Bugün"');
   });
 });

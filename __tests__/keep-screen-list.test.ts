@@ -14,6 +14,8 @@ import type { QaReport } from "../lib";
 
 const SCREENS = ["Müşteri", "Müşteri › Sil"];
 const ENGINE = { name: "@handijitcom/engine-x", version: "1.0.4" };
+const PROGRAM = { id: "host", menu: ["today"] };
+const MARKS = { menu: expect.stringMatching(/^[0-9a-f]{16}$/) as string };
 const shots = (sizes = 3, themes = ["light", "dark"]) =>
   DEFAULT_VIEWPORTS.desktop.slice(0, sizes).flatMap(({ width, height }) =>
     themes.map((theme) => ({
@@ -45,7 +47,8 @@ const write = (
     })
   );
 };
-const keep = () => keepScreenList({ reports, engine: ENGINE, file });
+const keep = () =>
+  keepScreenList({ reports, engine: ENGINE, program: PROGRAM, file });
 
 beforeEach(() => {
   reports = qaFolder();
@@ -67,6 +70,7 @@ describe("keepScreenList", () => {
     const list = keep();
     expect(list).toEqual({
       engine: ENGINE,
+      program: MARKS,
       tour: SCREENS,
       typing: ["Müşteri"],
       buttons: SCREENS,
@@ -102,6 +106,7 @@ describe("keepScreenList", () => {
     });
     expect(keep()).toEqual({
       engine: ENGINE,
+      program: MARKS,
       tour: [],
       typing: [],
       buttons: [],

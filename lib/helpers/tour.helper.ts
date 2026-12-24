@@ -225,43 +225,41 @@ const tourScreen = async (
   const record: ScreenRecord = { name: screen.name, shots: [] };
   let first: PageInspection | null = null;
   await mkdir(join(context.out, "shots"), { recursive: true });
-  for (const viewport of config.viewports) {
+  for (const { viewport, theme } of config.looks) {
     await config.app.setViewport(page, viewport);
-    for (const theme of config.themes) {
-      await config.app.setTheme(page, theme);
-      // 3.9.5: the pointer off the page before the shot. A control left under it (the last
-      // click, or the computer's own cursor resting over the program's window) was photographed
-      // and measured in its hover state, so one screen gave other pictures and other findings
-      // from run to run (a switch's hover fill read as a frame nearer the card's edge).
-      await page.mouse.move(-1, -1);
-      await settle(page);
-      const shot: Shot = {
-        viewport: sizeOf(viewport),
-        theme,
-        file: `shots/${base}__${sizeOf(viewport)}__${theme}.png`,
-      };
-      await page.screenshot({
-        path: join(context.out, shot.file),
-        // A web page is photographed whole; a program window as the user sees it.
-        fullPage: config.app.surface === "web",
-        scale: "css",
-      });
-      const inspection = await inspect(page, config);
-      first ??= inspection;
-      checkInspection(context, screen.name, inspection, viewport, theme);
-      await checkOrder(
-        context,
-        { screen: screen.name, viewport: sizeOf(viewport), theme },
-        widths
-      );
-      await checkFields(context, {
-        screen: screen.name,
-        viewport: sizeOf(viewport),
-        theme,
-      });
-      await compareShot(context, shot, screen.name);
-      record.shots.push(shot);
-    }
+    await config.app.setTheme(page, theme);
+    // 3.9.5: the pointer off the page before the shot. A control left under it (the last
+    // click, or the computer's own cursor resting over the program's window) was photographed
+    // and measured in its hover state, so one screen gave other pictures and other findings
+    // from run to run (a switch's hover fill read as a frame nearer the card's edge).
+    await page.mouse.move(-1, -1);
+    await settle(page);
+    const shot: Shot = {
+      viewport: sizeOf(viewport),
+      theme,
+      file: `shots/${base}__${sizeOf(viewport)}__${theme}.png`,
+    };
+    await page.screenshot({
+      path: join(context.out, shot.file),
+      // A web page is photographed whole; a program window as the user sees it.
+      fullPage: config.app.surface === "web",
+      scale: "css",
+    });
+    const inspection = await inspect(page, config);
+    first ??= inspection;
+    checkInspection(context, screen.name, inspection, viewport, theme);
+    await checkOrder(
+      context,
+      { screen: screen.name, viewport: sizeOf(viewport), theme },
+      widths
+    );
+    await checkFields(context, {
+      screen: screen.name,
+      viewport: sizeOf(viewport),
+      theme,
+    });
+    await compareShot(context, shot, screen.name);
+    record.shots.push(shot);
   }
   await config.app.setViewport(page, config.viewports[0] as Viewport);
   await config.app.setTheme(page, config.themes[0] as Theme);

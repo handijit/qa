@@ -1,0 +1,60 @@
+// The program's main process: `@handijitcom/app-kit/program`'s one start with this program's
+// identity, the engine's part, the build target's license, and the updater. Nothing of the
+// start is written here (AGENT_GUIDE section 6: the shell lives in the packages).
+import { programLicense, startProgram } from '@handijitcom/app-kit/program';
+import type { BuildTarget } from '@handijitcom/electron/build';
+import { startProgramUpdater } from '@handijitcom/electron/update';
+import { crmProgramOptions } from '@handijitcom/engine-sales-crm/main';
+import electronUpdater from 'electron-updater';
+import { join } from 'node:path';
+
+import { app, dialog } from 'electron';
+
+import { PROGRAM } from '@shared/program/crm.sector';
+import { PRODUCT_NAME, PRODUCT_SLUG } from '@shared/program/program.constants';
+
+declare const __BUILD_TARGET__: BuildTarget;
+const target = __BUILD_TARGET__;
+/** Whether this is a local build. A constant of its own, so a production build drops what it guards. */
+declare const __IS_LOCAL_BUILD__: boolean;
+
+const here = import.meta.dirname;
+
+startProgram({
+  product: PRODUCT_SLUG,
+  name: PRODUCT_NAME,
+  // The logo from `npm run identity`: macOS takes the black template image, Windows the tile.
+  trayIcon: join(
+    app.getAppPath(),
+    'build/identity/tray',
+    process.platform === 'darwin' ? `${PRODUCT_SLUG}Template.png` : `${PRODUCT_SLUG}-tray.ico`,
+  ),
+  paths: {
+    renderer: join(here, '../renderer'),
+    preload: join(here, '../preload/index.cjs'),
+    dataProcess: join(here, 'data.js'),
+  },
+  // The engine's channels, those refused while the license is read-only, its files and outputs.
+  ...crmProgramOptions(PROGRAM),
+  // The production build asks for the key Han Dijit gives; a local build runs offline on a
+  // license made at start, in the state `--handijit-license=` names (`revoked`: read-only).
+  license: programLicense(target, {
+    product: PRODUCT_SLUG,
+    version: app.getVersion(),
+    ...(__IS_LOCAL_BUILD__
+      ? { localState: app.commandLine.getSwitchValue('handijit-license') }
+      : {}),
+  }),
+  testHooks: target.testHooks,
+  updater: context =>
+    startProgramUpdater({
+      slug: PRODUCT_SLUG,
+      apiBaseUrl: target.apiBaseUrl,
+      engine: electronUpdater.autoUpdater as never,
+      context,
+    }),
+}).catch((error: unknown) => {
+  process.stderr.write(`The program could not start: ${String(error)}\n`);
+  dialog.showErrorBox(`${PRODUCT_NAME} açılamadı`, String(error));
+  app.exit(1);
+});

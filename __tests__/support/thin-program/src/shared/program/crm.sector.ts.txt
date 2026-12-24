@@ -1,0 +1,14 @@
+import { defineCrmProgram } from '@handijitcom/engine-sales-crm';
+
+import { PRODUCT_GLYPH, PRODUCT_NAME, PRODUCT_SLUG } from '@shared/program/program.constants';
+
+/**
+ * The program on the sales engine (program-docs engine document section 1): every module, the
+ * engine's own menu, words, "Kurumsal satış" funnel and ready lists. The engine serves this program
+ * alone, so the sector adds nothing over it.
+ */
+export const PROGRAM = defineCrmProgram({
+  id: PRODUCT_SLUG,
+  name: PRODUCT_NAME,
+  glyph: PRODUCT_GLYPH,
+});

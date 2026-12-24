@@ -11,13 +11,15 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
-- `qaScopes`: phase by phase, a program only opens what its engine's window tested in full and tests the rest itself
-  (AGENT_GUIDE §7 "Test düzeni"): its own screens, and whatever the engine's list lacks. No list, or one of another engine
-  version: everything in full.
+- `qaScopes`: phase by phase, a program only looks again (1280 light, 1920 dark) at what its engine's window tested in
+  full and tests the rest itself (AGENT_GUIDE §7 "Test düzeni"). It reads the program's definition and sources: one that
+  gives its engine more than a name and words tests everything in full, and so does one without a list
+  for the installed engine version. The report says why.
+- `looks`: the tour's sizes with their themes, where not every pair is wanted.
 - `keepScreenList`: writes that list from the passed reports of the engine's window, or of its first program.
 - `engineOf` and `engine` in the definition: the report says which engine and version it tested.
 - `imports.except`: the kinds not to bring in.
-- The report says its `checks`, every `declared` screen, the `imports` tried and what was `testedHere` for the engine.
+- The report says its `checks`, every `declared` screen, the `imports` tried and what was `testedHere`, or why everything was.
 
 ### Changed
 

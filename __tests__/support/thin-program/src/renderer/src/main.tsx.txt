@@ -1,0 +1,16 @@
+// The page: the engine's whole program over one stylesheet.
+import '@/styles.css';
+
+import type { ProgramBridge } from '@handijitcom/app-kit';
+import { createClient } from '@handijitcom/electron/renderer';
+import { CrmProgram } from '@handijitcom/engine-sales-crm/react';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+
+import { PROGRAM } from '@shared/program/crm.sector';
+
+createRoot(document.getElementById('root') as HTMLElement).render(
+  <StrictMode>
+    <CrmProgram program={PROGRAM} bridge={createClient() as unknown as ProgramBridge} />
+  </StrictMode>,
+);

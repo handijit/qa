@@ -17,6 +17,7 @@ import type { KeepOptions } from "./modules/keep-screen-list";
 import qaScopes from "./modules/qa-scopes";
 import type { QaScope, QaScopes, ScopesDefinition } from "./modules/qa-scopes";
 import renderMarkdown from "./modules/render-markdown";
+import type { ProgramDefinition } from "./helpers/program-changes.helper";
 import runQa from "./modules/run-qa";
 import type { RunOptions } from "./modules/run-qa";
 import scanText from "./modules/scan-text";
@@ -34,6 +35,7 @@ import type {
   ImportFieldSpec,
   ImportKindSpec,
   ImportsSpec,
+  Look,
   Place,
   QaConfig,
   QaConsoleMessage,
@@ -103,7 +105,9 @@ export type {
   ImportKindSpec,
   ImportsSpec,
   KeepOptions,
+  Look,
   Place,
+  ProgramDefinition,
   QaConfig,
   QaConsoleMessage,
   QaDefinition,

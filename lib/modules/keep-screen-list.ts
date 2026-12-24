@@ -1,6 +1,8 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { definitionMarks } from "../helpers/program-changes.helper";
+import type { ProgramDefinition } from "../helpers/program-changes.helper";
 import type { QaReport, Theme } from "../types";
 import type { EngineRef, ScreenList } from "../types/engine-ref";
 import DEFAULT_VIEWPORTS from "./default-viewports";
@@ -16,6 +18,8 @@ type KeepOptions = {
   reports: string;
   /** The engine tested, `engineOf(…)`. A report of another engine or version is not read. */
   engine: EngineRef;
+  /** The definition the window was built with, from the engine's `define…Program`. */
+  program: ProgramDefinition;
   /** The file to write: `qa-screens.json` beside the engine's package.json, and in its `files`. */
   file: string;
 };
@@ -29,7 +33,12 @@ const sorted = (names: Iterable<string>): string[] =>
  * What is not in it the programs test in full themselves, so a red or missing run is no error here.
  * Call it after the last run of the window's tests; a single test run again is enough to complete it.
  */
-const keepScreenList = ({ reports, engine, file }: KeepOptions): ScreenList => {
+const keepScreenList = ({
+  reports,
+  engine,
+  program,
+  file,
+}: KeepOptions): ScreenList => {
   const passed = readdirSync(reports)
     .map((folder) => join(reports, folder, "report.json"))
     .filter((path) => existsSync(path))
@@ -58,6 +67,7 @@ const keepScreenList = ({ reports, engine, file }: KeepOptions): ScreenList => {
   }
   const list: ScreenList = {
     engine,
+    program: definitionMarks(program),
     tour: sorted(
       [...looks]
         .filter(([, seen]) => LOOKS.every((look) => seen.has(look)))

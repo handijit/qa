@@ -160,6 +160,11 @@ const defineQa = (definition: QaDefinition): QaConfig => {
     formats: definition.formats ?? [...DEFAULT_FORMATS],
     viewports,
     themes,
+    looks:
+      definition.looks ??
+      viewports.flatMap((viewport) =>
+        themes.map((theme) => ({ viewport, theme }))
+      ),
     rules: { ...RULES, ...definition.rules },
     buttons: { ...BUTTONS, ...definition.buttons },
     discover: {

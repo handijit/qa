@@ -1,25 +1,31 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import {
+  definitionChanges,
+  sourceChanges,
+} from "../helpers/program-changes.helper";
+import type { ProgramDefinition } from "../helpers/program-changes.helper";
 import { screensOf } from "../helpers/screens-of.helper";
-import type { CheckGroup, RouteSpec, Theme, Viewport } from "../types";
+import type { CheckGroup, Look, RouteSpec } from "../types";
 import type { ScreenList } from "../types/engine-ref";
-import DEFAULT_VIEWPORTS from "./default-viewports";
 import engineOf from "./engine-of";
 
 /** The environment variable that asks for every screen in full: `QA_FULL=1`. */
 const FULL = "QA_FULL";
 /** The list's name in the engine's package. */
 const LIST = "qa-screens.json";
+/** How an engine's screen is seen again in a program: the narrow end in light, the wide in dark. */
+const ENDS: readonly Look[] = [
+  { viewport: { width: 1280, height: 800 }, theme: "light" },
+  { viewport: { width: 1920, height: 1080 }, theme: "dark" },
+];
 
 type ScopesDefinition = {
-  /** Every screen of the program, the engine's and its own. */
+  /** Every screen of the program. */
   screens: readonly RouteSpec[];
-  /**
-   * The names of the screens this program owns: the ones it adds, and the engine's it changes. A
-   * name that no screen has throws. `[]` for a program that is its engine under another name.
-   */
-  own: readonly string[];
+  /** The program's definition, as its engine's `define…Program` returned it. */
+  program: ProgramDefinition;
   /** The installed engine's folder: `node_modules/@handijitcom/engine-…`. */
   engine: string;
   /**
@@ -28,8 +34,8 @@ type ScopesDefinition = {
    * program wrote. No such file, or one of another version: everything runs in full.
    */
   list?: string;
-  /** The import kinds the program adds or changes: brought in whatever the list says. */
-  ownImports?: readonly string[];
+  /** The program's folder, read for what changes the engine's screens. Default the current one. */
+  root?: string;
   /** Every screen and import in full. Default: `QA_FULL=1` in the environment (the nightly run). */
   isFull?: boolean;
 };
@@ -38,58 +44,70 @@ type ScopesDefinition = {
 type QaScope = {
   routes: RouteSpec[];
   checks: CheckGroup[];
-  /** Absent: every size of the surface. */
-  viewports?: Viewport[];
-  /** Absent: both themes. */
-  themes?: Theme[];
-  /** For the report: the engine's screens this phase runs here, as the engine's list lacks them. */
+  /** Absent: every size in both themes. */
+  looks?: Look[];
+  /** For the report: what of the engine this phase tests here in full, or why it tests everything. */
   testedHere: string[];
 };
 
 /** Each is null when it has no screen. */
 type QaScopes = {
-  /** The screens the engine's window toured in full: opened once, at one size in the light theme. */
+  /** The screens the engine's window toured in full: seen at 1280 in light and at 1920 in dark. */
   brief: QaScope | null;
   /** The rest, at every size in both themes. */
   tour: QaScope | null;
-  /** The program's own, and what the engine's window did not type in. */
+  /** What the engine's window did not type in. */
   typing: QaScope | null;
-  /** The program's own, and what the engine's window did not press. */
+  /** What the engine's window did not press. */
   buttons: QaScope | null;
   /** To spread into `imports`: the kinds the engine's window brought in are left out. */
   imports: { except: string[] };
 };
 
-const NOTHING: Omit<ScreenList, "engine"> = {
-  tour: [],
-  typing: [],
-  buttons: [],
-  imports: [],
-};
+type Tested = Pick<ScreenList, "buttons" | "imports" | "tour" | "typing">;
+const NOTHING: Tested = { tour: [], typing: [], buttons: [], imports: [] };
 
-/** The list, if it speaks of the very engine that is installed. */
-const readList = (engine: string, path: string): typeof NOTHING => {
-  if (!existsSync(path)) return NOTHING;
+/** What the engine's window tested for this program; nothing, and why, when it does not hold here. */
+const readTested = (
+  engine: string,
+  path: string,
+  { program, root }: { program: ProgramDefinition; root: string }
+): { tested: Tested; why?: string } => {
+  const nothing = (why: string) => ({
+    tested: NOTHING,
+    why: `Bütün ekranlar: ${why}`,
+  });
+  if (!existsSync(path)) return nothing("motorun ekran listesi yok");
   const list = JSON.parse(readFileSync(path, "utf8")) as ScreenList;
   const { name, version } = engineOf(engine);
-  return list.engine.name === name && list.engine.version === version
-    ? list
-    : NOTHING;
+  if (list.engine.name !== name || list.engine.version !== version)
+    return nothing(
+      `liste ${list.engine.name} ${list.engine.version} için, kurulu motor ${name} ${version}`
+    );
+  const changes = [
+    ...definitionChanges(program, list.program),
+    ...sourceChanges(root),
+  ];
+  return changes.length === 0
+    ? { tested: list }
+    : nothing(
+        `program motorun ekranlarını değiştiriyor (${changes.join("; ")})`
+      );
 };
 
 /**
- * What a program's gate runs (3.23, AGENT_GUIDE §7 "Test düzeni"): a screen is tested in full once,
- * where it is owned. For each phase apart, what the engine's window already tested is only opened
- * here; whatever its list lacks (a screen, one of its tabs or dialogs) is tested here in full, with
- * the program's own. So nothing goes untested, and an engine whose window is not complete holds
- * nobody up.
+ * What a program's gate runs (3.23, AGENT_GUIDE §7 "Test düzeni"). A program that hands its engine
+ * nothing but its name and words only looks at what the engine's window tested in
+ * full, and tests the rest itself, phase by phase. One that changes or extends the engine in any
+ * other way tests everything in full: its sources do not say which screens it touches. Nothing here
+ * is left to someone's memory, so nothing goes untested.
  */
 const qaScopes = ({
   screens,
-  own,
+  program,
   engine,
   list = join(engine, LIST),
-  ownImports = [],
+  root = ".",
   isFull = process.env[FULL] === "1",
 }: ScopesDefinition): QaScopes => {
   if (screens.length === 0)
@@ -98,13 +116,9 @@ const qaScopes = ({
   const twice = names.find((name, index) => names.indexOf(name) !== index);
   if (twice !== undefined)
     throw new RangeError(`qaScopes: two screens are named "${twice}"`);
-  // A screen renamed in the engine must not leave the program's full run without a word.
-  const unknown = own.filter((name) => !names.includes(name));
-  if (unknown.length > 0)
-    throw new RangeError(
-      `qaScopes: no screen is named ${unknown.map((name) => `"${name}"`).join(", ")}; the screens are ${names.join(", ")}`
-    );
-  const tested = isFull ? NOTHING : readList(engine, list);
+  const { tested, why } = isFull
+    ? { tested: NOTHING, why: "Bütün ekranlar: istendi" }
+    : readTested(engine, list, { program, root });
   const lacking = (
     check: "buttons" | "tour" | "typing",
     route: RouteSpec
@@ -113,18 +127,15 @@ const qaScopes = ({
       .map(({ name }) => name)
       .filter((name) => !tested[check].includes(name));
   const full = (check: "buttons" | "tour" | "typing"): QaScope | null => {
-    const routes = screens.filter(
-      (route) => own.includes(route.name) || lacking(check, route).length > 0
-    );
+    const routes = screens.filter((route) => lacking(check, route).length > 0);
     if (routes.length === 0) return null;
     return {
       routes,
       checks: [check],
-      testedHere: isFull
-        ? []
-        : routes
-            .filter(({ name }) => !own.includes(name))
-            .flatMap((route) => lacking(check, route)),
+      testedHere:
+        why === undefined
+          ? routes.flatMap((route) => lacking(check, route))
+          : [why],
     };
   };
   const tour = full("tour");
@@ -133,19 +144,11 @@ const qaScopes = ({
     brief:
       rest.length === 0
         ? null
-        : {
-            routes: rest,
-            checks: ["tour"],
-            viewports: DEFAULT_VIEWPORTS.desktop.slice(0, 1),
-            themes: ["light"],
-            testedHere: [],
-          },
+        : { routes: rest, checks: ["tour"], looks: [...ENDS], testedHere: [] },
     tour,
     typing: full("typing"),
     buttons: full("buttons"),
-    imports: {
-      except: tested.imports.filter((kind) => !ownImports.includes(kind)),
-    },
+    imports: { except: tested.imports },
   };
 };
 

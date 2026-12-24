@@ -1,0 +1,11 @@
+// The data process (Electron's utility process): the engine's data host, served to main.
+import { serveDataProcess } from '@handijitcom/data/electron';
+import { createCrmDataHost } from '@handijitcom/engine-sales-crm/sqlite';
+import { readDocumentCss } from '@handijitcom/print/node';
+
+import { PROGRAM } from '@shared/program/crm.sector';
+
+serveDataProcess(
+  process.parentPort,
+  createCrmDataHost({ program: PROGRAM, stylesheet: readDocumentCss() }),
+);
