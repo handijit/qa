@@ -176,6 +176,8 @@ const defineQa = (definition: QaDefinition): QaConfig => {
     targets: definition.targets ?? {},
     genericVerbs: definition.genericVerbs ?? [...GENERIC_VERBS],
     failOn,
+    ...(definition.engine === undefined ? {} : { engine: definition.engine }),
+    testedHere: definition.testedHere ?? [],
   };
 };
 

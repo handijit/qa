@@ -1,9 +1,16 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { screensOf } from "../helpers/screens-of.helper";
 import type { CheckGroup, RouteSpec, Theme, Viewport } from "../types";
+import type { ScreenList } from "../types/engine-ref";
 import DEFAULT_VIEWPORTS from "./default-viewports";
+import engineOf from "./engine-of";
 
 /** The environment variable that asks for every screen in full: `QA_FULL=1`. */
 const FULL = "QA_FULL";
+/** The list's name in the engine's package. */
+const LIST = "qa-screens.json";
 
 type ScopesDefinition = {
   /** Every screen of the program, the engine's and its own. */
@@ -13,27 +20,21 @@ type ScopesDefinition = {
    * name that no screen has throws. `[]` for a program that is its engine under another name.
    */
   own: readonly string[];
+  /** The installed engine's folder: `node_modules/@handijitcom/engine-…`. */
+  engine: string;
   /**
-   * What the engine's own window tests in full, the list its package ships (`keepScreenList`). A
-   * shared screen, tab or dialog that is not in it throws: nobody would test it in full.
+   * What was tested in full with this engine, as `keepScreenList` wrote it. Default: the
+   * `qa-screens.json` the engine ships. An engine without a window of its own: the list its first
+   * program wrote. No such file, or one of another version: everything runs in full.
    */
-  engine?: readonly string[];
-  /**
-   * A shared screen the program calls otherwise, by the program's name: `{ Danışanlar: "Hastalar" }`
-   * for a screen with its tabs and dialogs, `{ "Danışanlar › Yeni danışan": "Hastalar › Yeni hasta" }`
-   * for one of them.
-   */
-  sameAs?: Readonly<Record<string, string>>;
-  /** The import kinds the program adds to its engine's (`party.account`). Default none. */
+  list?: string;
+  /** The import kinds the program adds or changes: brought in whatever the list says. */
   ownImports?: readonly string[];
-  /**
-   * Every screen and import in full: the nightly run, and the first program of an engine that has
-   * no window of its own. Default: `QA_FULL=1` in the environment.
-   */
+  /** Every screen and import in full. Default: `QA_FULL=1` in the environment (the nightly run). */
   isFull?: boolean;
 };
 
-/** What `defineQa` and `runQa` take for one part of the program: `{ ...scope, app }`, `scope.checks`. */
+/** What `defineQa` and `runQa` take for one part of the run: `{ ...scope, app }`, `scope.checks`. */
 type QaScope = {
   routes: RouteSpec[];
   checks: CheckGroup[];
@@ -41,57 +42,53 @@ type QaScope = {
   viewports?: Viewport[];
   /** Absent: both themes. */
   themes?: Theme[];
+  /** For the report: the engine's screens this phase runs here, as the engine's list lacks them. */
+  testedHere: string[];
 };
 
+/** Each is null when it has no screen. */
 type QaScopes = {
-  /** The engine's screens: opened and read once, at one size in the light theme. Null: none. */
-  shared: QaScope | null;
-  /** The program's own: every size and theme, every button, what is typed. Null: none. */
-  own: QaScope | null;
-  /** `imports.only`: the kinds to bring in; undefined for all of them, `[]` for none. */
-  imports: string[] | undefined;
+  /** The screens the engine's window toured in full: opened once, at one size in the light theme. */
+  brief: QaScope | null;
+  /** The rest, at every size in both themes. */
+  tour: QaScope | null;
+  /** The program's own, and what the engine's window did not type in. */
+  typing: QaScope | null;
+  /** The program's own, and what the engine's window did not press. */
+  buttons: QaScope | null;
+  /** To spread into `imports`: the kinds the engine's window brought in are left out. */
+  imports: { except: string[] };
 };
 
-const quoted = (names: readonly string[]): string =>
-  names.map((name) => `"${name}"`).join(", ");
+const NOTHING: Omit<ScreenList, "engine"> = {
+  tour: [],
+  typing: [],
+  buttons: [],
+  imports: [],
+};
 
-/** The shared screens the engine's window does not test in full, by the program's names. */
-const untestedOf = (
-  shared: readonly RouteSpec[],
-  engine: readonly string[],
-  sameAs: Readonly<Record<string, string>>
-): string[] => {
-  const tested = new Set(engine);
-  const names = screensOf(shared);
-  const known = new Set(names.map(({ name }) => name));
-  const wrong = Object.entries(sameAs).filter(
-    ([name, theirs]) => !known.has(name) || !tested.has(theirs)
-  );
-  if (wrong.length > 0)
-    throw new RangeError(
-      `qaScopes: sameAs names a screen that is not there: ${wrong.map(([name, theirs]) => `"${name}" → "${theirs}"`).join(", ")}`
-    );
-  return names
-    .filter(({ name, route }) => {
-      const inside = name.slice(route.name.length);
-      const theirs =
-        sameAs[name] ?? `${sameAs[route.name] ?? route.name}${inside}`;
-      return !tested.has(theirs);
-    })
-    .map(({ name }) => name);
+/** The list, if it speaks of the very engine that is installed. */
+const readList = (engine: string, path: string): typeof NOTHING => {
+  if (!existsSync(path)) return NOTHING;
+  const list = JSON.parse(readFileSync(path, "utf8")) as ScreenList;
+  const { name, version } = engineOf(engine);
+  return list.engine.name === name && list.engine.version === version
+    ? list
+    : NOTHING;
 };
 
 /**
  * What a program's gate runs (3.23, AGENT_GUIDE §7 "Test düzeni"): a screen is tested in full once,
- * where it is owned. The engine's own window tests its screens in full; the program opens them once
- * and tests only its own in full. Every screen is in one of the two scopes, and a shared one that the
- * engine's window does not test throws.
+ * where it is owned. For each phase apart, what the engine's window already tested is only opened
+ * here; whatever its list lacks (a screen, one of its tabs or dialogs) is tested here in full, with
+ * the program's own. So nothing goes untested, and an engine whose window is not complete holds
+ * nobody up.
  */
 const qaScopes = ({
   screens,
   own,
   engine,
-  sameAs = {},
+  list = join(engine, LIST),
   ownImports = [],
   isFull = process.env[FULL] === "1",
 }: ScopesDefinition): QaScopes => {
@@ -105,24 +102,35 @@ const qaScopes = ({
   const unknown = own.filter((name) => !names.includes(name));
   if (unknown.length > 0)
     throw new RangeError(
-      `qaScopes: no screen is named ${quoted(unknown)}; the screens are ${names.join(", ")}`
+      `qaScopes: no screen is named ${unknown.map((name) => `"${name}"`).join(", ")}; the screens are ${names.join(", ")}`
     );
-  const isOwn = ({ name }: RouteSpec): boolean => isFull || own.includes(name);
-  const owned = screens.filter(isOwn);
-  const rest = screens.filter((screen) => !isOwn(screen));
-  if (rest.length > 0) {
-    if (engine === undefined)
-      throw new RangeError(
-        "qaScopes: `engine` must be the list of screens the engine's window tests in full; without one run with `isFull`"
-      );
-    const untested = untestedOf(rest, engine, sameAs);
-    if (untested.length > 0)
-      throw new RangeError(
-        `qaScopes: the engine's window does not test ${quoted(untested)} in full: add them to its tour, or name their screens in \`own\``
-      );
-  }
+  const tested = isFull ? NOTHING : readList(engine, list);
+  const lacking = (
+    check: "buttons" | "tour" | "typing",
+    route: RouteSpec
+  ): string[] =>
+    screensOf([route])
+      .map(({ name }) => name)
+      .filter((name) => !tested[check].includes(name));
+  const full = (check: "buttons" | "tour" | "typing"): QaScope | null => {
+    const routes = screens.filter(
+      (route) => own.includes(route.name) || lacking(check, route).length > 0
+    );
+    if (routes.length === 0) return null;
+    return {
+      routes,
+      checks: [check],
+      testedHere: isFull
+        ? []
+        : routes
+            .filter(({ name }) => !own.includes(name))
+            .flatMap((route) => lacking(check, route)),
+    };
+  };
+  const tour = full("tour");
+  const rest = screens.filter((route) => tour?.routes.includes(route) !== true);
   return {
-    shared:
+    brief:
       rest.length === 0
         ? null
         : {
@@ -130,12 +138,14 @@ const qaScopes = ({
             checks: ["tour"],
             viewports: DEFAULT_VIEWPORTS.desktop.slice(0, 1),
             themes: ["light"],
+            testedHere: [],
           },
-    own:
-      owned.length === 0
-        ? null
-        : { routes: owned, checks: ["tour", "typing", "buttons"] },
-    imports: isFull ? undefined : [...ownImports],
+    tour,
+    typing: full("typing"),
+    buttons: full("buttons"),
+    imports: {
+      except: tested.imports.filter((kind) => !ownImports.includes(kind)),
+    },
   };
 };
 

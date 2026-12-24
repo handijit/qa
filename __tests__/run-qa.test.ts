@@ -105,6 +105,35 @@ describe("runQa: the tour", () => {
     expect(fake.initScripts[0]).toMatch(/^\(\(/);
   });
 
+  test("should say in the report which phases, screens and engine it tested", async () => {
+    const engine = { name: "@handijitcom/engine-x", version: "1.0.4" };
+    const testedHere = ["Bugün"];
+    const routes = [{ name: "Bugün", open: { menu: "Bugün" } }];
+    const page = () =>
+      new FakePage({ Bugün: { url: "app://x/#/bugun" } }, "Bugün");
+    expect(
+      await run(page(), { routes, engine, testedHere }, ["tour"])
+    ).toMatchObject({
+      checks: ["tour"],
+      declared: ["Bugün"],
+      imports: [],
+      engine,
+      testedHere,
+    });
+    const plain = await run(page(), { routes }, ["tour"]);
+    expect(plain).not.toHaveProperty("engine");
+    expect(plain.testedHere).toEqual([]);
+  });
+
+  test("should leave no earlier report behind when it breaks off", async () => {
+    const old = join(out, "report.json");
+    writeFileSync(old, "{}");
+    const fake = new FakePage({ Bugün: { url: "app://x/#/bugun" } }, "Bugün");
+    fake.setViewportSize = () => Promise.reject(new Error("closed"));
+    await expect(run(fake)).rejects.toThrow("closed");
+    expect(existsSync(old)).toBe(false);
+  });
+
   test("should move the pointer off the page before every shot, so no control is taken hovered", async () => {
     const fake = new FakePage(
       {

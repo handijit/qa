@@ -164,14 +164,17 @@ first; one finding per problem with the other sizes and themes in `alsoIn`) and 
 - `scanText(units, options?)` runs the text and format rules on `{ text, where }[]`.
 - `imports: { open, values?, names?, lists?, kinds? }`: how the import's page is opened; `values` by kind and field key, for a required choice, reference or number with its own rule (`{ "product.item": { unit: "Adet" } }`); `names` by kind, the field that finds the record in its list when it has no text or code of its own (its value is in `values`); `lists` by kind, when no menu item is named like the kind
 - `electronHooks(electronApp)` returns `{ setViewport, setTheme, nativeEffects, pickFile }` for an Electron program; `nativeEffects` counts main's native save, open and message boxes (answered as cancelled) as a click's effect (3.3.2).
-- `qaScopes({ screens, own, engine, sameAs?, ownImports?, isFull? })` (3.23, AGENT_GUIDE §7 "Test düzeni") splits a program's
-  run in two: `shared` (the engine's screens: the tour at 1280×800, light) and `own` (every size and theme, typing, every
-  button), each to spread into `defineQa`, with its `checks`; a scope without screens is null. `imports` goes to
-  `imports.only`. A name in `own` or `sameAs` that no screen has throws, and so does a shared screen, tab or dialog that is
-  not in `engine`. `QA_FULL=1` (or `isFull`) runs every screen in full.
-- `keepScreenList(reports, file)` (3.23) keeps the list `engine` reads, in a file the engine's package ships: only what passed
-  runs toured in every size and theme, typed in and pressed. The engine's window tests call it last, with all their
-  reports; a stale file fails, `QA_UPDATE=1` writes it.
+- `qaScopes({ screens, own, engine, list?, ownImports?, isFull? })` (3.23, AGENT_GUIDE §7 "Test düzeni") splits a program's run.
+  `engine` is the installed engine's folder (`node_modules/@handijitcom/engine-…`), `own` the screens the program adds or
+  changes. It returns `brief` (what the engine's window toured: once at 1280×800, light) and `tour`, `typing`, `buttons` (the
+  program's own, and what the engine's list lacks in that phase), each to spread into `defineQa` and null without screens;
+  `imports` is spread into `imports`. A screen of which one tab or dialog is missing is tested here whole; the report lists
+  it under "Motorda yok, burada tam denendi". Without a list, or with one of another version, everything runs in full, as
+  with `QA_FULL=1`. A name in `own` that no screen has throws.
+- `keepScreenList({ reports, engine, file })` (3.23) writes the list `qaScopes` reads from the reports under `reports`: passed
+  ones of this very engine and version, which say so with `engine: engineOf(".")` in their definition. Call it after the
+  window's last test, commit `qa-screens.json` and add it to the package's `files`. An engine without a window: its first
+  program writes the list (`engineOf("node_modules/@handijitcom/engine-…")`), the others give it as `list`.
 - `undeclaredCells(root = document)` (3.22) is the cells reading for an engine's own jsdom test: draw the screen and
   `expect(undeclaredCells()).toEqual([])`; it answers `"table › column"`.
 - `SETTINGS_NAMES` is the closed list of Ayarlar sections the gate knows (TASARIM §2); app-kit's test holds its own list to it.

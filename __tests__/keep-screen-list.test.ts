@@ -1,125 +1,118 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import {
-  afterAll,
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  test,
-  vi,
-} from "vitest";
+import { afterAll, beforeEach, describe, expect, test } from "vitest";
 
 import {
   DEFAULT_VIEWPORTS,
+  engineOf,
   keepScreenList,
   qaFolder,
   removeQaFolders,
 } from "../lib";
-import type { CheckGroup, QaReport } from "../lib";
+import type { QaReport } from "../lib";
 
 const SCREENS = ["Müşteri", "Müşteri › Sil"];
-const report = (
-  checks: CheckGroup[],
-  {
-    declared = SCREENS,
-    sizes = DEFAULT_VIEWPORTS.desktop.length,
-    themes = ["light", "dark"],
-    exitCode = 0,
-  }: {
-    declared?: string[];
-    sizes?: number;
-    themes?: string[];
-    exitCode?: 0 | 1;
-  } = {}
-): QaReport =>
-  ({
-    checks,
-    declared,
-    exitCode,
-    screens: checks.includes("tour")
-      ? declared.map((name) => ({
-          name,
-          shots: DEFAULT_VIEWPORTS.desktop
-            .slice(0, sizes)
-            .flatMap(({ width, height }) =>
-              themes.map((theme) => ({
-                viewport: `${String(width)}x${String(height)}`,
-                theme,
-                file: "",
-              }))
-            ),
-        }))
-      : [],
-  }) as unknown as QaReport;
-const full = [report(["tour"]), report(["buttons"]), report(["typing"])];
+const ENGINE = { name: "@handijitcom/engine-x", version: "1.0.4" };
+const shots = (sizes = 3, themes = ["light", "dark"]) =>
+  DEFAULT_VIEWPORTS.desktop.slice(0, sizes).flatMap(({ width, height }) =>
+    themes.map((theme) => ({
+      viewport: `${String(width)}x${String(height)}`,
+      theme,
+      file: "",
+    }))
+  );
 
+let reports = "";
 let file = "";
+const write = (
+  folder: string,
+  report: Partial<Omit<QaReport, "engine" | "screens">> & {
+    engine?: object;
+    shots?: ReturnType<typeof shots>;
+  }
+): void => {
+  mkdirSync(join(reports, folder), { recursive: true });
+  writeFileSync(
+    join(reports, folder, "report.json"),
+    JSON.stringify({
+      engine: ENGINE,
+      declared: SCREENS,
+      imports: [],
+      exitCode: 0,
+      screens: SCREENS.map((name) => ({ name, shots: report.shots ?? [] })),
+      ...report,
+    })
+  );
+};
+const keep = () => keepScreenList({ reports, engine: ENGINE, file });
+
 beforeEach(() => {
+  reports = qaFolder();
   file = join(qaFolder(), "qa-screens.json");
 });
-afterEach(() => vi.unstubAllEnvs());
 afterAll(removeQaFolders);
 
 describe("keepScreenList", () => {
-  test("should write what passed runs tested in full, and then agree with it", () => {
-    vi.stubEnv("QA_UPDATE", "1");
-    keepScreenList(full, file);
-    expect(JSON.parse(readFileSync(file, "utf8"))).toEqual(SCREENS);
-    vi.stubEnv("QA_UPDATE", "");
-    expect(() => keepScreenList(full, file)).not.toThrow();
+  test("should write what each phase tested, from every folder with a report", () => {
+    write("tour", { checks: ["tour"], shots: shots() });
+    write("typing", { checks: ["typing"], declared: ["Müşteri"] });
+    write("buttons", { checks: ["buttons"] });
+    write("imports", {
+      checks: ["imports"],
+      declared: [],
+      imports: ["b", "a"],
+    });
+    mkdirSync(join(reports, "broken-off"));
+    const list = keep();
+    expect(list).toEqual({
+      engine: ENGINE,
+      tour: SCREENS,
+      typing: ["Müşteri"],
+      buttons: SCREENS,
+      imports: ["a", "b"],
+    });
+    expect(JSON.parse(readFileSync(file, "utf8"))).toEqual(list);
   });
 
   test("should put the sizes and themes of several tours together", () => {
-    writeFileSync(file, JSON.stringify(SCREENS));
-    const tours = ["light", "dark"].map((theme) =>
-      report(["tour"], { themes: [theme] })
-    );
-    expect(() =>
-      keepScreenList([...tours, report(["buttons", "typing"])], file)
-    ).not.toThrow();
+    write("light", { checks: ["tour"], shots: shots(3, ["light"]) });
+    expect(keep().tour).toEqual([]);
+    write("dark", { checks: ["tour"], shots: shots(3, ["dark"]) });
+    expect(keep().tour).toEqual(SCREENS);
   });
 
-  test.each([
-    [
-      "a size",
-      [report(["tour"], { sizes: 1 }), full[1], full[2]],
-      "every size and theme",
-    ],
-    [
-      "a theme",
-      [report(["tour"], { themes: ["light"] }), full[1], full[2]],
-      "every size and theme",
-    ],
-    ["the tour", [full[1], full[2]], "every size and theme"],
-    ["the buttons", [full[0], full[2]], "every button"],
-    ["the typing", [full[0], full[1]], "typing"],
-    [
-      "a passed run",
-      [full[0], full[1], report(["typing"], { exitCode: 1 })],
-      "typing",
-    ],
-  ])(
-    "should refuse a list whose run lacks %s, and not write it",
-    (_, runs, part) => {
-      vi.stubEnv("QA_UPDATE", "1");
-      expect(() => keepScreenList(runs as QaReport[], file)).toThrow(
-        `not tested in full: "Müşteri" (${part}); "Müşteri › Sil" (${part})`
-      );
-      expect(existsSync(file)).toBe(false);
-    }
-  );
-
-  test("should name what came and what went when the file is out of date", () => {
-    expect(() => keepScreenList(full, file)).toThrow(
-      "new: Müşteri, Müşteri › Sil; gone: none"
-    );
-    writeFileSync(file, JSON.stringify([...SCREENS, "Pano"]));
-    expect(() => keepScreenList(full, file)).toThrow("new: none; gone: Pano");
+  test("should not take a screen seen at one size, or only opened to press its buttons", () => {
+    write("brief", { checks: ["tour"], shots: shots(1) });
+    write("buttons", { checks: ["buttons"], shots: shots() });
+    expect(keep().tour).toEqual([]);
   });
 
-  test("should refuse no run at all", () => {
-    expect(() => keepScreenList([], file)).toThrow("no screen at all");
+  test.each<[string, object]>([
+    ["a red run", { exitCode: 1 }],
+    ["another version", { engine: { ...ENGINE, version: "1.0.3" } }],
+    ["another engine", { engine: { ...ENGINE, name: "engine-y" } }],
+    ["a run that does not say what it tested", { engine: undefined }],
+  ])("should take nothing from %s", (_, report) => {
+    write("all", {
+      checks: ["tour", "typing", "buttons"],
+      shots: shots(),
+      imports: ["a"],
+      ...report,
+    });
+    expect(keep()).toEqual({
+      engine: ENGINE,
+      tour: [],
+      typing: [],
+      buttons: [],
+      imports: [],
+    });
+  });
+});
+
+test("engineOf should read the name and version only", () => {
+  expect(engineOf(join(import.meta.dirname, ".."))).toEqual({
+    name: "@handijitcom/qa",
+    version: expect.stringMatching(/^\d+\.\d+\.\d+$/) as string,
   });
 });

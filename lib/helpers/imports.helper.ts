@@ -238,16 +238,10 @@ const runImports = async (context: RunContext): Promise<void> => {
     );
     return;
   }
-  const { only } = spec;
-  for (const name of only ?? [])
-    if (!kinds.some(({ kind }) => kind === name))
-      add(
-        "İçe aktarma",
-        "import.none",
-        `Program "${name}" türünü aktarmıyor: \`imports.only\`daki adı düzeltin`
-      );
   const isOnly = kinds.length === 1;
-  const tried = kinds.filter(({ kind }) => only?.includes(kind) ?? true);
+  const tried = kinds.filter(
+    ({ kind }) => spec.except?.includes(kind) !== true
+  );
   const folder = await mkdtemp(join(tmpdir(), "qa-import-"));
   try {
     for (const kind of tried) {
@@ -274,6 +268,7 @@ const runImports = async (context: RunContext): Promise<void> => {
         }
         recordProblems(context, { screen });
       }
+      context.imports.push(kind.kind);
     }
   } finally {
     await rm(folder, { recursive: true, force: true });

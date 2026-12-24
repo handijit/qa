@@ -10,6 +10,7 @@ const EXPECTED_EXPORTS = [
   "DEFAULT_VIEWPORTS",
   "defineQa",
   "electronHooks",
+  "engineOf",
   "keepQaFolders",
   "keepScreenList",
   "QA_LAUNCH_ARGS",

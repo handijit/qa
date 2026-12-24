@@ -11,11 +11,17 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
-- `qaScopes`: a program tests only its own screens in full and opens its engine's once (AGENT_GUIDE §7 "Test düzeni").
-  It refuses a screen name it does not know, and a shared screen the engine's window does not test in full.
-- `keepScreenList`: the list of what an engine's window tests in full, made from its passed reports.
-- `imports.only`: the kinds to bring in; one the program does not offer is a finding.
-- The report says its `checks` and every `declared` screen.
+- `qaScopes`: phase by phase, a program only opens what its engine's window tested in full and tests the rest itself
+  (AGENT_GUIDE §7 "Test düzeni"): its own screens, and whatever the engine's list lacks. No list, or one of another engine
+  version: everything in full.
+- `keepScreenList`: writes that list from the passed reports of the engine's window, or of its first program.
+- `engineOf` and `engine` in the definition: the report says which engine and version it tested.
+- `imports.except`: the kinds not to bring in.
+- The report says its `checks`, every `declared` screen, the `imports` tried and what was `testedHere` for the engine.
+
+### Changed
+
+- A run removes the earlier `report.json` first: one that breaks off leaves none behind.
 
 ## [3.22.0] - 2026-12-24
 

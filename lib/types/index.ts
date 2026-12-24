@@ -1,4 +1,5 @@
 // The shared types of the package. Type-only: no behaviour, left out of coverage.
+import type { EngineRef } from "./engine-ref";
 
 /** A finding's weight, as in TASARIM.md section 12 (Kritik, Yüksek, Orta, Düşük). */
 type Severity = "critical" | "high" | "medium" | "low";
@@ -236,11 +237,8 @@ type ImportsSpec = {
   open: ScreenOpener;
   /** The kinds the program offers. Default: engine-kit's `transfer.import.kinds`. */
   kinds?: (page: QaPage) => Promise<ImportKindSpec[]>;
-  /**
-   * 3.23: only these kinds, the ones the program adds to its engine's (`qaScopes`); one the program
-   * does not offer is a finding. Default: every kind.
-   */
-  only?: string[];
+  /** 3.23: the kinds not to bring in, as the engine's window did (`qaScopes`). Default: none. */
+  except?: string[];
   /**
    * Values by kind, then by field key, where the kind of the field does not say a right one: a
    * choice's label, the name of another record, a number with its own rule.
@@ -415,6 +413,10 @@ type QaDefinition = {
   genericVerbs?: string[];
   /** The lowest severity that fails the run. Default "low": every finding fails. */
   failOn?: Severity;
+  /** 3.23: the engine tested, `engineOf(…)`: without it `keepScreenList` does not read the report. */
+  engine?: EngineRef;
+  /** 3.23: from `qaScopes`: the engine's screens tested here, as its own window did not. */
+  testedHere?: string[];
 };
 
 /** A definition with every default filled in. */
@@ -437,6 +439,8 @@ type QaConfig = {
   targets: Record<string, string>;
   genericVerbs: string[];
   failOn: Severity;
+  engine?: EngineRef;
+  testedHere: string[];
 };
 
 /** A checks subset to run. */
@@ -490,6 +494,12 @@ type QaReport = {
   checks: CheckGroup[];
   /** 3.23: every declared screen, tab and dialog, by its name ("Müşteri › Ekler"). */
   declared: string[];
+  /** 3.23: the import kinds tried, from both files. */
+  imports: string[];
+  /** 3.23: the engine and version tested, when the run says it (`engineOf`). */
+  engine?: EngineRef;
+  /** 3.23: the engine's screens tested here in full, as its own window did not (`qaScopes`). */
+  testedHere: string[];
   /** The toured screens. */
   screens: ScreenRecord[];
   /** The tasks. */

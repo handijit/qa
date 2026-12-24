@@ -11,7 +11,9 @@ import type {
   ElectronMain,
   QaElectronApp,
 } from "./modules/electron-hooks";
+import engineOf from "./modules/engine-of";
 import keepScreenList from "./modules/keep-screen-list";
+import type { KeepOptions } from "./modules/keep-screen-list";
 import qaScopes from "./modules/qa-scopes";
 import type { QaScope, QaScopes, ScopesDefinition } from "./modules/qa-scopes";
 import renderMarkdown from "./modules/render-markdown";
@@ -56,6 +58,7 @@ import type {
   ViewportSetter,
 } from "./types";
 
+import type { EngineRef, ScreenList } from "./types/engine-ref";
 import undeclaredCells from "./probes/undeclared-cells";
 import { SETTINGS_NAMES } from "./helpers/nav.helper";
 import { QA_LAUNCH_ARGS, qaLaunchEnv } from "./helpers/fields.helper";
@@ -69,6 +72,7 @@ export {
   DEFAULT_VIEWPORTS,
   defineQa,
   electronHooks,
+  engineOf,
   keepQaFolders,
   keepScreenList,
   QA_LAUNCH_ARGS,
@@ -92,11 +96,13 @@ export type {
   DiscoverSpec,
   ElectronHooks,
   ElectronMain,
+  EngineRef,
   Finding,
   FormatRule,
   ImportFieldSpec,
   ImportKindSpec,
   ImportsSpec,
+  KeepOptions,
   Place,
   QaConfig,
   QaConsoleMessage,
@@ -112,6 +118,7 @@ export type {
   RuleSpec,
   RunOptions,
   ScopesDefinition,
+  ScreenList,
   ScreenMatch,
   ScreenOpener,
   ScreenRecord,

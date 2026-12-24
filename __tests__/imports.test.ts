@@ -270,26 +270,15 @@ describe("runQa: the imports", () => {
     expect(sound.seen.searched).toHaveLength(8);
   });
 
-  test("should bring in only the kinds the program adds, choosing them among the rest", async () => {
+  test("should leave out the kinds the engine's window brought in, and say what it tried", async () => {
     const added = program();
-    const imports = { ...added.spec, only: ["product.item"] };
+    const imports = { ...added.spec, except: ["party.account", "gone.kind"] };
     expect(await run(added, { imports })).toEqual([]);
-    expect(added.seen.files.map((path) => path.split("/").at(-1))).toEqual([
-      "product.item.csv",
-      "product.item.csv",
-      "product.item.xlsx",
-      "product.item.xlsx",
-    ]);
-    expect(added.seen.chips).toHaveLength(4);
-  });
-
-  test("should report a kind to bring in that the program does not offer", async () => {
-    const renamed = program();
-    const imports = { ...renamed.spec, only: ["school.route"] };
-    expect(await run(renamed, { imports })).toEqual([
-      'İçe aktarma | import.none | high | Program "school.route" türünü aktarmıyor: `imports.only`daki adı düzeltin',
-    ]);
-    expect(renamed.seen.files).toEqual([]);
+    const files = added.seen.files.map((path) => path.split("/").at(-1) ?? "");
+    expect(files.filter((name) => name.startsWith("party."))).toEqual([]);
+    expect(files.length).toBeGreaterThan(0);
+    // Chosen among all the kinds the wizard offers.
+    expect(added.seen.chips).toHaveLength(files.length);
   });
 
   test("should choose no kind when there is one, and read a list without a search box", async () => {

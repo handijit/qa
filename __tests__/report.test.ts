@@ -22,6 +22,8 @@ const report = (overrides: Partial<QaReport> = {}): QaReport => ({
   summary: { critical: 0, high: 1, medium: 1, low: 0, total: 2 },
   checks: ["tour"],
   declared: [],
+  imports: [],
+  testedHere: [],
   screens: [
     {
       name: "İş emirleri",
@@ -139,4 +141,14 @@ describe("assertQaPassed", () => {
       /… 5 more$/
     );
   });
+});
+
+test("the report should list the engine's screens that were tested here", () => {
+  const text = renderMarkdown(
+    report({ testedHere: ["Pano", "Müşteri › Sil"] })
+  );
+  expect(text).toContain(
+    "## Motorda yok, burada tam denendi (2)\n\n- Pano\n- Müşteri › Sil\n"
+  );
+  expect(renderMarkdown(report())).not.toContain("Motorda yok");
 });

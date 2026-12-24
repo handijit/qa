@@ -14,6 +14,8 @@ type RunContext = {
   baseUrl: string;
   /** The toured screens, in order. */
   screens: ScreenRecord[];
+  /** The import kinds tried. */
+  imports: string[];
 };
 
 export type { RunContext };

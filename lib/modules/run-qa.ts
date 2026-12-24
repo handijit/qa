@@ -57,8 +57,9 @@ const runQa = async (
 ): Promise<QaReport> => {
   const startedAt = new Date().toISOString();
   // A screen that is gone (renamed or removed) must not leave an earlier run's image behind.
+  // A run that breaks off must not leave an earlier one's report either: `keepScreenList` reads them.
   await Promise.all(
-    ["shots", "diffs"].map((folder) =>
+    ["shots", "diffs", "report.json"].map((folder) =>
       rm(join(out, folder), { recursive: true, force: true })
     )
   );
@@ -72,6 +73,7 @@ const runQa = async (
     out,
     baseUrl: config.app.url ?? page.url(),
     screens: [],
+    imports: [],
   };
   // The first size and theme before anything is read: a window that starts narrower (a CI
   // runner's screen) would show the shell's collapsed menu, where no menu item is visible.
@@ -108,6 +110,9 @@ const runQa = async (
     summary: { ...summary, total: findings.length },
     checks: [...checks],
     declared: declaredScreens(context).map(({ name }) => name),
+    imports: context.imports,
+    ...(config.engine === undefined ? {} : { engine: config.engine }),
+    testedHere: config.testedHere,
     screens: context.screens,
     tasks,
     findings,
