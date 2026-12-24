@@ -750,6 +750,48 @@ describe("inspectOrder: inside a card (3.6)", () => {
     ]);
   });
 
+  test("should take a foot whose ground is drawn under its content for a band", () => {
+    const html = `
+      <main style="${GROUND}" data-box="260 72 1020 728">
+        <div style="${ROUND}" data-box="284 100 600 300">
+          <footer data-box="285 340 598 59">
+            <button type="button" style="background-color: rgb(29, 78, 216)" data-box="760 354 100 30">Kaydet</button>
+          </footer>
+        </div>
+      </main>`;
+    const real = window.getComputedStyle.bind(window);
+    const drawn = document.createElement("i");
+    const draw = (css: string): void => {
+      drawn.style.cssText = css;
+      vi.spyOn(window, "getComputedStyle").mockImplementation(
+        (element, pseudo) =>
+          pseudo === "::before"
+            ? element.matches("footer")
+              ? new Proxy(drawn.style, {
+                  get: (style, key) => {
+                    if (key === "content") return '""';
+                    const value: unknown = Reflect.get(style, key);
+                    return typeof value === "function"
+                      ? (value.bind(style) as unknown)
+                      : value;
+                  },
+                })
+              : drawn.style
+            : real(element)
+      );
+    };
+    draw("position: absolute; border-top: 1px solid rgb(222, 227, 237)");
+    expect(inspect(html).issues).toEqual([]);
+    draw("position: absolute");
+    expect(inspect(html).issues).toEqual([
+      {
+        rule: "layout.card-padding",
+        target: 'button "Kaydet"',
+        detail: "1 öğe; en yakını alt 15px < 20px",
+      },
+    ]);
+  });
+
   test("should find side-by-side cards whose action rows do not line up at the foot (3.7)", () => {
     const row = (foot: number) => `
       <main style="${GROUND}" data-box="260 72 1020 728">

@@ -564,11 +564,18 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
     const rect = element.getBoundingClientRect();
     if (rect.left > inner.left + 0.5 || rect.right < inner.right - 0.5)
       return false;
-    const style = getComputedStyle(element);
-    const lined = (side: string): boolean =>
-      parseFloat(style.getPropertyValue(`border-${side}-width`)) >= 1 &&
-      style.getPropertyValue(`border-${side}-style`) !== "none";
-    return lined("top") || lined("bottom") || hasFrame(element);
+    const isLined = (style: CSSStyleDeclaration): boolean =>
+      ["top", "bottom"].some(
+        (side) =>
+          parseFloat(style.getPropertyValue(`border-${side}-width`)) >= 1 &&
+          style.getPropertyValue(`border-${side}-style`) !== "none"
+      );
+    if (isLined(getComputedStyle(element)) || hasFrame(element)) return true;
+    // The band's ground may be drawn by a box of its own under its content (a form's sticky foot).
+    const under = getComputedStyle(element, "::before");
+    return (
+      under.content === '""' && under.position === "absolute" && isLined(under)
+    );
   };
   const tight: {
     item: Element;

@@ -7,6 +7,13 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.24.1] - 2026-12-24
+
+### Fixed
+
+- A form's sticky foot whose ground is drawn under its content (`::before`, app-kit 8.21) is a band of its card again:
+  its button was `layout.card-padding`.
+
 ## [3.24.0] - 2026-12-24
 
 ### Added
