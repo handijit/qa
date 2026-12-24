@@ -38,7 +38,13 @@ if (JSON.stringify(esmNames) !== JSON.stringify(cjsNames)) {
 }
 
 const manifest = JSON.parse(readFileSync("package.json", "utf8"));
-const promised = new Set([manifest.main, manifest.module, manifest.types]);
+// QA_LAUNCH_ARGS names the quiet start by its place beside the entry.
+const promised = new Set([
+  manifest.main,
+  manifest.module,
+  manifest.types,
+  "./build/quiet.cjs",
+]);
 const collect = (target) => {
   if (typeof target === "string") promised.add(target);
   else if (target !== null && typeof target === "object") {

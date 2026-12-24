@@ -168,13 +168,21 @@ first; one finding per problem with the other sizes and themes in `alsoIn`) and 
 ## Electron
 
 ```ts
-const app = await _electron.launch({ args: ["."] });
+const app = await _electron.launch({
+  args: [...QA_LAUNCH_ARGS, "."],
+  env: qaLaunchEnv(),
+});
 const page = await app.firstWindow();
 const qa = defineQa({
   app: { name: "Oto Servis", surface: "desktop", ...electronHooks(app) },
 });
 const report = await runQa(page, qa, { out: "qa-report" });
 ```
+
+`QA_LAUNCH_ARGS` stand before the program's folder: they load the quiet start (3.20.3), which opens the
+program's windows without the focus and passes a person's keys and clicks by, so the computer can be used
+while the gates run. Playwright's own keys and clicks, and what the program asks of its windows, work as if
+the window had the focus.
 
 `electronHooks` resizes the window's content area and lays the page out at exactly that size
 (a screen smaller than 1920 × 1080 caps the window, not the page), and sets

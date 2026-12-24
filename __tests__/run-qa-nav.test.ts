@@ -266,6 +266,6 @@ describe("runQa: dates and numbers (3.9)", () => {
       X: "1",
     });
     expect(qaLaunchEnv().TZ).toBe("Europe/Istanbul");
-    expect(QA_LAUNCH_ARGS).toEqual(["--lang=tr-TR"]);
+    expect(QA_LAUNCH_ARGS[0]).toBe("--lang=tr-TR");
   });
 });

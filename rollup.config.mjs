@@ -9,6 +9,12 @@ const ts = () =>
 
 export default [
   {
+    // Electron loads it before the program under test (QA_LAUNCH_ARGS), beside the entry.
+    input: "./lib/quiet/index.ts",
+    output: [{ file: "./build/quiet.cjs", format: "cjs", sourcemap: true }],
+    plugins: [ts()],
+  },
+  {
     input,
     output: [
       { file: "./build/index.mjs", format: "es", sourcemap: true },

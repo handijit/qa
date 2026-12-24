@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+
 import inspectFields from "../probes/inspect-fields";
 import type { FieldsInspection } from "../probes/inspect-fields";
 import type { Place, Theme } from "../types";
@@ -58,7 +60,15 @@ const qaLaunchEnv = (
   };
 };
 
-/** 3.9: Chromium's language for a launched program (electron 1.13 sets it too). */
-const QA_LAUNCH_ARGS: readonly string[] = ["--lang=tr-TR"];
+/**
+ * 3.9: Chromium's language for a launched program (electron 1.13 sets it too). 3.20.3: and the quiet
+ * start, which leaves the focus, the keyboard and the mouse to whoever works on the computer. The
+ * arguments stand before the program's folder, where Electron reads its own.
+ */
+const QA_LAUNCH_ARGS: readonly string[] = [
+  "--lang=tr-TR",
+  "-r",
+  fileURLToPath(new URL("./quiet.cjs", import.meta.url)),
+];
 
 export { checkFields, QA_LAUNCH_ARGS, qaLaunchEnv };

@@ -7,6 +7,17 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.20.3] - 2026-12-24
+
+### Fixed
+
+- A program launched with `QA_LAUNCH_ARGS` leaves the computer to the person who works on it: its windows open
+  without the focus, take neither a key nor a click of the person, are drawn on while another program covers
+  them, and the program stays out of the Dock. A letter typed elsewhere could reach a test's field, ⌘W or ⌘Q
+  could close its window. Only the launch for the tests changes (`build/quiet.cjs`, loaded with Electron's `-r`);
+  the program asks its windows for the focus as before and is answered as if it had it. No change is needed in
+  a program whose `args` start with `...QA_LAUNCH_ARGS`, before its folder.
+
 ## [3.20.2] - 2026-12-24
 
 ### Added
