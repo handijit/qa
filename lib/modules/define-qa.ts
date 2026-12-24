@@ -47,6 +47,7 @@ const RULES = {
   balanceExempt: [] as (string | RegExp)[],
   discardDialog: '[data-testid="ui-form-discard"]',
   back: "[data-qa-back]",
+  menuOpener: '[aria-label="Bölümleri aç"]',
   crumb: '.hd-shell-bar__crumb, [data-qa-crumb], nav[aria-label="Sayfa yolu"]',
   settings: '.hd-settings__nav, nav[aria-label="Ayar bölümleri"]',
 };

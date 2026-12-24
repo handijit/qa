@@ -1,4 +1,5 @@
 import type {
+  CutList,
   QaPage,
   Theme,
   ThemeSetter,
@@ -21,6 +22,8 @@ type ElectronMain = {
    * not a record: Electron's own `Dialog` has no index signature (3.3.3).
    */
   dialog: object;
+  /** Electron's `ipcMain`: its handlers by channel are read where Electron keeps them. */
+  ipcMain?: object;
 };
 
 /** The part of Playwright's `ElectronApplication` the hooks use. */
@@ -37,6 +40,7 @@ type ElectronHooks = {
   setViewport: ViewportSetter;
   nativeEffects: (page: QaPage) => Promise<number>;
   pickFile: (page: QaPage, path: string) => Promise<void>;
+  limitLists: (page: QaPage, limit: number | null) => Promise<CutList[]>;
 };
 
 /**
@@ -84,6 +88,74 @@ const countNativeDialogs = (electron: ElectronMain): number => {
 };
 
 /**
+ * Answers the program's lists at most `limit` rows long (3.24) and returns the ones cut since the last
+ * call. The first call wraps app-kit's `program:invoke`: a list (`<record>:list`, or any call with its
+ * own `limit`) is asked for fewer rows; pages read one after the other count as one list.
+ */
+const limitLists = (
+  { ipcMain }: ElectronMain,
+  limit: number | null
+): CutList[] => {
+  type Handler = (event: unknown, call: unknown) => Promise<unknown>;
+  type State = { limit: number | null; lists: Map<string, CutList> };
+  const CHANNEL = "program:invoke";
+  const host = globalThis as { __hdQaLists?: State };
+  if (host.__hdQaLists === undefined) {
+    const handlers = (
+      ipcMain as { _invokeHandlers?: Map<string, Handler> } | undefined
+    )?._invokeHandlers;
+    const answer = handlers?.get(CHANNEL);
+    if (handlers === undefined || answer === undefined)
+      throw new Error(`qa: the program has no "${CHANNEL}" to shorten`);
+    const state: State = { limit: null, lists: new Map() };
+    host.__hdQaLists = state;
+    handlers.set(CHANNEL, async (event, call) => {
+      const { channel, input } = call as { channel: string; input?: unknown };
+      const asked = (input ?? {}) as { limit?: unknown; cursor?: unknown };
+      if (
+        state.limit === null ||
+        (typeof asked.limit !== "number" && !channel.endsWith(":list"))
+      )
+        return answer(event, call);
+      const most =
+        typeof asked.limit === "number"
+          ? Math.min(asked.limit, state.limit)
+          : state.limit;
+      const given = await answer(event, {
+        channel,
+        input: { ...asked, limit: most },
+      });
+      const page = ((given as { value?: unknown } | null)?.value ?? given) as {
+        rows?: unknown;
+        total?: unknown;
+      } | null;
+      if (Array.isArray(page?.rows) && typeof page.total === "number") {
+        const query = Object.entries(asked).filter(
+          ([name]) => name !== "cursor" && name !== "limit" && name !== "offset"
+        );
+        const key = JSON.stringify([channel, query]);
+        const isNext =
+          (asked.cursor ?? (asked as { offset?: number }).offset ?? 0) !== 0;
+        const before = isNext ? (state.lists.get(key)?.shown ?? 0) : 0;
+        state.lists.set(key, {
+          channel,
+          shown: before + page.rows.length,
+          total: page.total,
+        });
+      }
+      return given;
+    });
+  }
+  const state = host.__hdQaLists;
+  const cut = [...state.lists.values()].filter(
+    ({ shown, total }) => shown < total
+  );
+  state.lists.clear();
+  state.limit = limit;
+  return cut;
+};
+
+/**
  * The size and theme hooks of an Electron program: the window's content area is resized and
  * the page laid out at exactly that size, `nativeTheme.themeSource` is set, which a
  * program that owns its theme in main (`@handijitcom/electron`) follows, and the page's
@@ -97,6 +169,8 @@ const electronHooks = (app: QaElectronApp): ElectronHooks => ({
     await app.evaluate(countNativeDialogs, undefined);
     await app.evaluate(keepFile, path);
   },
+  limitLists: async (_page: QaPage, limit: number | null): Promise<CutList[]> =>
+    app.evaluate(limitLists, limit),
   setViewport: async (page: QaPage, viewport: Viewport): Promise<void> => {
     await app.evaluate(({ BrowserWindow }, size) => {
       for (const window of BrowserWindow.getAllWindows()) {

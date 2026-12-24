@@ -113,3 +113,75 @@ describe("electronHooks", () => {
     }
   });
 });
+
+describe("electronHooks.limitLists", () => {
+  type Handler = (event: unknown, call: unknown) => Promise<unknown>;
+  const program = () => {
+    vi.stubGlobal("__hdQaLists", undefined);
+    const rows = [1, 2, 3, 4, 5];
+    const invoke = vi.fn(async (_event: unknown, call: unknown) => {
+      const { input = {} } = call as {
+        input?: { limit?: number; cursor?: number };
+      };
+      const from = input.cursor ?? 0;
+      return {
+        ok: true,
+        value: {
+          rows: rows.slice(from, from + (input.limit ?? 100)),
+          total: rows.length,
+        },
+      };
+    });
+    const handlers = new Map<string, Handler>([["program:invoke", invoke]]);
+    const electron = {
+      ...fakeElectron().electron,
+      ipcMain: { _invokeHandlers: handlers },
+    };
+    const hooks = electronHooks({
+      evaluate: async (fn, arg) => fn(electron, arg),
+    });
+    const limit = (rowsAtMost: number | null) =>
+      hooks.limitLists({} as QaPage, rowsAtMost);
+    const call = (channel: string, input?: unknown) =>
+      (handlers.get("program:invoke") as Handler)(null, { channel, input });
+    return { call, invoke, limit };
+  };
+
+  test("should shorten the lists and name the ones cut", async () => {
+    const { call, invoke, limit } = program();
+    expect(await limit(2)).toEqual([]);
+    await call("party:list", { search: "a", limit: 100 });
+    await call("product:list");
+    await call("party:get", "p1");
+    expect(invoke.mock.calls.map(([, sent]) => sent)).toEqual([
+      { channel: "party:list", input: { search: "a", limit: 2 } },
+      { channel: "product:list", input: { limit: 2 } },
+      { channel: "party:get", input: "p1" },
+    ]);
+    expect(await limit(null)).toEqual([
+      { channel: "party:list", shown: 2, total: 5 },
+      { channel: "product:list", shown: 2, total: 5 },
+    ]);
+    await call("party:list", { limit: 100 });
+    expect(invoke.mock.lastCall?.[1]).toEqual({
+      channel: "party:list",
+      input: { limit: 100 },
+    });
+    expect(await limit(null)).toEqual([]);
+  });
+
+  test("should take pages read one after the other as one list", async () => {
+    const { call, limit } = program();
+    await limit(2);
+    for (const cursor of [null, 2, 4]) await call("party:list", { cursor });
+    expect(await limit(2)).toEqual([]);
+  });
+
+  test("should say so in a program without the channel", async () => {
+    vi.stubGlobal("__hdQaLists", undefined);
+    const { app } = fakeElectron();
+    await expect(
+      electronHooks(app).limitLists({} as QaPage, 2)
+    ).rejects.toThrow('no "program:invoke"');
+  });
+});

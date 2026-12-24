@@ -18,6 +18,7 @@ const DEFAULTS: Record<string, Severity> = {
   "error.crash": "critical",
   "task.failed": "critical",
   "tour.unreachable": "high",
+  "tour.expected-missing": "medium",
   "tour.step-missing": "high",
   "tour.menu-missing": "high",
   "tour.empty": "high",
@@ -68,12 +69,29 @@ const DEFAULTS: Record<string, Severity> = {
   "layout.row-actions": "medium",
   "layout.panel-primary": "medium",
   "layout.title-size": "medium",
+  "layout.cell-alignment": "medium",
+  "overflow.content": "medium",
+  contrast: "medium",
+  "menu.unreachable": "high",
+  "list.cut": "high",
   "overflow.page": "medium",
   "overflow.clipped-text": "medium",
   "overflow.ellipsis-no-tooltip": "medium",
   format: "medium",
   diff: "low",
 };
+
+/**
+ * Rules on trial: reported apart, without a say in the result, until their findings in the real programs
+ * are counted and right. A rule that is ready leaves this list.
+ */
+const TRIAL_RULES: ReadonlySet<string> = new Set([
+  "overflow.content",
+  "contrast.text",
+  "layout.cell-alignment",
+  "menu.unreachable",
+  "list.cut",
+]);
 
 /** The severity of a rule: an override, else the rule's default, else its family's. */
 const severityOf = (
@@ -94,4 +112,4 @@ const severityOf = (
 const isAtLeast = (severity: Severity, threshold: Severity): boolean =>
   SEVERITIES.indexOf(severity) <= SEVERITIES.indexOf(threshold);
 
-export { isAtLeast, SEVERITIES, SEVERITY_LABELS, severityOf };
+export { isAtLeast, SEVERITIES, SEVERITY_LABELS, severityOf, TRIAL_RULES };

@@ -14,6 +14,9 @@ const DEFAULT_ALLOW: readonly (string | RegExp)[] = [
   "Hesabı kapalı",
   /^Hesap$/u,
   /^Kart$/u,
+  // A column of what was paid by card, and a laboratory test.
+  /^Kart \(TL\)$/u,
+  "Vitamin B12",
 ];
 
 export default DEFAULT_ALLOW;

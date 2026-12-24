@@ -6,10 +6,12 @@ import { renderContactSheet } from "../helpers/contact-sheet.helper";
 import { createFindingLog } from "../helpers/finding-log.helper";
 import { runImports } from "../helpers/imports.helper";
 import { recordProblems } from "../helpers/problems.helper";
-import { settle } from "../helpers/screen.helper";
+import { settleExpected } from "../helpers/expected.helper";
+import { reopen, settle } from "../helpers/screen.helper";
 import { sessionOf } from "../helpers/session.helper";
-import { isAtLeast, SEVERITIES } from "../helpers/severity.helper";
+import { isAtLeast, SEVERITIES, TRIAL_RULES } from "../helpers/severity.helper";
 import { runTasks } from "../helpers/tasks.helper";
+import { runLists } from "../helpers/trial.helper";
 import { declaredScreens, runEnter, runTour } from "../helpers/tour.helper";
 import { runTours } from "../helpers/tours.helper";
 import { runTyping } from "../helpers/typing.helper";
@@ -35,7 +37,7 @@ type RunOptions = {
   /**
    * The phases to run, always in this order. Default all: tour, typing (what is typed as a dialog
    * opens is kept, 3.18), buttons, tasks, tours (the guided tours, 3.4), imports (every import from
-   * a file, 3.15).
+   * a file, 3.15). `lists` (3.24: a list that is cut says so) is only run when named here.
    */
   checks?: CheckGroup[];
 };
@@ -88,6 +90,10 @@ const runQa = async (
     checks.includes("tour") || hasButtons
       ? await runTour(context, checks.includes("tour"))
       : [];
+  if (checks.includes("lists"))
+    await runLists(context, declaredScreens(context), (screen) =>
+      reopen(page, config, screen, context.baseUrl)
+    );
   // Typing writes nothing and needs the records its dialogs open on: an Enter, a press or a task
   // may use up the sample's only one. An import leaves records behind, so it comes after everything else.
   if (checks.includes("typing"))
@@ -98,7 +104,12 @@ const runQa = async (
   if (checks.includes("tours")) await runTours(context);
   if (checks.includes("imports")) await runImports(context);
 
-  const findings = context.log.list();
+  const all = settleExpected(
+    context.log,
+    config.routes,
+    checks.includes("tour")
+  );
+  const findings = all.filter(({ rule }) => !TRIAL_RULES.has(rule));
   const summary = Object.fromEntries(
     SEVERITIES.map((severity) => [
       severity,
@@ -118,6 +129,7 @@ const runQa = async (
     screens: context.screens,
     tasks,
     findings,
+    trial: all.filter(({ rule }) => TRIAL_RULES.has(rule)),
     failOn: config.failOn,
     exitCode: findings.some((finding) =>
       isAtLeast(finding.severity, config.failOn)

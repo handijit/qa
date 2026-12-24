@@ -8,6 +8,8 @@ import inspectFields from "../../lib/probes/inspect-fields";
 import type { FieldsInspection } from "../../lib/probes/inspect-fields";
 import inspectForm from "../../lib/probes/inspect-form";
 import type { FormProbe, FormReading } from "../../lib/probes/inspect-form";
+import inspectLook from "../../lib/probes/inspect-look";
+import type { LookIssue } from "../../lib/probes/inspect-look";
 import inspectMenus from "../../lib/probes/inspect-menus";
 import inspectNav from "../../lib/probes/inspect-nav";
 import type { NavInspection } from "../../lib/probes/inspect-nav";
@@ -86,6 +88,8 @@ type FakeScreen = {
   menuItems?: string[];
   /** The overlap probe's reading (default: nothing). */
   overlaps?: OverlapIssue[];
+  /** The look probe's reading (default: nothing). */
+  looks?: LookIssue[];
   /** The columns the cell probe names (default: none). */
   cells?: string[];
   /** The order probe's reading (default: nothing, no edges). */
@@ -370,6 +374,8 @@ class FakePage {
         this.screen().order ?? { issues: [], edges: null }) as R;
     if ((fn as unknown) === inspectOverlap)
       return (this.screen().overlaps ?? []) as R;
+    if ((fn as unknown) === inspectLook)
+      return (this.screen().looks ?? []) as R;
     if ((fn as unknown) === undeclaredCells)
       return (this.screen().cells ?? []) as R;
     if ((fn as unknown) === inspectMenus) {

@@ -26,6 +26,7 @@ import type { Widths } from "./order.helper";
 import { recordProblems } from "./problems.helper";
 import { inspect, reopen, settle } from "./screen.helper";
 import type { ScreenRef } from "./screen.helper";
+import { checkLook, checkNarrowMenu } from "./trial.helper";
 import { screensOf } from "./screens-of.helper";
 import { slugify } from "./slug.helper";
 
@@ -257,6 +258,11 @@ const tourScreen = async (
       viewport: sizeOf(viewport),
       theme,
     });
+    await checkLook(context, {
+      screen: screen.name,
+      viewport: sizeOf(viewport),
+      theme,
+    });
     await compareShot(context, shot, screen.name);
     record.shots.push(shot);
   }
@@ -330,7 +336,10 @@ const runTour = async (
     }
   }
   checkWidths(context, widths);
-  if (shoot) await checkBackHistory(context, toured);
+  if (shoot) {
+    await checkBackHistory(context, toured);
+    await checkNarrowMenu(context);
+  }
   return toured;
 };
 

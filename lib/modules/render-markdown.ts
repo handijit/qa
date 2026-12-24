@@ -53,14 +53,22 @@ const renderMarkdown = (report: QaReport): string => {
       );
     }
   }
-  for (const severity of SEVERITIES) {
-    const findings = report.findings.filter(
-      (finding) => finding.severity === severity
-    );
+  const { trial = [] } = report;
+  const sections = [
+    ...SEVERITIES.map(
+      (severity) =>
+        [
+          SEVERITY_LABELS[severity],
+          report.findings.filter((finding) => finding.severity === severity),
+        ] as const
+    ),
+    ["Denemedeki kurallar, sonucu değiştirmez", trial] as const,
+  ];
+  for (const [title, findings] of sections) {
     if (findings.length === 0) continue;
     lines.push(
       "",
-      `## ${SEVERITY_LABELS[severity]} (${findings.length})`,
+      `## ${title} (${findings.length})`,
       "",
       "| Ekran | Kural | Bulgu | Hedef | Nerede |",
       "| --- | --- | --- | --- | --- |"

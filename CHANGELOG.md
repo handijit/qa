@@ -7,6 +7,20 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.24.0] - 2026-12-24
+
+### Added
+
+- Rules on trial: new rules are reported apart (`trial`, "Denemedeki kurallar" in the Markdown) and have no say in the
+  result until their findings in the real programs are counted. The first five: `overflow.content` (the content pane
+  or a dialog slides sideways), `contrast.text` (4.5:1, large text 3:1), `layout.cell-alignment` (a column's title and
+  values share no edge), `menu.unreachable` (a menu item out of reach at 1024 px) and `list.cut`.
+- The `lists` check, run only when named: the program's lists are answered two rows long (`electronHooks`'
+  `limitLists`), and a list that does not say it is cut is `list.cut`.
+- `expect` on a route: the rules it breaks on purpose. One it no longer breaks is `tour.expected-missing`.
+- `leaveTo`: goes to a menu item from a form that may be filled in. `hasButtonRun`: whether a QA file presses every button.
+- mmHg, mg/dL, ng/mL, pg/mL, µIU/mL, mIU/L, "Vitamin B12" and "Kart (TL)" are free in every program.
+
 ## [3.23.1] - 2026-12-24
 
 ### Fixed

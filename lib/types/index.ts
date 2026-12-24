@@ -20,7 +20,9 @@ type CheckId =
   | "link"
   | "nav"
   | "form"
-  | "import";
+  | "import"
+  | "contrast"
+  | "list";
 
 /** A colour scheme the screens are checked in. */
 type Theme = "light" | "dark";
@@ -142,6 +144,12 @@ type RouteSpec = {
   tabs?: string[];
   /** The dialogs to open from this screen. */
   dialogs?: DialogSpec[];
+  /**
+   * 3.24: rules this screen, its tabs or dialogs are known to break, on purpose (a screen that shows a
+   * file's raw header: `["text.raw-key"]`). They are no findings; one that is not met any more is
+   * (`tour.expected-missing`), so the exception does not outlive its reason.
+   */
+  expect?: string[];
 };
 
 /** A scripted user task with a click budget (TASARIM.md section 12, görev testi). */
@@ -211,6 +219,21 @@ type AppSpec = {
    * `electronHooks` gives it.
    */
   pickFile?: (page: QaPage, path: string) => Promise<void>;
+  /**
+   * 3.24: for the `lists` phase: from now on the program's lists are answered at most `limit` rows long
+   * (`null`: as they are); returns the lists cut since the last call. `electronHooks` gives it.
+   */
+  limitLists?: (page: QaPage, limit: number | null) => Promise<CutList[]>;
+};
+
+/** A list answered shorter than it is. */
+type CutList = {
+  /** The channel that answered. */
+  channel: string;
+  /** The rows the page has. */
+  shown: number;
+  /** The rows there are. */
+  total: number;
 };
 
 /** A field of an import, as engine-kit's `transfer.import.kinds` answers it. */
@@ -320,6 +343,8 @@ type RuleSpec = {
    * history. Default `[data-qa-back]` (app-kit 6).
    */
   back?: string;
+  /** 3.24: the button that opens the menu of a narrow window. Default ui's "Bölümleri aç". */
+  menuOpener?: string;
   /** 3.8: a crumb trail, which carries no arrow. Default app-kit's and ui's crumbs. */
   crumb?: string;
   /** 3.11: the section list of Ayarlar. Default app-kit's. */
@@ -450,7 +475,8 @@ type QaConfig = {
 };
 
 /** A checks subset to run. */
-type CheckGroup = "tour" | "buttons" | "tasks" | "tours" | "imports" | "typing";
+type CheckGroup =
+  "tour" | "buttons" | "tasks" | "tours" | "imports" | "typing" | "lists";
 
 /** One screenshot of the tour. */
 type Shot = {
@@ -514,6 +540,11 @@ type QaReport = {
   tasks: TaskRecord[];
   /** Every finding, most severe first. */
   findings: Finding[];
+  /**
+   * 3.24: what the rules on trial found: new rules, counted in the real programs before they judge
+   * anything. Neither in `summary` nor in `exitCode`. An earlier version's report has none.
+   */
+  trial?: Finding[];
   /** The severity that fails the run. */
   failOn: Severity;
   /** 1 when a finding at or above `failOn` exists, else 0: pass it to `process.exit`. */
@@ -525,6 +556,7 @@ export type {
   ButtonSpec,
   CheckGroup,
   CheckId,
+  CutList,
   DialogSpec,
   DiffSpec,
   DiscoverSpec,

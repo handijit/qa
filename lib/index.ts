@@ -12,6 +12,8 @@ import type {
   QaElectronApp,
 } from "./modules/electron-hooks";
 import engineOf from "./modules/engine-of";
+import hasButtonRun from "./modules/has-button-run";
+import leaveTo from "./modules/leave-to";
 import keepScreenList from "./modules/keep-screen-list";
 import type { KeepOptions } from "./modules/keep-screen-list";
 import qaScopes from "./modules/qa-scopes";
@@ -27,6 +29,7 @@ import type {
   ButtonSpec,
   CheckGroup,
   CheckId,
+  CutList,
   DialogSpec,
   DiffSpec,
   DiscoverSpec,
@@ -75,8 +78,10 @@ export {
   defineQa,
   electronHooks,
   engineOf,
+  hasButtonRun,
   keepQaFolders,
   keepScreenList,
+  leaveTo,
   QA_LAUNCH_ARGS,
   qaFolder,
   qaLaunchEnv,
@@ -93,6 +98,7 @@ export type {
   ButtonSpec,
   CheckGroup,
   CheckId,
+  CutList,
   DialogSpec,
   DiffSpec,
   DiscoverSpec,
