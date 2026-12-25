@@ -541,6 +541,19 @@ describe("inspectOrder: row actions and a tab's own list", () => {
     ).toEqual([]);
     expect(found(panel(`<button>Yeni oda</button>${list}${list}`))).toEqual([]);
   });
+
+  test("should leave a button of what stands beside the list", () => {
+    const beside = (side: string): string =>
+      `<main><div class="panel"><section style="${CARD}">${list}</section>${side}</div></main>`;
+    const list = "<table><tbody><tr><td>Ekmek</td></tr></tbody></table>";
+    const add = `<section style="${CARD}"><button>Yeni müşteri</button></section>`;
+    expect(found(beside(`<aside>${add}</aside>`))).toEqual([]);
+    expect(found(beside(`<div role="complementary">${add}</div>`))).toEqual([]);
+    // A card of its own is no excuse for the list's button.
+    expect(found(beside(add))).toMatchObject([
+      { rule: "layout.panel-primary", target: 'button "Yeni müşteri"' },
+    ]);
+  });
 });
 
 describe("inspectOrder: the page's edges", () => {

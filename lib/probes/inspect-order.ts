@@ -760,7 +760,8 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
   }
 
   // 7. A small list in a page's tab (3.12): its "Yeni …" stands where every page has it, not in
-  // the list's card. A panel of several lists or of rules keeps each button beside its own.
+  // the list's card. A panel of several lists or of rules keeps each button beside its own, and what
+  // stands beside the list in an aside (a sale's customer, "Yeni müşteri") adds nothing to it.
   for (const panel of inside.filter((element) =>
     element.matches(options.listPanel)
   )) {
@@ -775,6 +776,7 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
     const add = buttons.find(
       (button) =>
         button.closest("table") === null &&
+        button.closest('aside, [role="complementary"]') === null &&
         /^Yeni |\sekle$/u.test(clean(button.textContent as string))
     );
     if (add !== undefined) {

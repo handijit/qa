@@ -5,11 +5,12 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [3.24.2] - 2026-12-25
 
 ### Fixed
 
 - `contrast.text`: a text inside a closed `<details>` is not judged; it keeps its box and its style, and nobody sees it.
+- `layout.panel-primary`: a "Yeni …" button in an aside beside the list (a sale's customer) is not the list's.
 
 ## [3.24.1] - 2026-12-24
 
