@@ -7,6 +7,10 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- `contrast.text`: a text inside a closed `<details>` is not judged; it keeps its box and its style, and nobody sees it.
+
 ## [3.24.1] - 2026-12-24
 
 ### Fixed

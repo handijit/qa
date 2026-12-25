@@ -63,6 +63,9 @@ const inspectLook = ({ content }: LookOptions): LookIssue[] => {
       width > 1 &&
       height > 1 &&
       styleOf(element).visibility !== "hidden" &&
+      // What a closed `<details>` holds keeps its box and its style, and is not drawn.
+      (typeof element.checkVisibility !== "function" ||
+        element.checkVisibility()) &&
       chainOf(element).every((node) => {
         const style = styleOf(node);
         return (

@@ -124,6 +124,17 @@ describe("inspectLook: faint text", () => {
     ]);
   });
 
+  test("should leave a text the browser does not draw, as in a closed details", () => {
+    const page = '<p style="color:rgb(160, 160, 160)">Kesin</p>';
+    // jsdom has no `checkVisibility`: the browser's answer is given here.
+    for (const isDrawn of [true, false]) {
+      Element.prototype.checkVisibility = () => isDrawn;
+      const issues = on("rgb(255, 255, 255)", page);
+      Reflect.deleteProperty(Element.prototype, "checkVisibility");
+      expect(issues).toHaveLength(isDrawn ? 1 : 0);
+    }
+  });
+
   test.each([
     ["a readable text", '<p style="color:rgb(90, 90, 90)">Yazı</p>'],
     [
