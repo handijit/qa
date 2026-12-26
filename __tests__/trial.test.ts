@@ -86,6 +86,24 @@ describe("rules on trial", () => {
   });
 });
 
+test("should name a column that leaves a held value unsaid", async () => {
+  const report = await run(
+    new FakePage({ Stok: { ...URLS, unsaid: ["Ürünler › Tür"] } }, "Stok", [
+      "Stok",
+    ])
+  );
+  expect(report.exitCode).toBe(0);
+  expect(report.trial).toEqual([
+    expect.objectContaining({
+      screen: "Stok",
+      check: "layout",
+      rule: "layout.unsaid-cells",
+      severity: "high",
+      target: "Ürünler › Tür",
+    }),
+  ]);
+});
+
 describe("the menu of a narrow window", () => {
   /** A window that shows `narrow` of its menu under 1100 px, and `behind` once its button is pressed. */
   const menuPage = (narrow: string[], behind: string[] | null) => {

@@ -5,6 +5,13 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.25.0] - 2026-12-26
+
+### Added
+
+- On trial, `layout.unsaid-cells`: a cell that reads as empty ("Seçin", "–") though its row holds a value, by the mark
+  ui's editable cells carry (4.26). `unsaidCells(root)` is the same reading for an engine's own jsdom test.
+
 ## [3.24.2] - 2026-12-25
 
 ### Fixed

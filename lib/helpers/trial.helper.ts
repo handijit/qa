@@ -1,5 +1,6 @@
 import inspectLook from "../probes/inspect-look";
 import type { LookIssue } from "../probes/inspect-look";
+import unsaidCells from "../probes/unsaid-cells";
 import type { CheckId, Place } from "../types";
 import type { RunContext } from "../types/run-context";
 import { inspect, settle } from "./screen.helper";
@@ -26,6 +27,15 @@ const checkLook = async (context: RunContext, place: Place): Promise<void> => {
       message: MESSAGES[rule],
       target,
       detail,
+    });
+  for (const target of await page.evaluate(unsaidCells, undefined))
+    log.add({
+      ...place,
+      check: "layout",
+      rule: "layout.unsaid-cells",
+      message:
+        'Hücre boş görünüyor ("Seçin" ya da "–"), oysa kaydın bu alanda değeri var: sütun değerin adını yazmıyor',
+      target,
     });
 };
 

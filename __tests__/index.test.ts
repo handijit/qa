@@ -25,6 +25,7 @@ const EXPECTED_EXPORTS = [
   "scanText",
   "SETTINGS_NAMES",
   "undeclaredCells",
+  "unsaidCells",
 ] as const;
 
 describe("public entry point", () => {

@@ -70,6 +70,7 @@ const DEFAULTS: Record<string, Severity> = {
   "layout.panel-primary": "medium",
   "layout.title-size": "medium",
   "layout.cell-alignment": "medium",
+  "layout.unsaid-cells": "high",
   "overflow.content": "medium",
   contrast: "medium",
   "menu.unreachable": "high",
@@ -89,6 +90,7 @@ const TRIAL_RULES: ReadonlySet<string> = new Set([
   "overflow.content",
   "contrast.text",
   "layout.cell-alignment",
+  "layout.unsaid-cells",
   "menu.unreachable",
   "list.cut",
 ]);
