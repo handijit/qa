@@ -626,7 +626,8 @@ describe("runQa: the tour", () => {
       { routes: [{ name: "Takılı", open: async () => undefined }] },
       ["tour"]
     );
-    expect(fake.pressed).toEqual(["Escape", "Escape", "Escape", "Escape"]);
+    // Four times by the tour, and four by the look at the narrow window's menu.
+    expect(fake.pressed).toEqual(Array(8).fill("Escape"));
   });
 
   test("should tour the menu's items when no routes are given, then the links found", async () => {
