@@ -145,6 +145,39 @@ describe("the menu of a narrow window", () => {
         .map(({ target }) => target)
     ).toEqual(missing);
   });
+
+  test("should close the dialog the tour ended on first", async () => {
+    const { fake, setViewport } = menuPage([], ["Kasa", "Ürünler"]);
+    fake.screens["Tahsilat"] = { url: "app://x/#/a", escapeTo: "Kasa" };
+    const page = asPage(fake);
+    const { locator } = page;
+    // Behind an open dialog the menu's button takes no click.
+    page.locator = (selector) => {
+      const found = locator(selector);
+      return selector.includes("Bölümleri aç") && fake.current === "Tahsilat"
+        ? {
+            ...found,
+            click: async () => {
+              throw new Error("Timeout: a dialog intercepts the click");
+            },
+          }
+        : found;
+    };
+    const report = await run(fake, {
+      app: { setViewport },
+      routes: [
+        {
+          name: "Tahsilat",
+          open: async () => {
+            fake.current = "Tahsilat";
+          },
+        },
+      ],
+    });
+    expect(
+      report.trial?.filter(({ rule }) => rule === "menu.unreachable")
+    ).toEqual([]);
+  });
 });
 
 describe("the lists check", () => {

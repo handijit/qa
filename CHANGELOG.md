@@ -12,6 +12,11 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - On trial, `layout.unsaid-cells`: a cell that reads as empty ("Seçin", "–") though its row holds a value, by the mark
   ui's editable cells carry (4.26). `unsaidCells(root)` is the same reading for an engine's own jsdom test.
 
+### Fixed
+
+- `menu.unreachable`: the dialog the tour ended on is closed before the narrow window's menu is looked for; every item
+  was reported while one covered the menu's button.
+
 ## [3.24.2] - 2026-12-25
 
 ### Fixed

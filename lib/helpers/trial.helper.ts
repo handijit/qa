@@ -3,7 +3,7 @@ import type { LookIssue } from "../probes/inspect-look";
 import unsaidCells from "../probes/unsaid-cells";
 import type { CheckId, Place } from "../types";
 import type { RunContext } from "../types/run-context";
-import { inspect, settle } from "./screen.helper";
+import { dismissDialogs, inspect, settle } from "./screen.helper";
 import type { ScreenRef } from "./screen.helper";
 
 const MESSAGES: Record<LookIssue["rule"], string> = {
@@ -49,6 +49,8 @@ const NARROW = { width: 1024, height: 768 };
 const checkNarrowMenu = async (context: RunContext): Promise<void> => {
   const { page, config, log } = context;
   if (config.app.surface !== "desktop") return;
+  // The tour may end on an open dialog, and nothing behind one can be pressed.
+  await dismissDialogs(page, config);
   const labels = async (): Promise<string[]> =>
     (await inspect(page, config)).menu.map(({ label }) => label);
   const wide = await labels();
