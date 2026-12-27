@@ -235,8 +235,7 @@ const inspectLook = ({ content }: LookOptions): LookIssue[] => {
         };
   };
   const isPainted = (node: Element): boolean =>
-    (colourOf(getComputedStyle(node).backgroundColor || "transparent")?.[3] ??
-      1) > 0;
+    (colourOf(getComputedStyle(node).backgroundColor)?.[3] ?? 1) > 0;
   /**
    * A cell's letters alone, all that is drawn in it (a sort arrow), and each painted frame on its own (a badge in an
    * editable cell, whose button reaches past it without being seen).

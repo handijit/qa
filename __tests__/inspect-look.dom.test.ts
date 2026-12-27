@@ -249,6 +249,11 @@ describe("inspectLook: a crooked column", () => {
   test.each([
     ["a painted badge", "background-color: rgb(255, 240, 220)", []],
     [
+      "a badge in a colour it cannot read",
+      "background-color: oklch(0.9 0.05 80)",
+      [],
+    ],
+    [
       "a frame nobody sees",
       "",
       [{ rule: "layout.cell-alignment", target: '"Durum"', detail: "1 sütun" }],
