@@ -16,6 +16,8 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - `menu.unreachable`: the dialog the tour ended on is closed before the narrow window's menu is looked for; every item
   was reported while one covered the menu's button.
+- `layout.cell-alignment`: a painted badge in an editable cell is judged by its own frame, not by the button around it
+  that nobody sees.
 
 ## [3.24.2] - 2026-12-25
 

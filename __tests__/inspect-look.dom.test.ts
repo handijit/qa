@@ -246,6 +246,23 @@ describe("inspectLook: a crooked column", () => {
     ).toEqual([]);
   });
 
+  test.each([
+    ["a painted badge", "background-color: rgb(255, 240, 220)", []],
+    [
+      "a frame nobody sees",
+      "",
+      [{ rule: "layout.cell-alignment", target: '"Durum"', detail: "1 sütun" }],
+    ],
+  ])(
+    "should look for %s inside an editable cell's button",
+    (_, style, found) => {
+      expect(
+        inspect(`<table><thead><tr><th data-ink="100 40">Durum</th></tr></thead>
+        <tbody><tr><td data-box="80 220"><button data-box="88 200"><span style="${style}" data-box="100 90" data-ink="120 30">Açık</span></button></td></tr></tbody></table>`)
+      ).toEqual(found);
+    }
+  );
+
   test("should not judge letters that are drawn nowhere", () => {
     expect(table("0 0", "110 80")).toEqual([]);
   });

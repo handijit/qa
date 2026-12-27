@@ -234,7 +234,13 @@ const inspectLook = ({ content }: LookOptions): LookIssue[] => {
           right: Math.max(...drawn.map(({ right }) => right)),
         };
   };
-  /** A cell's letters alone, and all that is drawn in it (a sort arrow, a badge's frame). */
+  const isPainted = (node: Element): boolean =>
+    (colourOf(getComputedStyle(node).backgroundColor || "transparent")?.[3] ??
+      1) > 0;
+  /**
+   * A cell's letters alone, all that is drawn in it (a sort arrow), and each painted frame on its own (a badge in an
+   * editable cell, whose button reaches past it without being seen).
+   */
   const readingsOf = (cell: Element): Edges[] => {
     const inside = [cell, ...Array.from(cell.querySelectorAll("*"))].filter(
       isShown
@@ -245,15 +251,18 @@ const inspectLook = ({ content }: LookOptions): LookIssue[] => {
       return Array.from(range.getClientRects());
     });
     if (letters.length === 0) return [];
-    const boxes = inside
-      .filter(
-        (node) =>
-          node !== cell && node.matches("svg, img, button, input, span, a")
-      )
-      .map((node) => node.getBoundingClientRect());
-    return [edgesOf(letters), edgesOf([...letters, ...boxes])].filter(
-      (edges) => edges !== null
+    const framed = inside.filter(
+      (node) =>
+        node !== cell && node.matches("svg, img, button, input, span, a")
     );
+    const boxOf = (node: Element): DOMRect => node.getBoundingClientRect();
+    return [
+      letters,
+      [...letters, ...framed.map(boxOf)],
+      ...framed.filter(isPainted).map((node) => [boxOf(node)]),
+    ]
+      .map(edgesOf)
+      .filter((edges) => edges !== null);
   };
   const isStraight = (a: Edges, b: Edges): boolean =>
     Math.min(
