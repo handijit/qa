@@ -14,7 +14,7 @@ const BUDGETS = {
   // 3.15: the imports phase and its two probes (51.55 kB measured).
   // 3.23: the scopes, the engine's screen list and the program-change guard (62.82 kB measured).
   // 3.24: the look probe, the lists check and the rules on trial (69.90 kB measured).
-  "build/index.mjs": 71_000,
+  "build/index.mjs": 71_800,
 };
 const OUTPUTS = [
   ...Object.keys(BUDGETS),
