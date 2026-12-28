@@ -1,7 +1,5 @@
+import { LEAVE_BUTTON } from "../helpers/leave-button.helper";
 import type { QaPage } from "../types";
-
-/** The button that leaves a form that was filled in. */
-const LEAVE = "role=button[name=/^Kaydetmeden (devam et|çık)$/] >> nth=0";
 
 /**
  * Goes to a menu item, also from a form that may be filled in (3.24): its "kaydedilmedi" question is
@@ -22,7 +20,7 @@ const leaveTo = async (
       }),
     undefined
   );
-  const leave = page.locator(LEAVE);
+  const leave = page.locator(LEAVE_BUTTON);
   if ((await leave.count()) > 0) await leave.click();
 };
 

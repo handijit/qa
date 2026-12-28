@@ -5,6 +5,13 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.26.1] - 2026-12-29
+
+### Fixed
+
+- The imports phase and `leaveTo` know the leave button by its name since app-kit 8.29 ("Sil ve çık"). The question stayed
+  open and every import after the first failed. A wizard that is not left is a finding that says so.
+
 ## [3.26.0] - 2026-12-28
 
 ### Added

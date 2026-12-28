@@ -70,6 +70,8 @@ type Fault = {
   silentUndo?: boolean;
   /** Leaving the wizard asks nothing. */
   asksNothing?: boolean;
+  /** Leaving the wizard asks by a button nobody knows. */
+  asksOtherwise?: boolean;
   /** A notice that comes back each time it is closed. */
   manyNotices?: boolean;
   /** A record taken back stays in its list, and this is what its row says. */
@@ -158,7 +160,7 @@ const program = (fault: Fault = {}, kinds: unknown = [PEOPLE, GOODS]) => {
       ...known,
       count: async () =>
         selector.includes("Kaydetmeden")
-          ? fault.asksNothing === true
+          ? fault.asksNothing === true || fault.asksOtherwise === true
             ? 0
             : 1
           : selector.includes("toast__close")
@@ -177,7 +179,12 @@ const program = (fault: Fault = {}, kinds: unknown = [PEOPLE, GOODS]) => {
         if (selector.startsWith("[data-chip-value"))
           return void seen.chips.push(selector);
         if (selector.includes("[data-qa-native]")) return undefined;
-        if (selector.includes("Kaydetmeden")) return void (seen.left += 1);
+        if (selector.includes("Kaydetmeden")) {
+          step = -1;
+          return void (seen.left += 1);
+        }
+        if (selector.startsWith("[data-qa-menu") && fault.asksNothing === true)
+          step = -1;
         if (selector.includes(".hd-wizard__footer")) return forward();
         if (selector.includes("toast__close")) {
           notices = [];
@@ -399,6 +406,8 @@ describe("runQa: the imports", () => {
     const quiet = program({ refuseAt: 0, asksNothing: true }, [PEOPLE]);
     await run(quiet);
     expect(quiet.seen.left).toBe(0);
+    const other = program({ asksOtherwise: true }, [PEOPLE]);
+    expect((await run(other))[0]).toContain("çıkış sorusunun düğmesi");
     const bare = program({ refuseAt: 0, noMenu: true }, [PEOPLE]);
     expect(await run(bare)).toHaveLength(2);
     expect(bare.page.current).toBe("Aktar");

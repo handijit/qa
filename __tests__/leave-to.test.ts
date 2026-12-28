@@ -34,6 +34,8 @@ describe("leaveTo", () => {
       expect(frame).toHaveBeenCalledTimes(2);
       expect(pressed[0]).toBe('role=link[name="Stok"s] >> nth=0');
       expect(pressed).toHaveLength(count);
+      // app-kit's words of today and those before 8.29.
+      if (asked) expect(pressed[1]).toContain("Sil ve çık|Kaydetmeden");
     }
   );
 });

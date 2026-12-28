@@ -9,6 +9,7 @@ import type { ImportKindSpec, ImportsSpec, QaPage } from "../types";
 import type { RunContext } from "../types/run-context";
 import { IMPORT_FORMATS, writeImportFile } from "./import-file.helper";
 import type { ImportFormat } from "./import-file.helper";
+import { LEAVE_BUTTON } from "./leave-button.helper";
 import { recordProblems } from "./problems.helper";
 import {
   closeNotices,
@@ -30,9 +31,6 @@ const FORWARD = `${WIZARD} .hd-wizard__footer > button`;
 const PICK = `${WIZARD} [data-qa-native]`;
 const UNDO = '[role="status"]:has-text("aktar") button:has-text("Geri al")';
 const SEARCH = 'main input[type="search"], main [role="searchbox"]';
-
-/** app-kit's question before what was entered is dropped, and its "leave" button. */
-const LEAVE = 'dialog[open] button:has-text("Kaydetmeden devam et")';
 
 /** An import that did not get to its end: the rule and what the user would have seen. */
 class ImportStop extends Error {
@@ -102,8 +100,14 @@ const leaveImport = async ({ page, config }: RunContext): Promise<void> => {
   else if (step >= 0 && (await inspect(page, config)).menu.length > 0) {
     await page.locator('[data-qa-menu="0"]').click(CLICK);
     await settle(page);
-    if ((await page.locator(LEAVE).count()) > 0)
-      await page.locator(LEAVE).click(CLICK);
+    if ((await page.locator(LEAVE_BUTTON).count()) > 0)
+      await page.locator(LEAVE_BUTTON).click(CLICK);
+    // A question left open stands over every import that follows.
+    if ((await readUntil(page, "", (state) => state.step < 0)).step >= 0)
+      throw new ImportStop(
+        "import.failed",
+        "İçe aktarma ekranından çıkılamadı: çıkış sorusunun düğmesi bulunamadı"
+      );
   }
   await settle(page);
 };
