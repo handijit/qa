@@ -16,6 +16,7 @@ const electron = (isMac = true) => {
     /** The system's own answer: whether a person can give the window the focus. */
     isOpenToPerson = true;
     readonly setIgnoreMouseEvents = vi.fn();
+    readonly setOpacity = vi.fn();
     readonly webContents = { setBackgroundThrottling: vi.fn() };
     show(): void {
       taken("show");
@@ -74,6 +75,8 @@ describe("the quiet start of a program under test (3.20.3)", () => {
     expect(policy).toHaveBeenCalledWith("accessory");
     expect(window.isOpenToPerson).toBe(false);
     expect(window.setIgnoreMouseEvents).toHaveBeenCalledWith(true);
+    // Shown without the focus it would still open over the person's own window.
+    expect(window.setOpacity).toHaveBeenCalledWith(0);
     // Covered by the person's own window it is drawn on: a test must not wait for it.
     expect(window.webContents.setBackgroundThrottling).toHaveBeenCalledWith(
       false

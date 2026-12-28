@@ -202,7 +202,7 @@ const report = await runQa(page, qa, { out: "qa-report" });
 ```
 
 `QA_LAUNCH_ARGS` stand before the program's folder: they load the quiet start (3.20.3), which opens the
-program's windows without the focus and passes a person's keys and clicks by, so the computer can be used
+program's windows without the focus, fully transparent (3.25.1), and passes a person's keys and clicks by, so the computer can be used
 while the gates run. Playwright's own keys and clicks, and what the program asks of its windows, work as if
 the window had the focus.
 

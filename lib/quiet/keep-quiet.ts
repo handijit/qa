@@ -6,6 +6,7 @@ type QuietWindow = {
   isFocusable: () => boolean;
   setFocusable: (isFocusable: boolean) => void;
   setIgnoreMouseEvents: (isIgnored: boolean) => void;
+  setOpacity: (opacity: number) => void;
   readonly webContents: {
     setBackgroundThrottling: (isAllowed: boolean) => void;
   };
@@ -31,8 +32,8 @@ type QuietElectron = {
 
 /**
  * 3.20.3: a program under test leaves the computer to the person who works on it. Its windows open
- * without the focus, take neither a key nor a click of the person, and draw on while another
- * program covers them; Playwright's own keys and clicks reach the page past all of it. What the
+ * without the focus and unseen (3.25.1: fully transparent, or each would open over the person's own
+ * window), take neither a key nor a click of the person, and draw on while another program covers them; Playwright's own keys and clicks reach the page past all of it. What the
  * program asks of its windows is answered as if they had the focus.
  */
 const keepQuiet = ({ app, BrowserWindow }: QuietElectron): void => {
@@ -77,6 +78,7 @@ const keepQuiet = ({ app, BrowserWindow }: QuietElectron): void => {
     isOpenToFocus.set(window, isFocusable.call(window));
     setFocusable.call(window, false);
     window.setIgnoreMouseEvents(true);
+    window.setOpacity(0);
     window.webContents.setBackgroundThrottling(false);
   });
 };
