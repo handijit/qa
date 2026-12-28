@@ -133,6 +133,8 @@ const KEPT = `
     <textarea aria-label="Not"></textarea>
     <button role="combobox" data-search aria-label="Kişi">Seçin</button>
     <button aria-haspopup="listbox" aria-label="Tür">Seçin</button>
+    <input role="combobox" aria-label="Usta">
+    <input role="combobox" readonly aria-label="Renk">
   </div>`;
 
 describe("runTyping", () => {
@@ -140,9 +142,9 @@ describe("runTyping", () => {
     const reset = vi.fn(async () => undefined);
     const { findings, opened } = await run(KEPT, { reset });
     expect(findings).toEqual([]);
-    // Seven: five fields, the searched list and the one with nothing to type in.
-    expect(opened).toBe(7);
-    expect(reset).toHaveBeenCalledTimes(7);
+    // Eight: five fields, both kinds of searched list and the one with nothing to type in.
+    expect(opened).toBe(8);
+    expect(reset).toHaveBeenCalledTimes(8);
     expect(MessagePort.prototype.postMessage).toBe(post);
   });
 
@@ -271,6 +273,37 @@ describe("inspectTyping", () => {
         except: "#x",
       })
     ).toEqual({ count: 1, kind: "text", label: "Ad" });
+  });
+
+  test("should type in the box of a list itself where that is the search field", async () => {
+    document.body.innerHTML = `<div role="dialog"><input role="combobox" aria-label="Usta"></div>`;
+    const box = document.querySelector("input");
+    const pressed = vi.fn();
+    box?.addEventListener("click", pressed);
+    expect(
+      await inspectTyping({
+        action: "focus",
+        index: 0,
+        waitMs: 0,
+        except: "#x",
+      })
+    ).toEqual({ count: 1, kind: "list", label: "Usta" });
+    expect(document.activeElement).toBe(box);
+    expect(pressed).not.toHaveBeenCalled();
+  });
+
+  test("should tell a list's box whose letters are drawn over", async () => {
+    const { findings } = await run(
+      `<div role="dialog"><input role="combobox" aria-label="Usta"></div>`,
+      {
+        after: (field, isHeld) => {
+          if (isHeld) field.value = field.value.slice(1);
+        },
+      }
+    );
+    expect(findings).toMatchObject([
+      { rule: "form.lost-typing", target: "Usta" },
+    ]);
   });
 
   test("should read the field focused last", async () => {

@@ -5,6 +5,13 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.26.0] - 2026-12-28
+
+### Added
+
+- The typing phase types in a searched list whose box is the search field itself (`input[role=combobox]`, ui 4.32). It
+  was in neither of the phase's lists, so such a field went untried. A list opened by a button is typed in as before.
+
 ## [3.25.2] - 2026-12-28
 
 ### Fixed

@@ -33,7 +33,9 @@ const inspectTyping = async (
   const MARK = "data-qa-typing";
   const FIELDS =
     "input:not([type=checkbox], [type=radio], [type=file], [type=color], [type=range], [type=hidden], [type=button], [type=submit], [type=month], [type=week], [role=combobox]), textarea";
+  // A list that opens a search field of its own, and one whose box is typed in itself (ui 4.32).
   const LISTS = "button[role=combobox], button[aria-haspopup=listbox]";
+  const TYPED_LISTS = "input[role=combobox]";
   const holder = window as Holder;
   const wait = (ms: number): Promise<void> =>
     new Promise((done) => setTimeout(done, ms));
@@ -76,7 +78,9 @@ const inspectTyping = async (
       .filter((element) => isShown(element) && !element.matches(except))
       .at(-1);
     return Array.from(
-      dialog?.querySelectorAll<HTMLElement>(`${FIELDS}, ${LISTS}`) ?? []
+      dialog?.querySelectorAll<HTMLElement>(
+        `${FIELDS}, ${LISTS}, ${TYPED_LISTS}`
+      ) ?? []
     ).filter(
       (element) =>
         isShown(element) &&
@@ -127,6 +131,8 @@ const inspectTyping = async (
   }
   field.setAttribute(MARK, "");
   field.focus();
+  if (field.matches(TYPED_LISTS))
+    return { count: fields.length, kind: "list", label };
   const type = field.getAttribute("type");
   return {
     count: fields.length,
