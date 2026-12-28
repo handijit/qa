@@ -5,6 +5,13 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.25.2] - 2026-12-28
+
+### Fixed
+
+- Closing a form the run had filled saved it: since ui 4.30 the discard question's main button is "Kaydet ve kapat".
+  The button that drops what was typed is pressed by its name; a question without it is answered as before.
+
 ## [3.25.1] - 2026-12-28
 
 ### Fixed

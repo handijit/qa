@@ -1468,35 +1468,39 @@ describe("runQa: the every-button sentinel", () => {
   }, 20_000);
 
   // 3.4.2, from oto-servis: a dirty form's discard question kept its dialog open against Escape.
-  test("should answer a dirty form's discard question by its confirm when closing dialogs", async () => {
-    const fake = new FakePage(
-      {
-        Liste: {
-          url: "app://x/#/l",
-          controls: { "Kalem ekle": { go: "Soru" } },
-        },
-        Soru: { url: "app://x/#/l", escapeTo: "Liste", asksDiscard: true },
-        Diğer: { url: "app://x/#/d" },
-      },
-      "Liste"
-    );
-    const report = await run(
-      fake,
-      {
-        routes: ["Soru", "Diğer"].map((name) => ({
-          name,
-          open: async () => {
-            fake.current = name;
+  // 3.25.2: since ui 4.30 the main button is "Kaydet ve kapat", and the closer saved a form it had filled.
+  test.each([true, "or-save"] as const)(
+    "should answer a dirty form's discard question by its confirm when closing dialogs (%s)",
+    async (asksDiscard) => {
+      const fake = new FakePage(
+        {
+          Liste: {
+            url: "app://x/#/l",
+            controls: { "Kalem ekle": { go: "Soru" } },
           },
-        })),
-      },
-      ["tour"]
-    );
-    // Closing Soru before Diğer answered its question once, with no Escape spent on it.
-    expect(fake.clicked).toEqual(["discard"]);
-    expect(fake.pressed).toEqual([]);
-    expect(rules(report)).toEqual([]);
-  });
+          Soru: { url: "app://x/#/l", escapeTo: "Liste", asksDiscard },
+          Diğer: { url: "app://x/#/d" },
+        },
+        "Liste"
+      );
+      const report = await run(
+        fake,
+        {
+          routes: ["Soru", "Diğer"].map((name) => ({
+            name,
+            open: async () => {
+              fake.current = name;
+            },
+          })),
+        },
+        ["tour"]
+      );
+      // Closing Soru before Diğer answered its question once, with no Escape spent on it.
+      expect(fake.clicked).toEqual(["discard"]);
+      expect(fake.pressed).toEqual([]);
+      expect(rules(report)).toEqual([]);
+    }
+  );
 
   // A flaky gate (reference "Can Yıldız", oto-servis "Tedarikçi siparişleri"):
   // under load a list's data arrived after the reading, the rows were drawn anew, the tagged

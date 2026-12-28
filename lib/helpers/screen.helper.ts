@@ -118,6 +118,9 @@ const openWith = async (
   await settle(page);
 };
 
+/** The button of ui's discard question that drops what was typed (its `FORM_DISCARD_CONFIRM_TEST_ID`). */
+const DISCARD = '[data-testid="ui-form-discard-confirm"]';
+
 /** Closes open dialogs with Escape (a "discard changes?" question takes another one). */
 const dismissDialogs = async (
   page: QaPage,
@@ -127,10 +130,17 @@ const dismissDialogs = async (
   for (let tries = 0; tries < ESCAPES; tries += 1) {
     if (!(await inspect(page, config)).hasDialog) return;
     // A dirty form asks "Değişiklikler kaydedilmesin mi?"; Escape there keeps editing (as it
-    // should for a person), so the closer answers it by its confirm (3.4.2).
+    // should for a person), so the closer answers it by its confirm (3.4.2). Since ui 4.30 the main
+    // button may be "Kaydet ve kapat": the one that drops is named, and the main one is pressed
+    // only in a question without it.
     if (await page.evaluate(isShown, discard)) {
+      const named = `${discard} ${DISCARD}`;
       await page
-        .locator(`${discard} [class*="ui-button--primary"]`)
+        .locator(
+          (await page.evaluate(isShown, named))
+            ? named
+            : `${discard} [class*="ui-button--primary"]`
+        )
         .click(CLICK);
     } else {
       await page.keyboard.press("Escape");

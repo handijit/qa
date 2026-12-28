@@ -351,7 +351,8 @@ type RuleSpec = {
   settings?: string;
   /**
    * 3.4.2: the "discard changes?" question of a dirty form (ui's `FORM_DISCARD_TEST_ID`); closing
-   * dialogs answers it by its primary button. Default `[data-testid="ui-form-discard"]`.
+   * dialogs answers it by the button that drops what was typed (ui's
+   * `FORM_DISCARD_CONFIRM_TEST_ID`), else by its primary button. Default `[data-testid="ui-form-discard"]`.
    */
   discardDialog?: string;
 };

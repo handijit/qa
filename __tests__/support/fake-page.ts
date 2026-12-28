@@ -81,8 +81,11 @@ type FakeScreen = {
   vanishOnRedraw?: string[];
   /** Controls that stand in a notice. */
   notices?: string[];
-  /** A dirty form's discard question is open: Escape keeps it, its confirm goes to `escapeTo`. */
-  asksDiscard?: boolean;
+  /**
+   * A dirty form's discard question is open: Escape keeps it, its confirm goes to `escapeTo`. With
+   * "or-save" its main button saves instead (ui 4.30).
+   */
+  asksDiscard?: boolean | "or-save";
   /** Guided tours this screen lists (3.4): each one's steps and the missing ones per step. */
   tours?: Record<string, FakeTour>;
   /** The left menu's items as the tour check reads them (3.21). */
@@ -342,7 +345,12 @@ class FakePage {
       const label = this.labelAt(String(arg));
       if (label !== undefined)
         return (!this.gone.has(label) && !this.hidden.has(label)) as R;
-      return (this.screen().asksDiscard ?? false) as R;
+      const asks = this.screen().asksDiscard ?? false;
+      return (
+        String(arg).includes("discard-confirm")
+          ? asks === "or-save"
+          : asks !== false
+      ) as R;
     }
     if ((fn as unknown) === inspectTours) {
       const tours = this.screen().tours ?? {};
@@ -476,7 +484,7 @@ class FakePage {
       if (
         key === "Escape" &&
         back !== undefined &&
-        this.screen().asksDiscard !== true
+        (this.screen().asksDiscard ?? false) === false
       )
         this.current = back;
     },
@@ -535,7 +543,10 @@ class FakePage {
         return;
       }
       if (selector.includes("ui-form-discard")) {
-        this.clicked.push("discard");
+        const isSave =
+          this.screen().asksDiscard === "or-save" &&
+          !selector.includes("discard-confirm");
+        this.clicked.push(isSave ? "save" : "discard");
         this.current = this.screen().escapeTo as string;
         return;
       }
