@@ -31,6 +31,8 @@ import inspectPage from "../../lib/probes/inspect-page";
 import type { PageInspection } from "../../lib/probes/inspect-page";
 import settlePage from "../../lib/probes/settle-page";
 import watchMutations from "../../lib/probes/watch-mutations";
+import watchTabs from "../../lib/probes/watch-tabs";
+import type { TabsIssue, TabsWatch } from "../../lib/probes/watch-tabs";
 import type { QaLocator, QaPage, Viewport } from "../../lib/types";
 
 /** What a click on a control does. */
@@ -60,6 +62,10 @@ type FakeScreen = {
   /** Labels of the controls that start a guided tour. */
   tourCards?: string[];
   tabs?: Record<string, string>;
+  /** What pressing the tabs one after another finds; "fail": the page is another by then. */
+  tabMoves?: TabsIssue[] | "fail";
+  /** Where the search of the top bar stands. */
+  search?: TabsWatch["search"];
   /** Toggles by label: their state persists, as a saved setting does. */
   toggles?: Record<string, FakeToggle>;
   /**
@@ -397,6 +403,14 @@ class FakePage {
       return {
         count: menus?.items.length ?? 0,
         hasVisiblePrint: menus?.print ?? false,
+      } as R;
+    }
+    if ((fn as unknown) === watchTabs) {
+      const { tabMoves = [], search = null } = this.screen();
+      if (tabMoves === "fail") throw new Error("Execution context destroyed");
+      return {
+        issues: (arg as { from: number }).from === 0 ? tabMoves : [],
+        search,
       } as R;
     }
     if ((fn as unknown) === countInput) return undefined as R;

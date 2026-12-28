@@ -314,3 +314,58 @@ describe("runQa: dates and numbers (3.9)", () => {
     expect(QA_LAUNCH_ARGS[0]).toBe("--lang=tr-TR");
   });
 });
+
+describe("runQa: the strip of tabs stands still (3.27)", () => {
+  test("a strip that moves and a count that goes are findings, once a run", async () => {
+    const fake = new FakePage(
+      {
+        Bugün: { url: "app://x/#/", tabMoves: "fail" },
+        Kasa: { url: "app://x/#/k", search: { x: 330, w: 320 } },
+        Raporlar: { url: "app://x/#/r", search: { x: 330.4, w: 320 } },
+        Müşteriler: {
+          url: "app://x/#/m",
+          search: { x: 412, w: 320 },
+          tabs: { Borçlu: "Borçlular" },
+          tabMoves: [
+            {
+              rule: "layout.tabs-move",
+              target: "Borçlu",
+              detail: '"Tümü" yatay 20 → 75 px',
+            },
+            { rule: "layout.tab-count", target: "Borçlu", detail: "Tümü" },
+          ],
+        },
+        Borçlular: { url: "app://x/#/b" },
+      },
+      "Bugün",
+      ["Bugün", "Kasa", "Raporlar", "Müşteriler"]
+    );
+    const report = await run(fake, {
+      routes: [
+        { name: "Bugün", open: { menu: "Bugün" } },
+        { name: "Kasa", open: { menu: "Kasa" } },
+        { name: "Raporlar", open: { menu: "Raporlar" } },
+        {
+          name: "Müşteriler",
+          open: { menu: "Müşteriler" },
+          tabs: ["Borçlu"],
+          dialogs: [{ name: "Yeni", open: () => Promise.resolve() }],
+        },
+      ],
+      themes: ["light", "dark"],
+    });
+    expect(
+      report.findings.filter(({ rule }) =>
+        /^layout\.(?:tab|search)/u.test(rule)
+      )
+    ).toMatchObject([
+      { screen: "Müşteriler", severity: "high", target: "Borçlu" },
+      { screen: "Müşteriler", severity: "high", detail: "Tümü" },
+      {
+        screen: "Müşteriler",
+        rule: "layout.search-moves",
+        detail: "Kasa: 330/320, burada 412/320 px",
+      },
+    ]);
+  });
+});

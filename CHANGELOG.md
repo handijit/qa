@@ -5,6 +5,17 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- The strip of tabs is watched while every tab of every screen is pressed, once a run, from the first frame after the
+  press: `layout.tabs-move` (the strip or a tab moves or changes width; a strip that slides to its chosen tab is no
+  move) and `layout.tab-count` (a known count goes while the new one is read).
+- The frame of app-kit 8.34 is read with it: `layout.search-moves` (the search in the top bar moves, changes width or
+  goes, on a press or from one screen to the next), `layout.second-scroll` (`main` scrolls beside the pane inside it)
+  and `layout.pane-gap` (the pane that scrolls does not end where the figures at the foot begin).
+
 ## [3.26.1] - 2026-12-29
 
 ### Fixed

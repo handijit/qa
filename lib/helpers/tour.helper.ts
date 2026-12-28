@@ -29,6 +29,8 @@ import type { ScreenRef } from "./screen.helper";
 import { checkLook, checkNarrowMenu } from "./trial.helper";
 import { screensOf } from "./screens-of.helper";
 import { slugify } from "./slug.helper";
+import { checkTabs } from "./tabs.helper";
+import type { SearchPlaces } from "./tabs.helper";
 
 /** The shell's findings (menu, bottom bar) belong to no single screen. */
 const SHELL = "Kabuk";
@@ -199,7 +201,8 @@ const tourScreen = async (
   screen: ScreenRef,
   files: Set<string>,
   shoot: boolean,
-  widths: Widths
+  widths: Widths,
+  places: SearchPlaces
 ): Promise<PageInspection | null> => {
   const { page, config } = context;
   try {
@@ -272,6 +275,7 @@ const tourScreen = async (
   await checkScreenNav(context, screen.name);
   if (await hasEnterField(context, screen)) context.enterScreens.push(screen);
   await checkPrint(context, screen.name);
+  await checkTabs(context, screen, places);
   recordProblems(context, { screen: screen.name });
   context.screens.push(record);
   return first;
@@ -315,10 +319,18 @@ const runTour = async (
   const found: string[] = [];
   const files = new Set<string>();
   const widths: Widths = new Map();
+  const places: SearchPlaces = { first: null };
   let discovered = 0;
   for (let index = 0; index < screens.length; index += 1) {
     const screen = screens[index] as ScreenRef;
-    const inspection = await tourScreen(context, screen, files, shoot, widths);
+    const inspection = await tourScreen(
+      context,
+      screen,
+      files,
+      shoot,
+      widths,
+      places
+    );
     if (inspection !== null) {
       toured.push(screen);
       visited.add(inspection.url);
