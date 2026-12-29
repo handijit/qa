@@ -186,7 +186,11 @@ describe("inspectOrder: touching blocks", () => {
   });
 
   test("should take the strip of the chosen rows' actions as a part of its table", () => {
-    const strip = (style: string, width = 600) =>
+    const strip = (
+      style: string,
+      width = 600,
+      table = '<table data-box="0 48 600 200"></table>'
+    ) =>
       inspect(`
         <main>
           <div style="${CARD}; border-radius: 14px" data-box="0 0 600 300">
@@ -195,7 +199,7 @@ describe("inspectOrder: touching blocks", () => {
               <button type="button" data-box="450 8 138 32">Sil</button>
             </div>
             <i style="display: none"></i>
-            <table data-box="0 48 600 200"></table>
+            ${table}
           </div>
         </main>
       `).issues.map(({ rule }) => rule);
@@ -210,6 +214,15 @@ describe("inspectOrder: touching blocks", () => {
     expect(strip(`${own}; border-bottom: 1px solid blue`, 500)).toEqual([
       "layout.touching-blocks",
     ]);
+    // A table wider than its card, scrolled sideways: as wide as what is seen of it.
+    const wide = (box: string) =>
+      strip(
+        `${own}; border-bottom: 1px solid blue`,
+        600,
+        `<div style="overflow-x: auto" data-box="${box}"><table data-box="0 48 1100 200"></table></div>`
+      );
+    expect(wide("0 48 600 215")).not.toContain("layout.touching-blocks");
+    expect(wide("0 48 500 215")).toContain("layout.touching-blocks");
   });
 
   test("should take the line under a table that shows more rows as a part of it", () => {
@@ -233,12 +246,20 @@ describe("inspectOrder: touching blocks", () => {
     expect(foot(line, {}, '<table data-box="0 0 600 200"></table>')).toEqual(
       []
     );
+    // A table wider than its card, scrolled sideways: the line is as wide as what is seen of it.
+    const wide = (box: string, more = "overflow-x: auto") =>
+      `<div><div style="${more}" data-box="${box}"><table data-box="0 0 1100 200"></table></div></div>`;
+    expect(foot(line, {}, wide("0 0 600 200"))).not.toContain(
+      "layout.touching-blocks"
+    );
     // Without its rule, the table's width or its place right under it, it is a toolbar too close.
     for (const issues of [
       foot(""),
       foot(line, { width: 500 }),
       foot(line, { left: 20, width: 580 }),
       foot(line, { top: 202 }),
+      foot(line, {}, wide("0 0 500 200")),
+      foot(line, {}, wide("0 0 600 200", "")),
       foot(
         line,
         {},

@@ -189,19 +189,36 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
   const isControl = (element: Element): boolean => element.matches(CONTROL);
 
   /**
+   * The table a block is or holds, by the box its reader sees: a table wider than its card scrolls
+   * sideways inside one of its parents, and that parent's edges are the table's edges on screen.
+   */
+  const tableBox = (block: Element): DOMRect | null => {
+    const table = block.matches("table") ? block : block.querySelector("table");
+    if (table === null) return null;
+    let node: Element = table;
+    while (node !== block) {
+      node = node.parentElement as Element;
+      if (/auto|scroll/u.test(getComputedStyle(node).overflowX))
+        return node.getBoundingClientRect();
+    }
+    return table.getBoundingClientRect();
+  };
+
+  /**
    * A table's own strip (the chosen rows' actions): right on the table, as wide, on a ground of its
    * own with a rule below. It joins the table on purpose and its content keeps the cells' inset.
    */
   const isTableStrip = (element: Element): boolean => {
     let below = element.nextElementSibling;
     while (below !== null && !isShown(below)) below = below.nextElementSibling;
-    if (below === null || !below.matches("table") || !paints(element))
-      return false;
+    if (below === null || !paints(element)) return false;
+    const table = tableBox(below);
+    if (table === null) return false;
     const style = getComputedStyle(element);
     const strip = element.getBoundingClientRect();
-    const table = below.getBoundingClientRect();
     return (
       parseFloat(style.getPropertyValue("border-bottom-width")) >= 1 &&
+      Math.abs(strip.bottom - table.top) <= 1 &&
       Math.abs(strip.left - table.left) <= 1 &&
       Math.abs(strip.right - table.right) <= 1
     );
@@ -212,10 +229,9 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
    * table, as wide, set apart by its rule. It keeps a line's height, as a row does.
    */
   const isTableFoot = (above: Element, below: Element): boolean => {
-    const table = above.matches("table") ? above : above.querySelector("table");
-    if (table === null) return false;
+    const rows = tableBox(above);
+    if (rows === null) return false;
     const foot = below.getBoundingClientRect();
-    const rows = table.getBoundingClientRect();
     return (
       parseFloat(
         getComputedStyle(below).getPropertyValue("border-top-width")

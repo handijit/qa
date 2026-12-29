@@ -7,6 +7,14 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.27.2] - 2026-12-29
+
+### Fixed
+
+- `layout.touching-blocks` reads the line under a table ("Daha fazla göster") and the strip above it (the chosen rows'
+  actions) against what is seen of the table. A table wider than its card scrolls sideways inside it, and its own edges
+  were compared: the table's own line was taken for a block set too close.
+
 ## [3.27.1] - 2026-12-29
 
 ### Fixed
