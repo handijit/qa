@@ -78,6 +78,8 @@ type Fault = {
   keeps?: string;
   /** It stays in the total too. */
   stillCounted?: boolean;
+  /** Its screens are tabs, and the wizard's is closed to leave it. */
+  hasTabs?: boolean;
   /** The program has no menu. */
   noMenu?: boolean;
 };
@@ -100,6 +102,7 @@ const program = (fault: Fault = {}, kinds: unknown = [PEOPLE, GOODS]) => {
     searched: [] as string[],
     left: 0,
     closed: 0,
+    tabs: 0,
   };
   let step = -1;
   let problems: string[] = [];
@@ -159,19 +162,21 @@ const program = (fault: Fault = {}, kinds: unknown = [PEOPLE, GOODS]) => {
     return {
       ...known,
       count: async () =>
-        selector.includes("Kaydetmeden")
-          ? fault.asksNothing === true || fault.asksOtherwise === true
-            ? 0
-            : 1
-          : selector.includes("toast__close")
-            ? fault.manyNotices === true || notices.length > 0
-              ? 1
-              : 0
-            : selector.includes("search")
-              ? fault.noSearch === true
-                ? 0
-                : 1
-              : 1,
+        selector.includes("hd-tab-strip")
+          ? Number(fault.hasTabs === true)
+          : selector.includes("Kaydetmeden")
+            ? fault.asksNothing === true || fault.asksOtherwise === true
+              ? 0
+              : 1
+            : selector.includes("toast__close")
+              ? fault.manyNotices === true || notices.length > 0
+                ? 1
+                : 0
+              : selector.includes("search")
+                ? fault.noSearch === true
+                  ? 0
+                  : 1
+                : 1,
       fill: async (value: string) => {
         seen.searched.push(value);
       },
@@ -179,6 +184,7 @@ const program = (fault: Fault = {}, kinds: unknown = [PEOPLE, GOODS]) => {
         if (selector.startsWith("[data-chip-value"))
           return void seen.chips.push(selector);
         if (selector.includes("[data-qa-native]")) return undefined;
+        if (selector.includes("hd-tab-strip")) return void (seen.tabs += 1);
         if (selector.includes("Kaydetmeden")) {
           step = -1;
           return void (seen.left += 1);
@@ -403,6 +409,10 @@ describe("runQa: the imports", () => {
     await run(asked);
     expect(asked.seen.left).toBe(2);
     expect(asked.page.current).toBe("Müşteriler");
+    expect(asked.seen.tabs).toBe(0);
+    const tabbed = program({ refuseAt: 0, hasTabs: true }, [PEOPLE]);
+    await run(tabbed);
+    expect([tabbed.seen.tabs, tabbed.seen.left]).toEqual([2, 2]);
     const quiet = program({ refuseAt: 0, asksNothing: true }, [PEOPLE]);
     await run(quiet);
     expect(quiet.seen.left).toBe(0);

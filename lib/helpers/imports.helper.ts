@@ -27,10 +27,14 @@ const POLL_MS = 100;
 const KINDS_CHANNEL = "transfer.import.kinds";
 
 const WIZARD = '[data-testid="record-import"]';
-const FORWARD = `${WIZARD} .hd-wizard__footer > button`;
-const PICK = `${WIZARD} [data-qa-native]`;
+/** A tab kept behind another holds its own wizard and lists. */
+const ON_VIEW = ">> visible=true";
+const FORWARD = `${WIZARD} .hd-wizard__footer > button ${ON_VIEW}`;
+const PICK = `${WIZARD} [data-qa-native] ${ON_VIEW}`;
 const UNDO = '[role="status"]:has-text("aktar") button:has-text("Geri al")';
-const SEARCH = 'main input[type="search"], main [role="searchbox"]';
+const SEARCH = `main input[type="search"], main [role="searchbox"] ${ON_VIEW}`;
+/** Closes the tab on view; the only tab has none. */
+const CLOSE_TAB = ".hd-tab-strip__tab[data-shown] .hd-tab-strip__close";
 
 /** An import that did not get to its end: the rule and what the user would have seen. */
 class ImportStop extends Error {
@@ -92,13 +96,15 @@ const readList = async (
 
 /**
  * Leaves an import before its end, so that what follows starts from a clean page: a white
- * page is loaded again, a wizard with a file is left by the menu and its question answered.
+ * page is loaded again, a wizard with a file is left by its tab, or by the menu where the program
+ * has no tabs, and its question answered.
  */
 const leaveImport = async ({ page, config }: RunContext): Promise<void> => {
   const { isBlank, step } = await page.evaluate(inspectImport, "");
   if (isBlank) await page.goto(page.url());
   else if (step >= 0 && (await inspect(page, config)).menu.length > 0) {
-    await page.locator('[data-qa-menu="0"]').click(CLICK);
+    const isTab = (await page.locator(CLOSE_TAB).count()) > 0;
+    await page.locator(isTab ? CLOSE_TAB : '[data-qa-menu="0"]').click(CLICK);
     await settle(page);
     if ((await page.locator(LEAVE_BUTTON).count()) > 0)
       await page.locator(LEAVE_BUTTON).click(CLICK);
@@ -135,7 +141,9 @@ const runImport = async (
   const toPreview = async (): Promise<ImportState> => {
     await openWith(page, config, spec.open, baseUrl);
     if (!isOnly)
-      await page.locator(`[data-chip-value="${kind.kind}"]`).click(CLICK);
+      await page
+        .locator(`[data-chip-value="${kind.kind}"] ${ON_VIEW}`)
+        .click(CLICK);
     const opened = await readUntil(page, "", ({ step }) => step === 0);
     if (opened.step !== 0)
       throw new ImportStop("import.failed", "İçe aktarma sihirbazı açılmadı");

@@ -28,8 +28,11 @@ const inspectImport = (text: string): ImportState => {
     ((element as HTMLElement).innerText ?? String(element.textContent))
       .replace(/\s+/g, " ")
       .trim();
+  /** Those on view: a tab kept behind another is in the document too (app-kit 8.35). */
   const all = (selector: string): Element[] =>
-    Array.from(document.querySelectorAll(selector));
+    Array.from(document.querySelectorAll(selector)).filter(
+      (element) => element.checkVisibility?.() ?? true
+    );
   const ROW = 'tbody tr, [role="row"], [role="listitem"], li';
   const rows =
     text === ""

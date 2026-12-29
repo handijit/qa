@@ -47,6 +47,25 @@ describe("inspectImport", () => {
     });
   });
 
+  test("should read the tab on view, not the one kept behind it", () => {
+    document.body.innerHTML = `<div id="behind">${WIZARD}</div><ul><li>QA csv 1</li></ul>`;
+    const behind = document.querySelector("#behind");
+    const shown = function (this: Element): boolean {
+      return !(behind as Element).contains(this);
+    };
+    Object.defineProperty(Element.prototype, "checkVisibility", {
+      value: shown,
+      configurable: true,
+    });
+    expect(inspectImport("QA csv 1")).toMatchObject({
+      step: -1,
+      problems: [],
+      notices: [],
+      hasRow: true,
+    });
+    delete (Element.prototype as { checkVisibility?: unknown }).checkVisibility;
+  });
+
   test("should see that the preview knows the file's rows", () => {
     document.body.innerHTML =
       '<div data-testid="record-import"><section class="hd-record-import__alike"></section></div>';
