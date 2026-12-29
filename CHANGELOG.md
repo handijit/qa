@@ -13,8 +13,8 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - The imports of a program with tabs (app-kit 8.35): only the screen on view is read, searched and pressed, not a tab kept
   behind it, and an import left before its end is left by closing its tab ("Sil ve kapat").
-- `DEFAULT_ALLOW` has the firm's own accounts at a bank, "Banka hesapları" and "Banka hesabı ekle" (app-kit's "Firma"
-  settings). A product's own two lines can go.
+- `DEFAULT_ALLOW` has the firm's own accounts at a bank, "Banka hesapları", "Banka hesabı ekle" and "1. banka
+  hesabı" (app-kit's "Firma" settings). A product's own lines for them can go.
 
 ## [3.27.4] - 2026-12-29
 

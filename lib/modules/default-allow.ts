@@ -17,6 +17,7 @@ const DEFAULT_ALLOW: readonly (string | RegExp)[] = [
   // The firm's own, at a bank (app-kit's "Firma" settings).
   /^Banka hesapları$/u,
   /^Banka hesabı ekle$/u,
+  /^\d+\. banka hesabı$/u,
   // A column of what was paid by card, and a laboratory test.
   /^Kart \(TL\)$/u,
   "Vitamin B12",

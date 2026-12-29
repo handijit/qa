@@ -318,6 +318,9 @@ describe("words free in every program", () => {
     "120/80 mmHg",
     "Vitamin B12",
     "Kart (TL)",
+    "Banka hesapları",
+    "Banka hesabı ekle",
+    "1. banka hesabı",
   ])("should let %s be", (text) => {
     expect(
       scanText([{ text, where: "p" }], {
