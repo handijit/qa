@@ -7,6 +7,17 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.27.3] - 2026-12-29
+
+### Fixed
+
+- The strip of open tabs and the bottom bar of a desktop program (`.hd-tab-strip`, `.hd-status-bar`) are the shell's:
+  they are no blocks that touch the page between them (`layout.touching-blocks`), and the bar's buttons are pressed and
+  its texts read once a run.
+- An account's statement may head its running column "Bakiye" and write a collection with its sign: a table where every
+  cell of that column says borçlu, alacaklı or "–". Everywhere else `text.balance-label` and `format.negative-money`
+  stand as they were.
+
 ## [3.27.2] - 2026-12-29
 
 ### Fixed

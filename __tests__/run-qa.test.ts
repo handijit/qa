@@ -1180,6 +1180,23 @@ describe("runQa: the every-button sentinel", () => {
     expect(rules(plain)).toEqual(["Banka | text.balance-label"]);
   });
 
+  test("should let a statement write its running balance and its collections", async () => {
+    const texts = ["Bakiye", "−1.200,00 TL"].map((text) => ({
+      text,
+      where: "td",
+      inShell: false,
+      isStatement: true as const,
+    }));
+    const report = await run(
+      new FakePage(
+        { Müşteri: { url: "app://x/#/m", inspection: { texts } } },
+        "Müşteri"
+      ),
+      { routes: [{ name: "Müşteri", open: async () => undefined }] }
+    );
+    expect(rules(report)).toEqual([]);
+  });
+
   test("should count a native box from main as a click's effect (Excel'e aktar)", async () => {
     const fake = new FakePage(
       {

@@ -76,7 +76,7 @@ const BUTTONS = {
     string | RegExp
   )[],
   shell:
-    'nav, [role="navigation"], header, [role="banner"], [data-qa-bottom-bar]',
+    'nav, [role="navigation"], header, [role="banner"], [data-qa-bottom-bar], .hd-status-bar',
   maxPerScreen: 40,
 };
 

@@ -45,6 +45,11 @@ type TextUnit = {
    * field's own label, "paper" for all that a printed page's preview shows, a line each.
    */
   kind?: "money" | "label" | "paper";
+  /**
+   * In an account's statement: a table whose "Bakiye" column says in every row whose the money is
+   * ("1.200,00 TL borçlu"). There a collection is written with its sign.
+   */
+  isStatement?: true;
 };
 
 /** A clickable control, tagged `data-qa-control="<index>"`. */
@@ -247,6 +252,26 @@ const inspectPage = (options: InspectOptions): PageInspection => {
       isShown(element)
   );
 
+  /** An account's statement: every cell of its "Bakiye" column says borçlu, alacaklı or nothing owed. */
+  const isStatement = (table: HTMLTableElement): boolean => {
+    const heads = Array.from(table.tHead?.rows ?? []).at(-1)?.cells ?? [];
+    const place = Array.from(heads).findIndex(
+      (head) => clean(head.textContent) === "Bakiye"
+    );
+    if (place < 0) return false;
+    const said = Array.from(table.tBodies)
+      .flatMap((body) => Array.from(body.rows))
+      .filter((row) => row.cells.length === heads.length)
+      .map((row) => clean((row.cells[place] as Element).textContent));
+    return (
+      said.length > 0 &&
+      said.every((text) => /(?:borçlu|alacaklı)$|^[–—]$/u.test(text))
+    );
+  };
+  const statements = new Set(
+    Array.from(document.body.querySelectorAll("table")).filter(isStatement)
+  );
+
   // 2. Clipped text: cut without an ellipsis, or with one but without the full text at hand.
   const texts: TextUnit[] = [];
   for (const element of all) {
@@ -255,6 +280,11 @@ const inspectPage = (options: InspectOptions): PageInspection => {
     const title = clean(element.getAttribute("title"));
     const ariaLabel = clean(element.getAttribute("aria-label"));
     const inShell = element.closest(options.shell) !== null;
+    const statement = statements.has(
+      element.closest("table") as HTMLTableElement
+    )
+      ? { isStatement: true as const }
+      : {};
     // A paper's preview: its frame is closed to scripts, what it was given is not.
     if (element instanceof HTMLIFrameElement && element.srcdoc !== "") {
       const paper = new DOMParser().parseFromString(
@@ -281,11 +311,17 @@ const inspectPage = (options: InspectOptions): PageInspection => {
         where: describe(element),
         inShell,
         ...(element.tagName === "LABEL" ? { kind: "label" } : {}),
+        ...statement,
       });
     }
     for (const value of [placeholder, title, ariaLabel]) {
       if (value !== "")
-        texts.push({ text: value, where: describe(element), inShell });
+        texts.push({
+          text: value,
+          where: describe(element),
+          inShell,
+          ...statement,
+        });
     }
     if (element.getAttribute("data-qa-kind") === "money") {
       const value = clean(element.textContent);
@@ -295,6 +331,7 @@ const inspectPage = (options: InspectOptions): PageInspection => {
           where: describe(element),
           inShell,
           kind: "money",
+          ...statement,
         });
       }
     }

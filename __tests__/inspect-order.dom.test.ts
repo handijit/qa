@@ -269,6 +269,22 @@ describe("inspectOrder: touching blocks", () => {
       expect(issues).toContain("layout.touching-blocks");
   });
 
+  test("should leave the strip of tabs and the bottom bar of a program right on its page", () => {
+    const page = (name: string, strip = "hd-tab-strip") =>
+      inspect(`
+        <main><div>
+          <nav class="${strip}" style="${CARD}" data-box="0 -44 600 44"><p data-box="12 -40 100 20">Müşteriler</p></nav>
+          <div data-box="0 0 600 500"><dl data-box="0 0 600 500"></dl></div>
+          <footer class="${name}" style="${CARD}" data-box="0 500 600 52"><p data-box="12 510 200 20">Kasa 100,00 TL</p></footer>
+        </div></main>
+      `).issues.map(({ rule }) => rule);
+    expect(page("hd-status-bar")).toEqual([]);
+    expect(page("toplamlar")).toEqual(["layout.touching-blocks"]);
+    expect(page("hd-status-bar", "sekmeler")).toEqual([
+      "layout.touching-blocks",
+    ]);
+  });
+
   test("should measure a padded wrapper by what it draws, not by its box", () => {
     const { issues } = inspect(`
       <main>

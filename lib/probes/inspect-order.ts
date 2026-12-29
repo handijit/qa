@@ -152,7 +152,8 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
   const rhythm = ruler.getBoundingClientRect().height;
   ruler.remove();
   const OUT =
-    'svg, [data-qa-ignore], [role="dialog"], [role="alertdialog"], dialog, [role="menu"], [role="listbox"], [role="tooltip"]';
+    // The strip of open tabs and the bottom bar are the frame's: they stand right on the pane.
+    'svg, [data-qa-ignore], [role="dialog"], [role="alertdialog"], dialog, [role="menu"], [role="listbox"], [role="tooltip"], .hd-tab-strip, .hd-status-bar';
   const inside = Array.from(pane.querySelectorAll("*")).filter(
     (element) =>
       element.closest(OUT) === null &&

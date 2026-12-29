@@ -292,6 +292,39 @@ describe("inspectPage: what the rules read", () => {
     expect(result.controls.map(({ label }) => label)).toEqual(["Kaydet"]);
   });
 
+  test("should know a statement by its running balance, said in words in every row", () => {
+    const statement = (cells: string[], head = "Bakiye") =>
+      inspect(`
+        <p>Bakiye</p>
+        <table>
+          <thead><tr><th>Tarih</th><th>Tutar</th><th>${head}</th></tr></thead>
+          <tbody>
+            ${cells
+              .map(
+                (cell) =>
+                  `<tr><td>22.12.2026</td><td data-qa-kind="money">-50,00 TL</td><td title="${cell}">${cell}</td></tr>`
+              )
+              .join("")}
+            <tr><td colspan="3">Daha fazla göster</td></tr>
+          </tbody>
+        </table>`)
+        .texts.filter(({ isStatement }) => isStatement)
+        .map(({ text }) => text);
+    const said = ["1.200,00 TL borçlu", "50,00 TL alacaklı", "–"];
+    expect(statement(said)).toEqual(
+      expect.arrayContaining(["Bakiye", "-50,00 TL", ...said])
+    );
+    // The word outside the table is no statement's.
+    expect(statement(said).filter((text) => text === "Bakiye")).toHaveLength(1);
+    // A bare or signed balance in one row, another heading or no row at all: a table as any other.
+    expect(statement([...said, "-50,00 TL"])).toEqual([]);
+    expect(statement(said, "Kalan")).toEqual([]);
+    expect(statement([])).toEqual([]);
+    expect(
+      inspect("<table><tbody><tr><td>Bakiye</td></tr></tbody></table>").texts
+    ).toEqual([expect.not.objectContaining({ isStatement: true })]);
+  });
+
   test("should say which text is a field's own label", () => {
     const result = inspect(
       `<label for="n">200 TL</label><input id="n" /><p>200 TL</p>`

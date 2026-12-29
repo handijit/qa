@@ -113,7 +113,8 @@ const checkInspection = (
 };
 
 // TASARIM §9 "Bakiye borç mu?": a customer's or a party's balance reads
-// "X TL borçlu", "X TL alacaklı" or "—", never a bare "Bakiye" or a signed amount.
+// "X TL borçlu", "X TL alacaklı" or "—", never a bare "Bakiye" or a signed amount. A statement's
+// running column says so in every row, and its collections are written with their sign.
 const BALANCE_LABEL = /^bakiye\s*:?$/iu;
 const NEGATIVE_MONEY = /^[-−]\s*\d[\d.]*(?:,\d+)?\s*(?:TL|₺)$/u;
 
@@ -129,7 +130,9 @@ const checkBalance = (
       : pattern.test(place.screen)
   );
   if (exempt) return;
-  for (const unit of inspection.texts.filter(({ inShell }) => !inShell)) {
+  for (const unit of inspection.texts.filter(
+    ({ inShell, isStatement }) => !inShell && isStatement !== true
+  )) {
     const text = unit.text.trim();
     if (BALANCE_LABEL.test(text)) {
       context.log.add({
