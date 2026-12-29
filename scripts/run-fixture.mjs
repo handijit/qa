@@ -169,6 +169,53 @@ const orderReport = await runQa(
   }),
   { out: ORDER_OUT, checks: ["tour"] }
 );
+
+// A page under the programs' own policy (fixtures/app/csp): no probe writes what it refuses, and the
+// wide scroll bar of the watched strip of tabs is really there.
+const CSP_OUT = join(ROOT, "qa-report/fixture-csp");
+const CSP_TYPES = { html: "text/html", css: "text/css", js: "text/javascript" };
+// Playwright hides a headless browser's scroll bars; an Electron window has them.
+const cspBrowser = await chromium.launch({
+  headless: !process.argv.includes("--headed"),
+  ignoreDefaultArgs: ["--hide-scrollbars"],
+});
+const cspPage = await cspBrowser.newPage({
+  viewport: { width: 1280, height: 800 },
+});
+const cspRefusals = [];
+cspPage.on("console", (message) => {
+  if (message.text().includes("Content Security Policy"))
+    cspRefusals.push(message.text());
+});
+await cspPage.route("http://csp.test/**", (route) => {
+  const path = new globalThis.URL(route.request().url()).pathname;
+  const file = path === "/" ? "/index.html" : path;
+  return route.fulfill({
+    path: join(ROOT, "fixtures/app/csp", file),
+    contentType: CSP_TYPES[file.split(".").at(-1)],
+    headers: {
+      "content-security-policy":
+        "default-src 'self'; script-src 'self'; style-src 'self'",
+    },
+  });
+});
+await cspPage.goto("http://csp.test/#/kayitlar");
+await runQa(
+  cspPage,
+  defineQa({
+    app: { name: "QA CSP fixture", surface: "desktop" },
+    viewports: [{ width: 1280, height: 800 }],
+    themes: ["light"],
+    routes: [{ name: "Kayıtlar", open: { menu: "Kayıtlar" } }],
+    rules: { content: "[data-qa-order-pane]" },
+  }),
+  { out: CSP_OUT, checks: ["tour"] }
+);
+const barWidths = await cspPage.evaluate(() => globalThis.barWidths);
+const sheetsLeft = await cspPage.evaluate(
+  () => document.adoptedStyleSheets.length
+);
+await cspBrowser.close();
 await browser.close();
 
 const check = (name, result, expected, out) => {
@@ -193,5 +240,11 @@ const check = (name, result, expected, out) => {
 const web = check("web", report, EXPECTED, OUT);
 const desktop = check("desktop", desktopReport, DESKTOP_EXPECTED, DESKTOP_OUT);
 const order = check("order", orderReport, ORDER_EXPECTED, ORDER_OUT);
-if (!web || !desktop || !order) process.exit(1);
+const csp =
+  cspRefusals.length === 0 && barWidths.includes(15) && sheetsLeft === 0;
+console.log(
+  `csp: ${cspRefusals.length} refusals, scroll bar ${barWidths.join(", ")} px, ${sheetsLeft} sheets left`
+);
+for (const refusal of new Set(cspRefusals)) console.error(`csp: ${refusal}`);
+if (!web || !desktop || !order || !csp) process.exit(1);
 console.log("fixture: every planted defect found, nothing else");

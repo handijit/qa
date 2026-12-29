@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="tr" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <title>QA CSP fixture</title>
+    <!--
+      A page under a program's own policy (style-src 'self'; the header is run-fixture.mjs's): what a
+      probe writes into the page must pass it. It keeps the width of its pane's scroll bar at each
+      press of a tab, which is wide only while the watched strip's sheet is applied.
+    -->
+    <link rel="stylesheet" href="/app.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <nav aria-label="Ana menü">
+      <a href="#/kayitlar" aria-current="page">Kayıtlar</a>
+    </nav>
+    <main>
+      <h1>Kayıtlar</h1>
+      <div role="tablist">
+        <button type="button" role="tab" aria-selected="true">Açık</button>
+        <button type="button" role="tab" aria-selected="false">Biten</button>
+      </div>
+      <p id="shown">Açık kayıtlar</p>
+      <div class="long"></div>
+    </main>
+  </body>
+</html>

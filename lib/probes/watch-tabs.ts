@@ -151,10 +151,12 @@ const watchTabs = async ({
     if (Math.abs(gap) > 1) found("layout.pane-gap", target, `${round(gap)} px`);
   };
   // A scroll bar that takes room, as on Windows: a longer or shorter page must not move the strip.
-  const bars = document.createElement("style");
-  bars.textContent =
-    "* { scrollbar-width: auto !important; } ::-webkit-scrollbar { width: 15px; height: 0; }";
-  document.head.append(bars);
+  // A sheet, not a `<style>`: the programs' policy (style-src 'self') refuses that one.
+  const bars = new CSSStyleSheet();
+  bars.replaceSync(
+    "* { scrollbar-width: auto !important; } ::-webkit-scrollbar { width: 15px; height: 0; }"
+  );
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, bars];
   try {
     await wait(calmMs);
     search = searchPlace();
@@ -214,7 +216,9 @@ const watchTabs = async ({
       await wait(calmMs);
     }
   } finally {
-    bars.remove();
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter(
+      (sheet) => sheet !== bars
+    );
   }
   return { issues, search };
 };

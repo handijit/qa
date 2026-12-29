@@ -66,7 +66,26 @@ describe("watchTabs", () => {
       places = { Açık: { x: 0.5 } };
     });
     expect(await watch()).toEqual([]);
-    expect(document.head.querySelector("style")).toBeNull();
+  });
+
+  // Guard: a program's policy (style-src 'self') refused the `<style>` of 3.27.0, which was read as a
+  // console error of the program, and the wide bar was never there. A real browser: `npm run fixture`.
+  test("should widen the scroll bars with a sheet the page's policy allows, and take only that one back", async () => {
+    const own = new CSSStyleSheet();
+    document.adoptedStyleSheets = [own];
+    document.body.innerHTML = strip(tab("Açık"), tab("Biten"));
+    let during: string[] = [];
+    press("Biten", () => {
+      during = document.adoptedStyleSheets.map((sheet) =>
+        Array.from(sheet.cssRules, ({ cssText }) => cssText).join(" ")
+      );
+      expect(document.querySelector("style")).toBeNull();
+    });
+    await watch();
+    expect(during).toHaveLength(2);
+    expect(during[1]).toContain("15px");
+    expect(document.adoptedStyleSheets).toEqual([own]);
+    document.adoptedStyleSheets = [];
   });
 
   test("should not take the strip's own scrolling for a move", async () => {

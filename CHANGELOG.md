@@ -7,6 +7,12 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- The watch of the strip of tabs widens the scroll bars with a constructed sheet. A program's policy (`style-src 'self'`)
+  refused its `<style>`: every program had a console error of qa's own, and the strip was never watched beside a wide
+  scroll bar.
+
 ## [3.27.0] - 2026-12-28
 
 ### Added
