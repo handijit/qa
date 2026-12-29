@@ -7,6 +7,8 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.27.1] - 2026-12-29
+
 ### Fixed
 
 - The watch of the strip of tabs widens the scroll bars with a constructed sheet. A program's policy (`style-src 'self'`)
