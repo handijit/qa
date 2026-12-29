@@ -29,7 +29,7 @@ import type { ScreenRef } from "./screen.helper";
 import { checkLook, checkNarrowMenu } from "./trial.helper";
 import { screensOf } from "./screens-of.helper";
 import { slugify } from "./slug.helper";
-import { checkTabs } from "./tabs.helper";
+import { checkLeftDialogs, checkTabs } from "./tabs.helper";
 import type { SearchPlaces } from "./tabs.helper";
 
 /** The shell's findings (menu, bottom bar) belong to no single screen. */
@@ -365,6 +365,7 @@ const runEnter = async (context: RunContext): Promise<void> => {
     try {
       await reopen(page, config, screen, baseUrl);
       await checkEnter(context, screen);
+      await checkLeftDialogs(context, screen.name);
     } catch {
       // A dialog an earlier Enter took away (its record was settled) has nothing to check.
     }

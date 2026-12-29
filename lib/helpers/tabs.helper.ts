@@ -1,8 +1,12 @@
+import leftDialogs from "../probes/left-dialogs";
+import type { LeftDialog } from "../probes/left-dialogs";
 import watchTabs from "../probes/watch-tabs";
 import type { TabsIssue, TabsWatch } from "../probes/watch-tabs";
 import type { RunContext } from "../types/run-context";
 import type { ScreenRef } from "./screen.helper";
 
+/** How long a tab come back to may take to draw the dialog left in it. */
+const LEFT_MS = 400;
 const WATCH = { watchMs: 420, frames: 12, calmMs: 350 };
 
 const MESSAGES: Record<TabsIssue["rule"], string> = {
@@ -68,5 +72,34 @@ const checkTabs = async (
     });
 };
 
+/**
+ * After work that may have saved and gone to another tab (a task, an Enter): each tab left behind is
+ * shown again and has no dialog open (3.27). Without a strip of open tabs there is nothing to read.
+ */
+const checkLeftDialogs = async (
+  { page, log }: RunContext,
+  screen: string
+): Promise<void> => {
+  let left: LeftDialog[];
+  try {
+    left = (await page.evaluate(leftDialogs, {
+      waitMs: LEFT_MS,
+    })) as LeftDialog[];
+  } catch {
+    // A tab that loads another page is left with it.
+    return;
+  }
+  for (const { tab, title } of left)
+    log.add({
+      screen,
+      check: "nav",
+      rule: "nav.dialog-left",
+      message:
+        "Dönülen sekmede pencere hâlâ açık: kaydedip başka ekrana giden pencere önce kapanır, yoksa aynı form ikinci kez kaydedilir",
+      target: title,
+      detail: `"${tab}" sekmesi`,
+    });
+};
+
 export type { SearchPlaces };
-export { checkTabs };
+export { checkLeftDialogs, checkTabs };

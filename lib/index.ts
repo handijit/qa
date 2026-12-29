@@ -18,6 +18,7 @@ import keepScreenList from "./modules/keep-screen-list";
 import type { KeepOptions } from "./modules/keep-screen-list";
 import qaScopes from "./modules/qa-scopes";
 import type { QaScope, QaScopes, ScopesDefinition } from "./modules/qa-scopes";
+import rawPhones from "./modules/raw-phones";
 import renderMarkdown from "./modules/render-markdown";
 import type { ProgramDefinition } from "./helpers/program-changes.helper";
 import runQa from "./modules/run-qa";
@@ -87,6 +88,7 @@ export {
   qaFolder,
   qaLaunchEnv,
   qaScopes,
+  rawPhones,
   removeQaFolders,
   renderMarkdown,
   runQa,

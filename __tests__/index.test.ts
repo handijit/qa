@@ -19,6 +19,7 @@ const EXPECTED_EXPORTS = [
   "qaFolder",
   "qaLaunchEnv",
   "qaScopes",
+  "rawPhones",
   "removeQaFolders",
   "renderMarkdown",
   "runQa",

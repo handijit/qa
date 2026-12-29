@@ -1,6 +1,7 @@
 import type { TaskRecord, TaskSpec } from "../types";
 import type { RunContext } from "../types/run-context";
 import { recordProblems } from "./problems.helper";
+import { checkLeftDialogs } from "./tabs.helper";
 import {
   dismissDialogs,
   inspect,
@@ -116,6 +117,7 @@ const runTask = async (
       });
     }
   }
+  await checkLeftDialogs(context, screen);
   recordProblems(context, { screen });
   record.passed = log.list().length === before;
   return record;

@@ -3,6 +3,7 @@ import type { FormatRule, TermRule } from "../types";
 import DEFAULT_ALLOW from "./default-allow";
 import DEFAULT_FORMATS from "./default-formats";
 import DEFAULT_TERMS from "./default-terms";
+import { rawPhonesOf } from "./raw-phones";
 
 /** A visible text and where it is (an element description). */
 type TextUnit = {
@@ -10,9 +11,9 @@ type TextUnit = {
   where: string;
   /**
    * "money": the whole text of a money-marked element (`data-qa-kind="money"`); "label": a field's
-   * own label.
+   * own label; "paper": all a printed page's preview shows, read for numbers as they are stored.
    */
-  kind?: "money" | "label";
+  kind?: "money" | "label" | "paper";
 };
 
 /** Options of `scanText`. */
@@ -123,6 +124,16 @@ const scanText = (
   };
 
   for (const { text, where, kind } of units) {
+    if (kind === "paper") {
+      for (const value of rawPhonesOf(text))
+        push({
+          check: "format",
+          rule: "format.raw-phone",
+          message: `Çıktıda ham telefon "${value}"; doğrusu: 0532 900 00 00`,
+          target: `${where}: ${value}`,
+        });
+      continue;
+    }
     if (kind === "money") {
       // A marked amount is judged whole: without its currency the format rule cannot see it. A cell
       // that holds no amount shows the empty mark.

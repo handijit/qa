@@ -369,3 +369,41 @@ describe("runQa: the strip of tabs stands still (3.27)", () => {
     ]);
   });
 });
+
+describe("runQa: a dialog that saved is not left open in the tab behind (3.27)", () => {
+  test("it is a high finding of the task that left it; a page that goes away is none", async () => {
+    const fake = new FakePage(
+      {
+        Bugün: { url: "app://x/#/", leftDialogs: "fail" },
+        Ayşe: {
+          url: "app://x/#/a",
+          leftDialogs: [{ tab: "Müşteriler", title: "Yeni müşteri" }],
+        },
+      },
+      "Bugün",
+      ["Bugün", "Ayşe"]
+    );
+    const task = (name: string) => ({
+      name,
+      start: { menu: name },
+      budget: { clicks: 9 },
+      run: () => Promise.resolve(),
+    });
+    const report = await run(
+      fake,
+      { routes: MENU.slice(0, 1), tasks: [task("Bugün"), task("Ayşe")] },
+      "desktop",
+      ["tasks"]
+    );
+    expect(report.findings).toMatchObject([
+      {
+        screen: "Görev: Ayşe",
+        rule: "nav.dialog-left",
+        severity: "high",
+        target: "Yeni müşteri",
+        detail: '"Müşteriler" sekmesi',
+      },
+    ]);
+    expect(report.tasks.map(({ passed }) => passed)).toEqual([true, false]);
+  });
+});

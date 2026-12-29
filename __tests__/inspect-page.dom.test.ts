@@ -570,3 +570,16 @@ describe("inspectPage: what the rules read", () => {
     expect(copy(OPTIONS).menu).toEqual([{ label: "Bugün", index: 0 }]);
   });
 });
+
+describe("inspectPage: a paper's preview", () => {
+  test("should hand over what the paper shows, a line each, without its styles", () => {
+    const html =
+      "<style>p{}</style><p>Ali</p><p>+905321112233</p><p> </p><a href='https://wa.me/1'>Yaz</a>";
+    const { texts } = inspect(
+      `<iframe srcdoc="${html}"></iframe><iframe title="Harita"></iframe>`
+    );
+    expect(texts.filter(({ kind }) => kind === "paper")).toEqual([
+      expect.objectContaining({ text: "Ali\n+905321112233\nYaz" }),
+    ]);
+  });
+});

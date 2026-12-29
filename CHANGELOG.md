@@ -9,12 +9,18 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- `format.raw-phone` (high): a paper's preview that writes a Turkish number as it is stored ("+905321112233"), on a
+  screen of the tour or after a press. `rawPhones(output)` reads the same from a printed page's HTML and from the bytes
+  of an Excel or CSV file, for a program's own tests of its outputs. Another country's number, a link's address and an
+  e-invoice's XML are not its business.
 - The strip of tabs is watched while every tab of every screen is pressed, once a run, from the first frame after the
   press: `layout.tabs-move` (the strip or a tab moves or changes width; a strip that slides to its chosen tab is no
   move) and `layout.tab-count` (a known count goes while the new one is read).
 - The frame of app-kit 8.34 is read with it: `layout.search-moves` (the search in the top bar moves, changes width or
   goes, on a press or from one screen to the next), `layout.second-scroll` (`main` scrolls beside the pane inside it)
   and `layout.pane-gap` (the pane that scrolls does not end where the figures at the foot begin).
+- `nav.dialog-left` (high): after every task, and after Enter in a dialog, each open tab left behind is shown again and has
+  no dialog open. One that saved and went to another screen without closing first is saved a second time from there.
 
 ## [3.26.1] - 2026-12-29
 

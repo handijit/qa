@@ -42,9 +42,9 @@ type TextUnit = {
   inShell: boolean;
   /**
    * "money" for the whole text of an element ui marks `data-qa-kind="money"`, "label" for a
-   * field's own label.
+   * field's own label, "paper" for all that a printed page's preview shows, a line each.
    */
-  kind?: "money" | "label";
+  kind?: "money" | "label" | "paper";
 };
 
 /** A clickable control, tagged `data-qa-control="<index>"`. */
@@ -255,6 +255,26 @@ const inspectPage = (options: InspectOptions): PageInspection => {
     const title = clean(element.getAttribute("title"));
     const ariaLabel = clean(element.getAttribute("aria-label"));
     const inShell = element.closest(options.shell) !== null;
+    // A paper's preview: its frame is closed to scripts, what it was given is not.
+    if (element instanceof HTMLIFrameElement && element.srcdoc !== "") {
+      const paper = new DOMParser().parseFromString(
+        element.srcdoc,
+        "text/html"
+      );
+      for (const unread of paper.querySelectorAll("style, script"))
+        unread.remove();
+      // Between two blocks there is no space in `textContent`: two numbers would read as one.
+      const walker = paper.createTreeWalker(paper.body, NodeFilter.SHOW_TEXT);
+      const lines: string[] = [];
+      while (walker.nextNode() !== null)
+        lines.push(clean(walker.currentNode.textContent));
+      texts.push({
+        text: lines.filter((line) => line !== "").join("\n"),
+        where: describe(element),
+        inShell,
+        kind: "paper",
+      });
+    }
     if (text !== "") {
       texts.push({
         text,

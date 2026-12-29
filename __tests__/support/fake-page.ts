@@ -31,6 +31,8 @@ import inspectPage from "../../lib/probes/inspect-page";
 import type { PageInspection } from "../../lib/probes/inspect-page";
 import settlePage from "../../lib/probes/settle-page";
 import watchMutations from "../../lib/probes/watch-mutations";
+import leftDialogs from "../../lib/probes/left-dialogs";
+import type { LeftDialog } from "../../lib/probes/left-dialogs";
 import watchTabs from "../../lib/probes/watch-tabs";
 import type { TabsIssue, TabsWatch } from "../../lib/probes/watch-tabs";
 import type { QaLocator, QaPage, Viewport } from "../../lib/types";
@@ -64,6 +66,8 @@ type FakeScreen = {
   tabs?: Record<string, string>;
   /** What pressing the tabs one after another finds; "fail": the page is another by then. */
   tabMoves?: TabsIssue[] | "fail";
+  /** Dialogs open in the tabs left behind; "fail": a tab loads another page. */
+  leftDialogs?: LeftDialog[] | "fail";
   /** Where the search of the top bar stands. */
   search?: TabsWatch["search"];
   /** Toggles by label: their state persists, as a saved setting does. */
@@ -404,6 +408,11 @@ class FakePage {
         count: menus?.items.length ?? 0,
         hasVisiblePrint: menus?.print ?? false,
       } as R;
+    }
+    if ((fn as unknown) === leftDialogs) {
+      const left = this.screen().leftDialogs ?? [];
+      if (left === "fail") throw new Error("Execution context was destroyed");
+      return left as R;
     }
     if ((fn as unknown) === watchTabs) {
       const { tabMoves = [], search = null } = this.screen();
