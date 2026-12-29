@@ -63,6 +63,8 @@ type FakeScreen = {
   escapeTo?: string;
   /** Labels of the controls that start a guided tour. */
   tourCards?: string[];
+  /** Labels of the controls that close a tab of the strip. */
+  tabCloses?: string[];
   tabs?: Record<string, string>;
   /** What pressing the tabs one after another finds; "fail": the page is another by then. */
   tabMoves?: TabsIssue[] | "fail";
@@ -267,6 +269,9 @@ class FakePage {
           ...((screen.notices ?? []).includes(label) ? { inNotice: true } : {}),
           ...((screen.tourCards ?? []).includes(label)
             ? { startsTour: true }
+            : {}),
+          ...((screen.tabCloses ?? []).includes(label)
+            ? { closesTab: true }
             : {}),
         })),
         ...Object.entries(screen.toggles ?? {})

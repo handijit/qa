@@ -572,6 +572,15 @@ describe("inspectPage: what the rules read", () => {
     ).toEqual([true, undefined]);
   });
 
+  test("should mark the button that closes a tab of the strip (3.27.4)", () => {
+    document.body.innerHTML = `
+      <button>Bugün</button><button class="hd-tab-strip__close" aria-label="Bugün sekmesini kapat">×</button>
+    `;
+    expect(
+      inspectPage(OPTIONS).controls.map(({ closesTab }) => closesTab)
+    ).toEqual([undefined, true]);
+  });
+
   test("should mark the buttons of a notice, not those of an alert drawn in the page", () => {
     document.body.innerHTML = `
       <div role="alert"><button>Hepsine ver</button></div>

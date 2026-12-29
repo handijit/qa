@@ -264,6 +264,8 @@ const clickScreen = async (
         } else if (
           // A tour's name says what is learned, not a screen; the tours' own check runs its steps.
           target.startsTour !== true &&
+          // "Bugün sekmesini kapat" names the tab that goes, not the one that is shown then.
+          target.closesTab !== true &&
           !landsOn(expected ?? control.label, landed)
         ) {
           log.add({

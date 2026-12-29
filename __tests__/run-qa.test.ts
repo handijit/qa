@@ -913,7 +913,10 @@ describe("runQa: the every-button sentinel", () => {
             Aç: { go: "Kayıt" },
             Düzenle: { go: "Bugün düzenle" },
             Onayla: { go: "Kayıt" },
+            // Closing a tab shows the one beside it.
+            "Bugün sekmesini kapat": { go: "Kayıt" },
           },
+          tabCloses: ["Bugün sekmesini kapat"],
         },
         Kayıt: {
           url: "app://x/#/kayit/7",

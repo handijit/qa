@@ -7,6 +7,13 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.27.4] - 2026-12-29
+
+### Fixed
+
+- The button that closes a tab of the strip goes to the tab beside it: its name is the tab that goes, not the screen it
+  lands on (`button.wrong-target`).
+
 ## [3.27.3] - 2026-12-29
 
 ### Fixed

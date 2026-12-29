@@ -73,6 +73,8 @@ type ControlInfo = {
   inNotice?: boolean;
   /** 3.20: starts a guided tour, which goes to the page its first step shows. */
   startsTour?: boolean;
+  /** 3.27.4: closes a tab of the shell's strip, which shows the tab beside it. */
+  closesTab?: boolean;
 };
 
 /** A labelled item, tagged with its index (`data-qa-menu`, `data-qa-tab`). */
@@ -556,6 +558,7 @@ const inspectPage = (options: InspectOptions): PageInspection => {
         ? {}
         : { inNotice: true }),
       ...(element.hasAttribute("data-qa-tour") ? { startsTour: true } : {}),
+      ...(element.matches(".hd-tab-strip__close") ? { closesTab: true } : {}),
     });
   }
   // A radio is put back by choosing its group's chosen one again.
