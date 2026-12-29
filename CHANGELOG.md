@@ -7,6 +7,8 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.27.0] - 2026-12-28
+
 ### Added
 
 - `format.raw-phone` (high): a paper's preview that writes a Turkish number as it is stored ("+905321112233"), on a
