@@ -130,12 +130,14 @@ const watchTabs = async ({
     return { x, w: width };
   };
   let search: Place | null;
+  /** The pane that scrolls: each open tab of the shell keeps its own, one of them is drawn. */
+  const shownPane = (): Element | undefined =>
+    Array.from(document.querySelectorAll(".hd-app-shell__content")).find(
+      (each) => each.getClientRects().length > 0
+    );
   /** The page's frame as it stands after a press (`target`) or as it opened. */
   const readFrame = (target: string): void => {
-    // Each open tab of the shell keeps its own pane; one of them is drawn.
-    const pane = Array.from(
-      document.querySelectorAll(".hd-app-shell__content")
-    ).find((each) => each.getClientRects().length > 0);
+    const pane = shownPane();
     if (pane === undefined) return;
     const main = pane.closest("main");
     if (main !== null && main.scrollHeight > main.clientHeight + 1)
@@ -163,6 +165,9 @@ const watchTabs = async ({
     readFrame("");
     // The strip of a page first, then the one a tab of it holds.
     for (let index = from; index < strips().length; index += 1) {
+      // Nobody presses a strip scrolled out of sight, and a shorter page would bring it back by itself.
+      const pane = shownPane();
+      if (pane !== undefined) pane.scrollTop = 0;
       const base = read(index);
       if (base.length < 2) continue;
       const chosen = Math.max(

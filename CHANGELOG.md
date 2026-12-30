@@ -7,6 +7,13 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.28.1] - 2026-12-31
+
+### Fixed
+
+- `layout.tabs-move`: a strip scrolled out of sight was watched from there, and the short page of another tab, which the
+  browser takes to its top, read as a strip that moved. The strips are watched from the top of the page.
+
 ## [3.28.0] - 2026-12-30
 
 ### Added

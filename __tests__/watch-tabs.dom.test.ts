@@ -97,6 +97,38 @@ describe("watchTabs", () => {
     expect(await watch()).toEqual([]);
   });
 
+  test("should watch the strip from the top of the page, where a shorter page leaves it", async () => {
+    document.body.innerHTML = `<div class="hd-app-shell__content">${strip(tab("Açık"), tab("Biten"))}</div>`;
+    const pane = document.querySelector(
+      ".hd-app-shell__content"
+    ) as HTMLElement;
+    let top = 160;
+    Object.defineProperty(pane, "scrollTop", {
+      get: () => top,
+      set: (to: number) => {
+        top = to;
+        places = {
+          ...places,
+          Açık: { y: 100 - to },
+          Biten: { y: 100 - to },
+        };
+      },
+    });
+    places = { Açık: { y: -60 }, Biten: { y: -60 } };
+    // The page of "Biten" is short: the browser takes it to its top.
+    press("Biten", () => {
+      pane.scrollTop = 0;
+    });
+    expect(await watch()).toEqual([]);
+    // From the top a strip that moves is said as before.
+    press("Biten", () => {
+      places = { Açık: { y: 120 }, Biten: { y: 120 } };
+    });
+    expect((await watch()).map(({ rule }) => rule)).toContain(
+      "layout.tabs-move"
+    );
+  });
+
   test("should say the greatest move, and the count that was gone for a blink", async () => {
     document.body.innerHTML = strip(
       tab("Açık", "3"),
