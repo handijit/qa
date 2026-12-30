@@ -18,6 +18,7 @@ const DEFAULT_ALLOW: readonly (string | RegExp)[] = [
   /^Banka hesapları$/u,
   /^Banka hesabı ekle$/u,
   /^\d+\. banka hesabı$/u,
+  /^Hesap sahibi$/u,
   // A column of what was paid by card, and a laboratory test.
   /^Kart \(TL\)$/u,
   "Vitamin B12",

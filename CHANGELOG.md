@@ -7,6 +7,13 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.27.6] - 2026-12-30
+
+### Fixed
+
+- `DEFAULT_ALLOW` has "Hesap sahibi", the holder of the firm's own account at a bank (app-kit's "Firma" settings). A product's
+  own line for it can go.
+
 ## [3.27.5] - 2026-12-29
 
 ### Fixed

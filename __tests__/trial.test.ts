@@ -321,6 +321,7 @@ describe("words free in every program", () => {
     "Banka hesapları",
     "Banka hesabı ekle",
     "1. banka hesabı",
+    "Hesap sahibi",
   ])("should let %s be", (text) => {
     expect(
       scanText([{ text, where: "p" }], {
