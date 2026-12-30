@@ -77,7 +77,7 @@ const BUTTONS = {
   )[],
   shell:
     'nav, [role="navigation"], header, [role="banner"], [data-qa-bottom-bar], .hd-status-bar',
-  maxPerScreen: 40,
+  maxPerScreen: 200,
 };
 
 /** The web default: the media query for pages that follow it, `data-theme` for ui's tokens. */

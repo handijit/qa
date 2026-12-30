@@ -572,6 +572,36 @@ describe("inspectPage: what the rules read", () => {
     ).toEqual([true, undefined]);
   });
 
+  test("should mark what the rows of a table repeat (3.28)", () => {
+    const row = (name: string, act: string): string =>
+      `<tr><td><button>${name}</button></td><td><button>${act}</button></td></tr>`;
+    document.body.innerHTML = `
+      <button>Yeni</button>
+      <table><tbody>
+        ${row("Ali", "Sil")}${row("Ayşe", "Sil")}${row("Can", "Geri al")}
+        ${row("Ece", "Sil")}${row("Efe", "Sil")}${row("Nil", "Sil")}${row("Ufuk", "Sil")}
+      </tbody></table>
+      <div role="grid"><div role="row"><button>Satırda</button></div></div>
+    `;
+    const kept = inspectPage(OPTIONS)
+      .controls.filter(({ repeated }) => repeated !== true)
+      .map(({ label }) => label);
+    // Five names, each act once, and the whole last row.
+    expect(kept).toEqual([
+      "Yeni",
+      "Ali",
+      "Sil",
+      "Ayşe",
+      "Can",
+      "Geri al",
+      "Ece",
+      "Efe",
+      "Ufuk",
+      "Sil",
+      "Satırda",
+    ]);
+  });
+
   test("should mark the button that closes a tab of the strip (3.27.4)", () => {
     document.body.innerHTML = `
       <button>Bugün</button><button class="hd-tab-strip__close" aria-label="Bugün sekmesini kapat">×</button>

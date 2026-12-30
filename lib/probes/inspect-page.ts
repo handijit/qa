@@ -75,6 +75,8 @@ type ControlInfo = {
   startsTour?: boolean;
   /** 3.27.4: closes a tab of the shell's strip, which shows the tab beside it. */
   closesTab?: boolean;
+  /** 3.28: a table's row has it as the rows above do; pressed there. */
+  repeated?: boolean;
 };
 
 /** A labelled item, tagged with its index (`data-qa-menu`, `data-qa-tab`). */
@@ -498,6 +500,27 @@ const inspectPage = (options: InspectOptions): PageInspection => {
         );
   };
 
+  // A table's rows bring the same controls again. Of a column every wording is kept once, up to
+  // five of them (a column of names has as many as rows), and all of the last row.
+  const WORDINGS = 5;
+  const columns = new Map<Element, Map<string, Set<string>>>();
+  const isRepeated = (element: Element, text: string): boolean => {
+    const row = element.closest('tbody > tr, [role="grid"] [role="row"]');
+    const cell = element.closest('td, th, [role="gridcell"], [role="cell"]');
+    if (row === null || cell === null || !row.contains(cell)) return false;
+    const table = row.parentElement as Element;
+    const column = `${Array.from(row.children).indexOf(cell)}|${element.getAttribute("role") ?? element.tagName}`;
+    const kept = columns.get(table) ?? new Map<string, Set<string>>();
+    columns.set(table, kept);
+    const wordings = kept.get(column) ?? new Set<string>();
+    kept.set(column, wordings);
+    if (!wordings.has(text) && wordings.size < WORDINGS) {
+      wordings.add(text);
+      return false;
+    }
+    return row !== Array.from(table.children).findLast(isShown);
+  };
+
   const seen = new Map<string, number>();
   const controls: ControlInfo[] = [];
   const keys = new Map<Element, string>();
@@ -559,6 +582,7 @@ const inspectPage = (options: InspectOptions): PageInspection => {
         : { inNotice: true }),
       ...(element.hasAttribute("data-qa-tour") ? { startsTour: true } : {}),
       ...(element.matches(".hd-tab-strip__close") ? { closesTab: true } : {}),
+      ...(isRepeated(element, text) ? { repeated: true } : {}),
     });
   }
   // A radio is put back by choosing its group's chosen one again.

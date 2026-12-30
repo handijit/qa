@@ -1699,7 +1699,8 @@ describe("runQa: the every-button sentinel", () => {
     ).toEqual(["button.failed: Denetim sınanamadı: reset failed"]);
   });
 
-  test("should leave a screen alone that opened for the tour but not for the sentinel", async () => {
+  // 3.28: it passed with nothing pressed, and nobody was told.
+  test("should say a screen that opened for the tour but not for the sentinel", async () => {
     let opened = 0;
     const fake = new FakePage(
       { A: { url: "app://a", controls: { Bir: "mutate" } } },
@@ -1721,8 +1722,83 @@ describe("runQa: the every-button sentinel", () => {
       },
       ["buttons"]
     );
-    expect(report.findings).toEqual([]);
+    expect(
+      report.findings.map(
+        ({ rule, screen, message, severity }) =>
+          `${severity} ${rule} ${screen}: ${message}`
+      )
+    ).toEqual([
+      "high button.unopened A: Ekran açılamadı, düğmelerine basılmadı: flaky",
+    ]);
     expect(fake.clicked).toEqual(["Bir"]);
+  });
+
+  // 3.28: what was over the most of a screen was left out in silence, a shell control for good.
+  test("should say what is over the most of a screen, and press a shell control on the next", async () => {
+    const screen = (url: string, own: string) => ({
+      url,
+      controls: { [own]: "mutate", Yardım: "mutate" } as const,
+      shell: ["Yardım"],
+    });
+    const fake = new FakePage(
+      {
+        A: screen("app://a", "Bir"),
+        B: { ...screen("app://b", "İki"), controls: { Yardım: "mutate" } },
+      },
+      "A",
+      ["A", "B"]
+    );
+    const report = await run(
+      fake,
+      {
+        routes: [
+          { name: "A", open: { menu: "A" } },
+          { name: "B", open: { menu: "B" } },
+        ],
+        buttons: { maxPerScreen: 1 },
+      },
+      ["buttons"]
+    );
+    expect(
+      report.findings
+        .filter(({ rule }) => rule === "button.over-limit")
+        .map(({ screen, message, detail }) => [screen, message, detail])
+    ).toEqual([
+      ["A", "1 düğmeye basılmadı: ekranda 2 düğme var, sınır 1", "Yardım"],
+    ]);
+    expect(fake.clicked.filter((label) => label === "Yardım")).toHaveLength(1);
+  });
+
+  test("should leave out what the rows of a table repeat", async () => {
+    const fake = new FakePage(
+      {
+        A: {
+          url: "app://a",
+          controls: { Sil: "mutate" },
+          inspection: {
+            controls: [
+              { key: "button|Sil|0", label: "Sil", inShell: false },
+              {
+                key: "button|Sil|1",
+                label: "Sil",
+                inShell: false,
+                repeated: true,
+              },
+            ],
+          },
+        },
+      },
+      "A"
+    );
+    const report = await run(
+      fake,
+      {
+        routes: [{ name: "A", open: async () => undefined }],
+        buttons: { shell: "none", maxPerScreen: 1 },
+      },
+      ["buttons"]
+    );
+    expect(rules(report)).not.toContain("A | button.over-limit");
   });
 
   test("should leave a screen alone that does not open", async () => {

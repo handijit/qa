@@ -7,6 +7,24 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.28.0] - 2026-12-30
+
+### Added
+
+- `button.unopened`: a screen that did not open when its buttons were to be pressed. The run passed with none of them
+  pressed.
+- `button.over-limit`: what is over `buttons.maxPerScreen`, with its number and first names. It was left out in silence.
+
+### Changed
+
+- The rows of a table repeat their controls: of a column each wording is pressed once, five of them at most, and all of
+  the last row. A product's own selector for it can go.
+- `buttons.maxPerScreen` is 200 (it was 40).
+
+### Fixed
+
+- A control of the shell left out by the limit is pressed on the next screen.
+
 ## [3.27.6] - 2026-12-30
 
 ### Fixed

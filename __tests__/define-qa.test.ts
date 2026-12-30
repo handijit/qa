@@ -16,7 +16,7 @@ describe("defineQa", () => {
     // No menu limit (TASARIM §2): the config has no menu count.
     expect(config.rules).not.toHaveProperty("menuMax");
     expect(config.rules).not.toHaveProperty("menuExtras");
-    expect(config.buttons.maxPerScreen).toBe(40);
+    expect(config.buttons.maxPerScreen).toBe(200);
     expect(config.discover).toEqual({ links: false, menu: true, max: 40 });
     expect(config.diff).toBeNull();
     expect(config.failOn).toBe("low");

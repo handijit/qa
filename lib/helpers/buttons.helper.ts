@@ -130,8 +130,10 @@ const restore = async (
  * Clicks every enabled control of one screen, each from a fresh start of the screen, and
  * records a click that changes nothing (no DOM change, no navigation, no popup, download, file
  * chooser or native dialog), fails, raises an error or brings a technical text up. Shell
- * controls already clicked on an earlier screen are left out. Returns false when the page is
- * gone (a control closed it): the sentinel stops there.
+ * controls already clicked on an earlier screen are left out, and so is what a table's rows
+ * repeat. What is not pressed is said: a screen that did not open, controls over the most of a
+ * screen. Returns false when the page is gone (a control
+ * closed it): the sentinel stops there.
  */
 const clickScreen = async (
   context: RunContext,
@@ -144,20 +146,38 @@ const clickScreen = async (
     // The last screen's notice is not this one's control: it would be pressed after the others.
     await closeNotices(page);
     await reopen(page, config, screen, context.baseUrl);
-  } catch {
-    // The tour has recorded the screen as unreachable.
+  } catch (error) {
+    // It opened for the tour, which hands on no screen it could not open.
+    log.add({
+      ...place,
+      check: "button",
+      rule: "button.unopened",
+      message: `Ekran açılamadı, düğmelerine basılmadı: ${(error as Error).message.split("\n")[0]}`,
+    });
     return true;
   }
-  const controls = (await inspect(page, config)).controls
-    .filter(({ key, label, inShell, passive }) => {
-      if (passive === true) return false;
-      if (isSkipped(label, config.buttons.skip)) return false;
-      if (!inShell) return true;
-      if (shellDone.has(key)) return false;
-      shellDone.add(key);
-      return true;
-    })
-    .slice(0, config.buttons.maxPerScreen);
+  const all = (await inspect(page, config)).controls.filter(
+    ({ key, label, inShell, passive, repeated }) =>
+      passive !== true &&
+      repeated !== true &&
+      !isSkipped(label, config.buttons.skip) &&
+      !(inShell && shellDone.has(key))
+  );
+  const controls = all.slice(0, config.buttons.maxPerScreen);
+  const left = all.slice(controls.length);
+  if (left.length > 0) {
+    log.add({
+      ...place,
+      check: "button",
+      rule: "button.over-limit",
+      message: `${left.length} düğmeye basılmadı: ekranda ${all.length} düğme var, sınır ${config.buttons.maxPerScreen}`,
+      detail: left
+        .slice(0, 5)
+        .map(({ label }) => label)
+        .join(", "),
+    });
+  }
+  for (const { key, inShell } of controls) if (inShell) shellDone.add(key);
 
   for (const [index, control] of controls.entries()) {
     const cause = `"${control.label}" tıklanınca`;

@@ -365,7 +365,7 @@ type ButtonSpec = {
   skip?: (string | RegExp)[];
   /** Controls inside these are the shell's: clicked on the first screen only. */
   shell?: string;
-  /** The most controls clicked per screen. Default 40. */
+  /** The most controls clicked per screen; more is a finding (`button.over-limit`). Default 200. */
   maxPerScreen?: number;
 };
 

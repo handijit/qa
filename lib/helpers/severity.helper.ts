@@ -35,6 +35,8 @@ const DEFAULTS: Record<string, Severity> = {
   "button.no-effect": "high",
   "button.failed": "high",
   "button.wrong-target": "high",
+  "button.unopened": "high",
+  "button.over-limit": "high",
   "layout.document-scroll": "high",
   "button.not-restored": "high",
   "overflow.offscreen-control": "high",
