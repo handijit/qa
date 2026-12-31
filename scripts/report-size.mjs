@@ -15,7 +15,8 @@ const BUDGETS = {
   // 3.23: the scopes, the engine's screen list and the program-change guard (62.82 kB measured).
   // 3.24: the look probe, the lists check and the rules on trial (69.90 kB measured).
   // 3.27: the strip of tabs and the frame around the page (73.77 kB measured).
-  "build/index.mjs": 78_100,
+  // 3.28.3: the money left of a day, proved by its own row (78.06 kB measured).
+  "build/index.mjs": 78_850,
 };
 const OUTPUTS = [
   ...Object.keys(BUDGETS),
