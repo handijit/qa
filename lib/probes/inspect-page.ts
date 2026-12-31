@@ -80,7 +80,7 @@ type ControlInfo = {
   startsTour?: boolean;
   /** 3.27.4: closes a tab of the shell's strip, which shows the tab beside it. */
   closesTab?: boolean;
-  /** 3.28: a table's row has it as the rows above do; pressed there. */
+  /** 3.28: a table's row has it as the rows above do, or (3.28.4) a tab of the strip as one before it; pressed there. */
   repeated?: boolean;
 };
 
@@ -624,6 +624,9 @@ const inspectPage = (options: InspectOptions): PageInspection => {
     keys.set(element, key);
     label.setAttribute("data-qa-control", String(controls.length));
     const state = stateOf(element);
+    // The strip shows one name twice when two tabs hold the same page: pressing either does the same.
+    const sameTab =
+      nth > 0 && element.matches(".hd-tab-strip__name, .hd-tab-strip__close");
     controls.push({
       key,
       label: text,
@@ -639,7 +642,7 @@ const inspectPage = (options: InspectOptions): PageInspection => {
         : { inNotice: true }),
       ...(element.hasAttribute("data-qa-tour") ? { startsTour: true } : {}),
       ...(element.matches(".hd-tab-strip__close") ? { closesTab: true } : {}),
-      ...(isRepeated(element, text) ? { repeated: true } : {}),
+      ...(sameTab || isRepeated(element, text) ? { repeated: true } : {}),
     });
   }
   // A radio is put back by choosing its group's chosen one again.

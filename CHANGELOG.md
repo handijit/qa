@@ -7,6 +7,15 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.28.4] - 2026-12-31
+
+### Fixed
+
+- The buttons check pressed every tab of the strip, also those that share a name. Two tabs of one name hold the same
+  page, so the second press proved nothing, and a screen that opens a tab each time it is shown gave the round one more
+  to press after every press. Of the tabs that share a name the first and its close button are pressed; two buttons of a
+  page that share a name are still both pressed.
+
 ## [3.28.3] - 2026-12-31
 
 ### Fixed

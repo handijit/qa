@@ -670,6 +670,34 @@ describe("inspectPage: what the rules read", () => {
     ).toEqual([undefined, true]);
   });
 
+  test("should mark the tabs of the strip that share a name, all but the first (3.28.4)", () => {
+    const tab = (name: string): string => `
+      <li class="hd-tab-strip__tab">
+        <button class="hd-tab-strip__name">${name}</button>
+        <button class="hd-tab-strip__close" aria-label="${name} sekmesini kapat">×</button>
+      </li>`;
+    document.body.innerHTML = `
+      <nav><ul>${tab("Emre Çelik · Muayene")}${tab("Hastalar")}${tab("Emre Çelik · Muayene")}</ul></nav>
+      <button>Sil</button><button>Sil</button>
+    `;
+    expect(
+      inspectPage(OPTIONS).controls.map(({ label, repeated }) => [
+        label,
+        repeated,
+      ])
+    ).toEqual([
+      ["Emre Çelik · Muayene", undefined],
+      ["Emre Çelik · Muayene sekmesini kapat", undefined],
+      ["Hastalar", undefined],
+      ["Hastalar sekmesini kapat", undefined],
+      ["Emre Çelik · Muayene", true],
+      ["Emre Çelik · Muayene sekmesini kapat", true],
+      // Two buttons of a page may do two things: only the strip's are the same.
+      ["Sil", undefined],
+      ["Sil", undefined],
+    ]);
+  });
+
   test("should mark the buttons of a notice, not those of an alert drawn in the page", () => {
     document.body.innerHTML = `
       <div role="alert"><button>Hepsine ver</button></div>
