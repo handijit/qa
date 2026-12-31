@@ -50,6 +50,11 @@ type TextUnit = {
    * ("1.200,00 TL borçlu"). There a collection is written with its sign.
    */
   isStatement?: true;
+  /**
+   * What is left of the money that came and went, proved by the figures beside it: "Net" is
+   * "Tutar" less "Çıkan". Nobody owes it, so it may be below zero.
+   */
+  isNet?: true;
 };
 
 /** A clickable control, tagged `data-qa-control="<index>"`. */
@@ -276,6 +281,55 @@ const inspectPage = (options: InspectOptions): PageInspection => {
     Array.from(document.body.querySelectorAll("table")).filter(isStatement)
   );
 
+  /** An amount in kuruş, a dash for none; null for what is no amount in lira. */
+  const kurusOf = (text: string): number | null => {
+    if (/^[–—]$/u.test(text)) return 0;
+    const [, sign, lira, kurus] =
+      /^([-−]?)\s*(\d[\d.]*),(\d{2})\s*(?:TL|₺)$/u.exec(text) ?? [];
+    if (lira === undefined || kurus === undefined) return null;
+    const amount = Number(lira.replace(/\./g, "") + kurus);
+    return sign === "" ? amount : -amount;
+  };
+  const nets = new Set<Element>();
+  /** Knows "Net" among named figures, only when it is what came less what went. */
+  const readNet = (names: string[], values: Element[]): void => {
+    const at = (name: string): Element | undefined =>
+      values[names.indexOf(name)];
+    const net = at("Net");
+    if (net === undefined) return;
+    const [came, went, left] = [at("Tutar"), at("Çıkan"), net].map((cell) =>
+      cell === undefined ? null : kurusOf(clean(cell.textContent))
+    );
+    if (came == null || went == null || left !== came - went) return;
+    for (const part of [net, ...Array.from(net.querySelectorAll("*"))])
+      nets.add(part);
+  };
+  for (const table of Array.from(
+    document.body.querySelectorAll('table, [role="grid"], [role="table"]')
+  )) {
+    const names = Array.from(
+      table.querySelectorAll('th, [role="columnheader"]')
+    ).map((head) => clean(head.textContent));
+    for (const row of Array.from(table.querySelectorAll('tr, [role="row"]'))) {
+      const cells = Array.from(
+        row.querySelectorAll('td, [role="gridcell"], [role="cell"]')
+      );
+      if (cells.length === names.length) readNet(names, cells);
+    }
+  }
+  // The totals under a report: "Net: 660,00 TL".
+  for (const totals of Array.from(
+    document.body.querySelectorAll(".hd-report__totals")
+  )) {
+    const values = Array.from(totals.querySelectorAll("strong"));
+    readNet(
+      values.map((value) =>
+        clean(value.parentElement?.textContent).replace(/:.*$/u, "")
+      ),
+      values
+    );
+  }
+
   // 2. Clipped text: cut without an ellipsis, or with one but without the full text at hand.
   const texts: TextUnit[] = [];
   for (const element of all) {
@@ -289,6 +343,7 @@ const inspectPage = (options: InspectOptions): PageInspection => {
     )
       ? { isStatement: true as const }
       : {};
+    const net = nets.has(element) ? { isNet: true as const } : {};
     // A paper's preview: its frame is closed to scripts, what it was given is not.
     if (element instanceof HTMLIFrameElement && element.srcdoc !== "") {
       const paper = new DOMParser().parseFromString(
@@ -316,6 +371,7 @@ const inspectPage = (options: InspectOptions): PageInspection => {
         inShell,
         ...(element.tagName === "LABEL" ? { kind: "label" } : {}),
         ...statement,
+        ...net,
       });
     }
     for (const value of [placeholder, title, ariaLabel]) {
@@ -325,6 +381,7 @@ const inspectPage = (options: InspectOptions): PageInspection => {
           where: describe(element),
           inShell,
           ...statement,
+          ...net,
         });
     }
     if (element.getAttribute("data-qa-kind") === "money") {

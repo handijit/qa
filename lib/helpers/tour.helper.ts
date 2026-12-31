@@ -114,7 +114,8 @@ const checkInspection = (
 
 // TASARIM §9 "Bakiye borç mu?": a customer's or a party's balance reads
 // "X TL borçlu", "X TL alacaklı" or "—", never a bare "Bakiye" or a signed amount. A statement's
-// running column says so in every row, and its collections are written with their sign.
+// running column says so in every row, and its collections are written with their sign. What is left
+// of the money that came and went ("Net", proved by its own row) is nobody's debt.
 const BALANCE_LABEL = /^bakiye\s*:?$/iu;
 const NEGATIVE_MONEY = /^[-−]\s*\d[\d.]*(?:,\d+)?\s*(?:TL|₺)$/u;
 
@@ -143,7 +144,7 @@ const checkBalance = (
           '"Bakiye" ne dediğini söylemiyor: tutar "X TL borçlu", "X TL alacaklı" ya da "—" yazılır (sütun "Kalan borç")',
         target: unit.where,
       });
-    } else if (NEGATIVE_MONEY.test(text)) {
+    } else if (unit.isNet !== true && NEGATIVE_MONEY.test(text)) {
       context.log.add({
         ...place,
         check: "format",

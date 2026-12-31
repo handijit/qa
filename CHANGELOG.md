@@ -7,6 +7,14 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.28.3] - 2026-12-31
+
+### Fixed
+
+- `format.negative-money` took what is left of a day's money for somebody's debt: 4.000,00 TL in and 5.000,00 TL out is
+  "-1.000,00 TL" under "Net", and neither borçlu nor alacaklı. The figure is known by its own row: only when "Net" is
+  "Tutar" less "Çıkan" to the kuruş, in a table or in the totals under a report. A sign anywhere else is a finding as before.
+
 ## [3.28.2] - 2026-12-31
 
 ### Fixed

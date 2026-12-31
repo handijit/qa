@@ -1200,6 +1200,24 @@ describe("runQa: the every-button sentinel", () => {
     expect(rules(report)).toEqual([]);
   });
 
+  test("should let the money left of a day be below zero, and no other amount beside it", async () => {
+    const unit = (text: string) => ({ text, where: "td", inShell: false });
+    const texts = [
+      { ...unit("-1.000,00 TL"), isNet: true as const },
+      unit("-250,00 TL"),
+    ];
+    const report = await run(
+      new FakePage(
+        { Rapor: { url: "app://x/#/r", inspection: { texts } } },
+        "Rapor"
+      ),
+      { routes: [{ name: "Rapor", open: async () => undefined }] }
+    );
+    expect(report.findings.map(({ message }) => message)).toEqual([
+      expect.stringContaining("-250,00 TL"),
+    ]);
+  });
+
   test("should count a native box from main as a click's effect (Excel'e aktar)", async () => {
     const fake = new FakePage(
       {

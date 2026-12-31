@@ -325,6 +325,65 @@ describe("inspectPage: what the rules read", () => {
     ).toEqual([expect.not.objectContaining({ isStatement: true })]);
   });
 
+  test("should know what is left of the money by its own row: what came less what went", () => {
+    const report = (
+      rows: string[][],
+      heads = ["Gün", "Tutar", "Çıkan", "Net"]
+    ) =>
+      inspect(`
+        <div role="grid">
+          <div role="row">${heads.map((head) => `<span role="columnheader">${head}</span>`).join("")}</div>
+          ${rows
+            .map(
+              (cells) =>
+                `<div role="row">${cells.map((cell) => `<span role="gridcell"><span data-qa-kind="money">${cell}</span></span>`).join("")}</div>`
+            )
+            .join("")}
+        </div>`)
+        .texts.filter(({ isNet }) => isNet)
+        .map(({ text }) => text);
+    const day = "31.12.2026";
+    expect(
+      report([
+        [day, "4.000,00 TL", "5.000,00 TL", "-1.000,00 TL"],
+        [day, "–", "250,50 TL", "−250,50 TL"],
+        [day, "1.260,00 TL", "–", "1.260,00 TL"],
+      ])
+    ).toEqual(["-1.000,00 TL", "−250,50 TL", "1.260,00 TL"]);
+    // A sum that does not come out, and a sign in another column, stay findings.
+    expect(report([[day, "4.000,00 TL", "5.000,00 TL", "-900,00 TL"]])).toEqual(
+      []
+    );
+    expect(
+      report([[day, "-4.000,00 TL", "1.000,00 TL", "-5.000,00 TL"]])
+    ).toEqual(["-5.000,00 TL"]);
+    // Without what came and what went beside it, or under another name, nobody can tell.
+    expect(
+      report([[day, "5.000,00 TL", "-1.000,00 TL"]], ["Gün", "Çıkan", "Net"])
+    ).toEqual([]);
+    expect(
+      report(
+        [[day, "4.000,00 TL", "5.000,00 TL", "-1.000,00 TL"]],
+        ["Gün", "Tutar", "Çıkan", "Kalan"]
+      )
+    ).toEqual([]);
+    expect(report([[day, "bir", "iki", "-1.000,00 TL"]])).toEqual([]);
+  });
+
+  test("should know it in the totals under a report too", () => {
+    const totals = (net: string) =>
+      inspect(`
+        <span class="hd-report__totals"><span>Toplamlar</span>
+          <span>Tutar: <strong>400,00 TL</strong></span>
+          <span>Çıkan: <strong>5.000,00 TL</strong></span>
+          <span>Net: <strong>${net}</strong></span>
+        </span>`)
+        .texts.filter(({ isNet }) => isNet)
+        .map(({ text }) => text);
+    expect(totals("-4.600,00 TL")).toContain("-4.600,00 TL");
+    expect(totals("-4.500,00 TL")).toEqual([]);
+  });
+
   test("should say which text is a field's own label", () => {
     const result = inspect(
       `<label for="n">200 TL</label><input id="n" /><p>200 TL</p>`
