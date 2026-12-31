@@ -28,15 +28,18 @@ type QuietElectron = {
     getFocusedWindow: () => QuietWindow | null;
     readonly prototype: Pick<QuietWindow, "isFocusable" | "setFocusable">;
   };
+  readonly dialog: { showErrorBox: (title: string, content: string) => void };
 };
 
 /**
  * 3.20.3: a program under test leaves the computer to the person who works on it. Its windows open
  * without the focus and unseen (3.25.1: fully transparent, or each would open over the person's own
  * window), take neither a key nor a click of the person, and draw on while another program covers them; Playwright's own keys and clicks reach the page past all of it. What the
- * program asks of its windows is answered as if they had the focus.
+ * program asks of its windows is answered as if they had the focus. An error box of the system
+ * (3.28.2) is no window of the program's: it is written to the log instead, or a program that cannot
+ * start would open one over the person's work with every test.
  */
-const keepQuiet = ({ app, BrowserWindow }: QuietElectron): void => {
+const keepQuiet = ({ app, BrowserWindow, dialog }: QuietElectron): void => {
   let front: QuietWindow | null = null;
   // Whether the program lets a window have the focus: a customer's monitor never does.
   const isOpenToFocus = new WeakMap<QuietWindow, boolean>();
@@ -71,6 +74,8 @@ const keepQuiet = ({ app, BrowserWindow }: QuietElectron): void => {
     },
   });
   BrowserWindow.getFocusedWindow = focused;
+  dialog.showErrorBox = (title, content) =>
+    void process.stderr.write(`error box: ${title}: ${content}\n`);
 
   app.commandLine.appendSwitch("disable-backgrounding-occluded-windows");
   app.commandLine.appendSwitch("disable-renderer-backgrounding");

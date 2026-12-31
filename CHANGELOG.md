@@ -7,6 +7,13 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.28.2] - 2026-12-31
+
+### Fixed
+
+- A program under test that could not start put its error box ("… açılamadı") on the screen of the person at the computer,
+  once for every test. `QA_LAUNCH_ARGS` writes the box to the log now.
+
 ## [3.28.1] - 2026-12-31
 
 ### Fixed

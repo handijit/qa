@@ -53,13 +53,14 @@ const electron = (isMac = true) => {
     commandLine: { appendSwitch: (name) => void switches.push(name) },
     on: (_event, listener) => (created = listener),
   };
-  keepQuiet({ app, BrowserWindow });
+  const dialog = { showErrorBox: (): void => taken("error box") };
+  keepQuiet({ app, BrowserWindow, dialog });
   const open = (): BrowserWindow => {
     const window = new BrowserWindow();
     created(null, window);
     return window;
   };
-  return { app, BrowserWindow, open, policy, switches, taken };
+  return { app, BrowserWindow, dialog, open, policy, switches, taken };
 };
 
 describe("the quiet start of a program under test (3.20.3)", () => {
@@ -117,6 +118,21 @@ describe("the quiet start of a program under test (3.20.3)", () => {
     ]);
   });
 
+  // Guard: a program that could not start put its error box over the person's work with every test.
+  test("should write an error box of the system to the log, never to the screen", () => {
+    const { dialog, taken } = electron();
+    const write = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+    (dialog as QuietElectron["dialog"]).showErrorBox(
+      "Program açılamadı",
+      "Error: no icon"
+    );
+    expect(write).toHaveBeenCalledWith(
+      "error box: Program açılamadı: Error: no icon\n"
+    );
+    expect(taken).not.toHaveBeenCalled();
+    write.mockRestore();
+  });
+
   test("should start where the system has no Dock", () => {
     const { app, open, taken } = electron(false);
     open().show();
@@ -133,6 +149,7 @@ describe("the quiet start of a program under test (3.20.3)", () => {
         on: vi.fn(),
       },
       BrowserWindow: class {},
+      dialog: {},
     }));
     vi.doMock("node:module", () => ({ createRequire: () => require }));
     await import("../lib/quiet/index");
