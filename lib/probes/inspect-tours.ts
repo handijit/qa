@@ -10,8 +10,11 @@
 type TourEntry = { id: string; title: string };
 /** A step's animation: what it shows, its markup, and whether a loop runs (or motion is reduced). */
 type TourMotionState = { variant: string; drawing: string; isMoving: boolean };
-/** Why what a step shows cannot be pressed (3.13): switched off, or something else over it. */
-type TourBlocked = "covered" | "disabled";
+/**
+ * Why what a step shows cannot be pressed (3.13): switched off, something else over it, or (3.28.5)
+ * no part of it on the screen.
+ */
+type TourBlocked = "covered" | "disabled" | "hidden";
 type TourState = {
   step: string;
   missing: string[];
@@ -80,10 +83,53 @@ const inspectTours = (
             svg.getAnimations({ subtree: true }).length > 0,
         };
   /**
-   * What the spotlight shows, found under its middle: ui draws the frame as far out on every side
-   * of the target, so the target is the one whose box is the frame's, evenly smaller.
+   * The part of a box that is seen: inside the window and every box that scrolls around `element`
+   * (3.28.5). A program's page scrolls over a bar that does not, and a long card runs under it.
    */
-  let shown = document.querySelector("[data-ui-tour-target]");
+  const seenPart = (
+    box: DOMRect,
+    element: Element | null
+  ): { x: number; y: number } | null => {
+    let [left, top] = [Math.max(box.left, 0), Math.max(box.top, 0)];
+    let right = Math.min(box.right, window.innerWidth);
+    let bottom = Math.min(box.bottom, window.innerHeight);
+    // What is fixed is cut by the window alone.
+    const around = (node: Element | null): Element | null =>
+      node === null || getComputedStyle(node).position === "fixed"
+        ? null
+        : node.parentElement;
+    for (let node = around(element); node !== null; node = around(node)) {
+      if (node === document.body || node === document.documentElement) break;
+      const { overflowX, overflowY } = getComputedStyle(node);
+      const edge = node.getBoundingClientRect();
+      if (
+        /auto|scroll/.test(overflowY) &&
+        node.scrollHeight > node.clientHeight
+      ) {
+        const start = edge.top + node.clientTop;
+        top = Math.max(top, start);
+        bottom = Math.min(bottom, start + node.clientHeight);
+      }
+      if (
+        /auto|scroll/.test(overflowX) &&
+        node.scrollWidth > node.clientWidth
+      ) {
+        const start = edge.left + node.clientLeft;
+        left = Math.max(left, start);
+        right = Math.min(right, start + node.clientWidth);
+      }
+    }
+    return right - left < 1 || bottom - top < 1
+      ? null
+      : { x: (left + right) / 2, y: (top + bottom) / 2 };
+  };
+  /**
+   * What the step shows: ui 4.23 marks it. Before that the spotlight's box tells: ui drew the frame as
+   * far out on every side of the target, so the target is the one whose box is the frame's, evenly
+   * smaller.
+   */
+  const marked = document.querySelector("[data-ui-tour-target]");
+  let shown = marked;
   const blockedBy = (): TourBlocked | null => {
     const frame = tour.querySelector<HTMLElement>(
       ':scope > [aria-hidden="true"]'
@@ -91,38 +137,34 @@ const inspectTours = (
     const [top, left, width, height] = ["top", "left", "width", "height"].map(
       (side) => parseFloat(String(frame?.style.getPropertyValue(side)))
     ) as [number, number, number, number];
-    const [x, y] = [left + width / 2, top + height / 2];
-    // A card without a target, and a target whose middle is not on the screen.
-    if (
-      ![x, y].every(Number.isFinite) ||
-      x < 0 ||
-      y < 0 ||
-      x >= window.innerWidth ||
-      y >= window.innerHeight
-    )
-      return null;
+    // A card without a target.
+    if (![top, left, width, height].every(Number.isFinite)) return null;
+    const area =
+      marked?.getBoundingClientRect() ?? new DOMRect(left, top, width, height);
+    const point = seenPart(area, marked);
+    if (point === null) return "hidden";
     const isTarget = (element: Element): boolean => {
       const box = element.getBoundingClientRect();
-      const room = box.left - left;
+      const room = marked === null ? box.left - left : 0;
       return (
         room > -1 &&
         [
-          box.top - top,
-          left + width - box.right,
-          top + height - box.bottom,
+          box.left - area.left,
+          box.top - area.top,
+          area.right - box.right,
+          area.bottom - box.bottom,
         ].every((side) => Math.abs(side - room) <= 1.5)
       );
     };
     for (
       let node =
         document
-          .elementsFromPoint(x, y)
+          .elementsFromPoint(point.x, point.y)
           .find((element) => !tour.contains(element)) ?? null;
       node !== null;
       node = node.parentElement
     ) {
       if (isTarget(node)) {
-        // ui 4.23 marks what a step shows; before it, the spotlight's box tells.
         shown ??= node;
         return node.closest(':disabled, [aria-disabled="true"]') === null
           ? null

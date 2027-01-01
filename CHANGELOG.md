@@ -7,9 +7,15 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.28.5] - 2027-01-01
+
 ### Fixed
 
 - A part of a UUID in capitals, as an e-document's ETTN is written, was now and then read as a report's code (`AE98-`).
+- `tour.target-blocked` looked at the middle of the whole target. Of a card longer than its page that point lay under the
+  bar at the window's foot and was called covered; off the screen it was passed over in silence. It is the middle of the
+  part that is seen now, inside the window and every box that scrolls around it, and a target of which no part is seen is
+  a finding.
 
 ## [3.28.4] - 2026-12-31
 

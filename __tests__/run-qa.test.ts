@@ -1479,6 +1479,7 @@ describe("runQa: the every-button sentinel", () => {
               steps: [
                 { id: "off", blocked: "disabled" },
                 { id: "under", blocked: "covered" },
+                { id: "unseen", blocked: "hidden" },
                 { id: "moving", blocked: "covered", standsAfter: 3 },
                 { id: "free" },
               ],
@@ -1502,6 +1503,7 @@ describe("runQa: the every-button sentinel", () => {
     expect(report.findings.map(({ rule, target }) => [rule, target])).toEqual([
       ["tour.target-blocked", "off"],
       ["tour.target-blocked", "under"],
+      ["tour.target-blocked", "unseen"],
     ]);
   }, 20_000);
 

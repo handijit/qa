@@ -21,6 +21,12 @@ const MOVE_POLL_MS = 100;
 /** How often a target that cannot be pressed is read again before it is a finding. */
 const STILL_READS = 10;
 
+const BLOCKED_MESSAGES: Record<TourBlocked, string> = {
+  covered: "Turun gösterdiği öğenin üstünde başka bir öğe var; basılamaz",
+  disabled: "Turun gösterdiği düğme pasif: kullanıcı adımı deneyemez",
+  hidden: "Turun gösterdiği öğenin hiçbir parçası ekranda görünmüyor",
+};
+
 /** What tells a tour that has moved from one still standing. */
 const placeOf = (state: TourState): string =>
   state === null ? "" : [state.step, ...state.missing].join(" ");
@@ -213,10 +219,7 @@ const runTours = async (context: RunContext): Promise<void> => {
         screen,
         check: "tour",
         rule: "tour.target-blocked",
-        message:
-          why === "disabled"
-            ? "Turun gösterdiği düğme pasif: kullanıcı adımı deneyemez"
-            : "Turun gösterdiği öğenin üstünde başka bir öğe var; basılamaz",
+        message: BLOCKED_MESSAGES[why],
         target: id,
       });
     }
