@@ -70,7 +70,8 @@ const TECHNICAL_RULES: readonly TechnicalRule[] = [
   {
     rule: "text.report-code",
     message: "Kodlu ad",
-    find: /(?<![\p{L}\p{N}])[A-Z]{1,3}\d{1,3}\s*[·:–-]\s*(?=\p{L})/gu,
+    // Not a part of a UUID in capitals, an e-document's ETTN: its parts are random.
+    find: /(?<![\p{L}\p{N}]|[0-9A-F]{4}-)[A-Z]{1,3}\d{1,3}\s*[·:–-]\s*(?=\p{L})/gu,
   },
 ];
 

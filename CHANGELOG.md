@@ -7,6 +7,10 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- A part of a UUID in capitals, as an e-document's ETTN is written, was now and then read as a report's code (`AE98-`).
+
 ## [3.28.4] - 2026-12-31
 
 ### Fixed

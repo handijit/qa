@@ -109,6 +109,12 @@ describe("scanText: technical traces", () => {
     ).toContain(rule);
   });
 
+  // The ETTN of an e-document: a random number whose parts may look like a report's code.
+  test("should read a UUID in capitals as the document number it is", () => {
+    expect(scan("ETTN 7C1D4E2A-AE98-AB12-B7C1-F3A09D5E6B21")).toEqual([]);
+    expect(scan("R10 - Yaklaşan işler")).toHaveLength(1);
+  });
+
   test("should report a trace once, by the first rule that reads it", () => {
     expect(scan("workOrder.title")).toEqual([
       'text.raw-key: Çevrilmemiş metin anahtarı "workOrder.title"',
