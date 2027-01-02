@@ -130,6 +130,18 @@ const inspectOverlap = (): OverlapIssue[] => {
     colour === "" ||
     colour === "transparent" ||
     /^rgba\(.*,\s*0\)$/u.test(colour);
+  /** Whether the whole of its ground is drawn by a box under its content (a form's sticky foot). */
+  const hasGroundUnder = (element: Element): boolean => {
+    const under = getComputedStyle(element, "::before");
+    return (
+      under.content === '""' &&
+      under.position === "absolute" &&
+      [under.top, under.right, under.bottom, under.left].every(
+        (side) => parseFloat(side) === 0
+      ) &&
+      !isClear(under.backgroundColor)
+    );
+  };
   /** How `element` lies on what it shares with the other: in the flow, placed, or placed on a ground. */
   const layerOf = (
     element: Element,
@@ -142,7 +154,8 @@ const inspectOverlap = (): OverlapIssue[] => {
       const style = styleOf(node);
       if (
         !isClear(style.backgroundColor) ||
-        !["", "none"].includes(style.backgroundImage)
+        !["", "none"].includes(style.backgroundImage) ||
+        hasGroundUnder(node)
       )
         hasGround = true;
       if (["absolute", "fixed", "sticky"].includes(style.position))

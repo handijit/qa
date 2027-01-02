@@ -7,6 +7,13 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.28.8] - 2027-01-02
+
+### Fixed
+
+- `layout.overlap` called a row that scrolls under a form's sticky foot (app-kit) text over text: the foot's ground is
+  drawn by its `::before`. A ground drawn so under the whole of a placed box is read as its own.
+
 ## [3.28.7] - 2027-01-02
 
 ### Fixed

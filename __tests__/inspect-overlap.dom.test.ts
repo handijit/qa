@@ -159,3 +159,42 @@ describe("inspectOverlap: what is meant", () => {
     expect(inspect(html)).toEqual([]);
   });
 });
+
+// app-kit's sticky foot of a form: its ground is drawn by `::before`, so the foot itself has none.
+test("should read the ground a box under the content draws, where it covers the whole", () => {
+  const html = `${UNDER}<footer style="position:sticky"><span data-box="0 5 200 20">Onaylayınca ay kilitlenir.</span></footer>`;
+  const real = window.getComputedStyle.bind(window);
+  const under = (css: Record<string, string>): number => {
+    vi.spyOn(window, "getComputedStyle").mockImplementation(
+      (element, pseudo) =>
+        pseudo === "::before"
+          ? ((element.matches("footer")
+              ? css
+              : { content: "none" }) as unknown as CSSStyleDeclaration)
+          : real(element)
+    );
+    const found = inspect(html).length;
+    vi.restoreAllMocks();
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        return boxOf(this);
+      }
+    );
+    return found;
+  };
+  const ground = {
+    content: '""',
+    position: "absolute",
+    top: "0px",
+    right: "0px",
+    bottom: "0px",
+    left: "0px",
+    backgroundColor: "rgb(250, 251, 254)",
+  };
+  expect(under(ground)).toBe(0);
+  expect(under({ ...ground, content: "none" })).toBe(1);
+  expect(under({ ...ground, position: "static" })).toBe(1);
+  // A line or a dot beside the text is no ground of it.
+  expect(under({ ...ground, bottom: "28px" })).toBe(1);
+  expect(under({ ...ground, backgroundColor: "rgba(0, 0, 0, 0)" })).toBe(1);
+});
