@@ -7,6 +7,13 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.28.7] - 2027-01-02
+
+### Fixed
+
+- The order probe fell ("Cannot read properties of null") on a block inside a box of `display: contents`, such as the
+  "Satır ekle" of a document's editor. What such a box holds is measured among its siblings, as it is drawn.
+
 ## [3.28.6] - 2027-01-02
 
 ### Changed

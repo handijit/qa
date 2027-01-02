@@ -311,6 +311,18 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
         .filter(isShown)
         .every((child) => isControlOnly(child)));
 
+  /** A box of `display: contents` is none: what it holds stands among its siblings. */
+  const isBoxless = (element: Element): boolean =>
+    getComputedStyle(element).display === "contents";
+  const drawnChildren = (element: Element): readonly Element[] =>
+    Array.from(element.children).flatMap((child) =>
+      isBoxless(child) ? drawnChildren(child) : [child]
+    );
+  const drawnParent = (element: Element): Element => {
+    const parent = element.parentElement as Element;
+    return isBoxless(parent) ? drawnParent(parent) : parent;
+  };
+
   const inkOf = (element: Element): Box | null => {
     if (isBlock(element) || isControl(element) || ownText(element) !== "") {
       const rect = element.getBoundingClientRect();
@@ -322,7 +334,7 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
       };
     }
     let ink: Box | null = null;
-    for (const child of Array.from(element.children)) {
+    for (const child of drawnChildren(element)) {
       if (!isShown(child) || child.closest(OUT) !== null) continue;
       const box = inkOf(child);
       if (box === null) continue;
@@ -363,20 +375,18 @@ const inspectOrder = (options: OrderOptions): OrderInspection => {
   const isChartLines = (parent: Element): boolean =>
     charts.some((chart) => chart.contains(parent));
   const parents = new Set(
-    inside
-      .map((element) => element.parentElement as Element)
-      .filter(
-        (parent) =>
-          // A list's items (calendar entries, choices) are one block, not blocks of the page.
-          !parent.matches('ul, ol, [role="list"]') &&
-          !isChartLines(parent) &&
-          parent.closest(
-            'table, [role="table"], [role="grid"], [role="tablist"], dl'
-          ) === null
-      )
+    inside.map(drawnParent).filter(
+      (parent) =>
+        // A list's items (calendar entries, choices) are one block, not blocks of the page.
+        !parent.matches('ul, ol, [role="list"]') &&
+        !isChartLines(parent) &&
+        parent.closest(
+          'table, [role="table"], [role="grid"], [role="tablist"], dl'
+        ) === null
+    )
   );
   for (const parent of parents) {
-    const children = Array.from(parent.children).filter(
+    const children = drawnChildren(parent).filter(
       (child) =>
         isShown(child) && child.closest(OUT) === null && containsBlock(child)
     );

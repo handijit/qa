@@ -160,6 +160,31 @@ describe("inspectOrder: bare content", () => {
 });
 
 describe("inspectOrder: touching blocks", () => {
+  test("should measure what a box of display: contents holds as its siblings", () => {
+    // The field to add a line with, as domain-commercial-document 2.32.1 wraps it.
+    const page = (top: number) =>
+      inspect(`
+        <main style="${GROUND}">
+          <section style="${CARD}" data-box="0 0 600 600">
+            <div data-box="0 0 600 40">
+              <div style="display: contents" data-box="0 0 0 0">
+                <div style="display: contents" data-box="0 0 0 0">
+                  <div data-box="0 0 600 40"><input style="${CARD}" data-box="0 0 600 40"></div>
+                </div>
+              </div>
+            </div>
+            <div style="display: contents" data-box="0 0 0 0">
+              <table data-box="0 ${String(top)} 600 200"><tbody><tr><td>Kalem</td></tr></tbody></table>
+            </div>
+          </section>
+        </main>
+      `)
+        .issues.filter(({ rule }) => rule === "layout.touching-blocks")
+        .map(({ detail }) => detail);
+    expect(page(56)).toEqual([]);
+    expect(page(44)).toEqual(["4px < 16px"]);
+  });
+
   test("should find a toolbar on its table and totals on the table", () => {
     const { issues } = inspect(`
       <main>
