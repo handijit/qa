@@ -325,6 +325,32 @@ describe("inspectPage: what the rules read", () => {
     ).toEqual([expect.not.objectContaining({ isStatement: true })]);
   });
 
+  test("should know an account's statement before its first movement", () => {
+    const empty = (heads: string[], body: string) =>
+      inspect(`<table>
+          <thead><tr>${heads.map((head) => `<th>${head}</th>`).join("")}</tr></thead>
+          <tbody>${body}</tbody>
+        </table>`)
+        .texts.filter(({ isStatement }) => isStatement)
+        .map(({ text }) => text);
+    const none = '<tr><td colspan="4">Henüz hareket yok.</td></tr>';
+    const heads = ["Tarih", "Tutar", "Ödenen", "Bakiye"];
+    expect(empty(heads, none)).toContain("Bakiye");
+    expect(empty(["Tarih", "Ödenen", "Alacak", "Bakiye"], none)).toContain(
+      "Bakiye"
+    );
+    // A list of names with a balance is no statement, empty or not.
+    expect(empty(["Ad", "Telefon", "Bakiye"], none)).toEqual([]);
+    expect(empty(["Tarih", "Tutar", "Bakiye"], none)).toEqual([]);
+    // One movement with a bare balance is read as before.
+    expect(
+      empty(
+        heads,
+        "<tr><td>02.01.2027</td><td>50,00 TL</td><td></td><td>50,00 TL</td></tr>"
+      )
+    ).toEqual([]);
+  });
+
   test("should know what is left of the money by its own row: what came less what went", () => {
     const report = (
       rows: string[][],

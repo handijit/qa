@@ -16,6 +16,8 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   bar at the window's foot and was called covered; off the screen it was passed over in silence. It is the middle of the
   part that is seen now, inside the window and every box that scrolls around it, and a target of which no part is seen is
   a finding.
+- An account's statement without a movement yet was no statement, so its "Bakiye" heading was a finding
+  (`text.balance-label`). It is known by its "Tarih" and "Ödenen" columns beside "Bakiye".
 
 ## [3.28.4] - 2026-12-31
 

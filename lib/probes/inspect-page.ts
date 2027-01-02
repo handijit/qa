@@ -261,21 +261,22 @@ const inspectPage = (options: InspectOptions): PageInspection => {
       isShown(element)
   );
 
-  /** An account's statement: every cell of its "Bakiye" column says borçlu, alacaklı or nothing owed. */
+  /**
+   * An account's statement: every cell of its "Bakiye" column says borçlu, alacaklı or nothing owed.
+   * Before the first movement it is known by the columns that only a statement has together.
+   */
   const isStatement = (table: HTMLTableElement): boolean => {
     const heads = Array.from(table.tHead?.rows ?? []).at(-1)?.cells ?? [];
-    const place = Array.from(heads).findIndex(
-      (head) => clean(head.textContent) === "Bakiye"
-    );
+    const names = Array.from(heads, (head) => clean(head.textContent));
+    const place = names.indexOf("Bakiye");
     if (place < 0) return false;
     const said = Array.from(table.tBodies)
       .flatMap((body) => Array.from(body.rows))
       .filter((row) => row.cells.length === heads.length)
       .map((row) => clean((row.cells[place] as Element).textContent));
-    return (
-      said.length > 0 &&
-      said.every((text) => /(?:borçlu|alacaklı)$|^[–—]$/u.test(text))
-    );
+    if (said.length === 0)
+      return names.includes("Tarih") && names.includes("Ödenen");
+    return said.every((text) => /(?:borçlu|alacaklı)$|^[–—]$/u.test(text));
   };
   const statements = new Set(
     Array.from(document.body.querySelectorAll("table")).filter(isStatement)
