@@ -95,7 +95,7 @@ const PLAIN: readonly {
  * programs test everything.
  */
 const SHARED: Readonly<Record<string, string>> = {
-  "src/main/index.ts": "66a6ce5681404613",
+  "src/main/index.ts": "45269b4cfcd91964",
   "src/renderer/index.html": "b6f7f4040d247f1b",
   "electron.vite.config.ts": "25c4dd3effcf5ed2",
 };

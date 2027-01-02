@@ -144,6 +144,12 @@ describe("sourceChanges", () => {
       "startProgram({ menu: [],",
     ],
     [
+      "another end of a failed start",
+      "src/main/index.ts",
+      ".catch(endFailedStart(PRODUCT_NAME))",
+      ".catch(() => app.exit(1))",
+    ],
+    [
       "another import of the start",
       "src/main/index.ts",
       "import electronUpdater",

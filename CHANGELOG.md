@@ -7,6 +7,13 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.28.6] - 2027-01-02
+
+### Changed
+
+- The shared start file of a program ends a failed start with `endFailedStart` (electron 2.10). A program in this form
+  only names its engine again; one that still shows the raw error tests every screen.
+
 ## [3.28.5] - 2027-01-01
 
 ### Fixed

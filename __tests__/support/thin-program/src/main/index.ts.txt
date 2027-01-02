@@ -1,6 +1,7 @@
 // The program's main process: `@handijitcom/app-kit/program`'s one start with this program's
 // identity, the engine's part, the build target's license, and the updater. Nothing of the
 // start is written here (AGENT_GUIDE section 6: the shell lives in the packages).
+import { endFailedStart } from '@handijitcom/electron/main';
 import { programLicense, startProgram } from '@handijitcom/app-kit/program';
 import type { BuildTarget } from '@handijitcom/electron/build';
 import { startProgramUpdater } from '@handijitcom/electron/update';
@@ -8,7 +9,7 @@ import { crmProgramOptions } from '@handijitcom/engine-sales-crm/main';
 import electronUpdater from 'electron-updater';
 import { join } from 'node:path';
 
-import { app, dialog } from 'electron';
+import { app } from 'electron';
 
 import { PROGRAM } from '@shared/program/crm.sector';
 import { PRODUCT_NAME, PRODUCT_SLUG } from '@shared/program/program.constants';
@@ -53,8 +54,4 @@ startProgram({
       engine: electronUpdater.autoUpdater as never,
       context,
     }),
-}).catch((error: unknown) => {
-  process.stderr.write(`The program could not start: ${String(error)}\n`);
-  dialog.showErrorBox(`${PRODUCT_NAME} açılamadı`, String(error));
-  app.exit(1);
-});
+}).catch(endFailedStart(PRODUCT_NAME));
