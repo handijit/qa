@@ -16,7 +16,8 @@ const BUDGETS = {
   // 3.24: the look probe, the lists check and the rules on trial (69.90 kB measured).
   // 3.27: the strip of tabs and the frame around the page (73.77 kB measured).
   // 3.28.3: the money left of a day, proved by its own row (78.06 kB measured).
-  "build/index.mjs": 78_850,
+  // 3.28.5: the seen part of a target and the empty statement (78.94 kB measured on GitHub).
+  "build/index.mjs": 79_730,
 };
 const OUTPUTS = [
   ...Object.keys(BUDGETS),
